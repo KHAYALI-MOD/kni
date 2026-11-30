@@ -1,0 +1,55 @@
+name: Import Phase 1A Source Archive
+
+on:
+  push:
+    branches:
+      - feature/kni-phase1a
+    paths:
+      - source/KNI-Phase1A-source.zip
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kni-source-import-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  import-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Validate and extract source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="source/KNI-Phase1A-source.zip"
+          test -s "$archive"
+          if unzip -Z1 "$archive" | grep -Eq '(^/|(^|/)\.\.(/|$))'; then
+            echo "Unsafe archive path detected" >&2
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/kni-source"
+          unzip -q "$archive" -d "$RUNNER_TEMP/kni-source"
+          test -d "$RUNNER_TEMP/kni-source/kni-project"
+          cp -a "$RUNNER_TEMP/kni-source/kni-project/." .
+          rm -f "$archive"
+          rmdir source 2>/dev/null || true
+          git add -A
+
+      - name: Commit imported source tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git diff --cached --quiet; then
+            echo "No source changes to import"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Import KNI Phase 1A source tree"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
