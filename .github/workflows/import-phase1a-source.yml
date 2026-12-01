@@ -6,6 +6,7 @@ on:
       - feature/kni-phase1a
     paths:
       - source/KNI-Phase1A-source.zip
+      - .github/workflows/import-phase1a-source.yml
 
 permissions:
   contents: write
@@ -38,6 +39,8 @@ jobs:
           unzip -q "$archive" -d "$RUNNER_TEMP/kni-source"
           test -d "$RUNNER_TEMP/kni-source/kni-project"
           cp -a "$RUNNER_TEMP/kni-source/kni-project/." .
+          # Workflow files are created through the GitHub App connection, not GITHUB_TOKEN.
+          rm -f .github/workflows/build-debug.yml
           git checkout HEAD -- README.md
           rm -f "$archive"
           rmdir source 2>/dev/null || true
