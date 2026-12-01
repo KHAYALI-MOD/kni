@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -22,6 +23,8 @@ import com.khayali.kni.db.HostOverrideEntity
 import com.khayali.kni.db.TrafficEntity
 import com.khayali.kni.service.ProxyForegroundService
 import java.nio.charset.StandardCharsets
+import java.text.DateFormat
+import java.util.Date
 import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
@@ -32,6 +35,9 @@ class MainActivity : Activity() {
     private lateinit var trafficList: LinearLayout
     private lateinit var hostnameInput: EditText
     private lateinit var ipInput: EditText
+    private lateinit var backupIpsInput: EditText
+    private lateinit var expiryMinutesInput: EditText
+    private lateinit var failoverCheckbox: CheckBox
     private lateinit var portInput: EditText
     private lateinit var remarkInput: EditText
 
@@ -63,7 +69,7 @@ class MainActivity : Activity() {
         setContentView(scroll)
 
         root.addView(text("⚜  KHAYALI NETWORK INSPECTOR", 22f, GOLD, true))
-        root.addView(text("Phase 1A · Local HTTP Proxy", 13f, MUTED))
+        root.addView(text("Phase 2 · Proxy + Host Override Engine", 13f, MUTED))
         root.addView(spacer(16))
 
         section("PROXY STATUS")
@@ -80,15 +86,26 @@ class MainActivity : Activity() {
 
         root.addView(spacer(18))
         section("HOSTNAME → IP OVERRIDE")
-        hostnameInput = edit("api.example.com", "Hostname")
-        ipInput = edit("192.0.2.10", "Numeric IPv4/IPv6")
+        hostnameInput = edit("api.example.com or *.example.com", "Hostname / wildcard")
+        ipInput = edit("192.0.2.10", "Preferred numeric IPv4/IPv6")
+        backupIpsInput = edit("192.0.2.11, 2001:db8::2", "Backup IPs (comma-separated)")
         portInput = edit("443", "Port (optional; blank = all ports)")
+        expiryMinutesInput = edit("60", "Expires in minutes (blank = permanent)")
         remarkInput = edit("Optional note", "Remark (optional)")
+        failoverCheckbox = CheckBox(this).apply {
+            text = "Try backup IPs automatically if preferred IP fails"
+            setTextColor(WHITE)
+            buttonTintList = android.content.res.ColorStateList.valueOf(GOLD)
+            isChecked = true
+        }
         root.addView(hostnameInput)
         root.addView(ipInput)
+        root.addView(backupIpsInput)
         root.addView(portInput)
+        root.addView(expiryMinutesInput)
         root.addView(remarkInput)
-        root.addView(button("SAVE HOST MAPPING") { saveHostMapping() })
+        root.addView(failoverCheckbox)
+        root.addView(button("SAVE / UPDATE HOST MAPPING") { saveHostMapping() })
         hostList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(hostList)
 
@@ -134,20 +151,34 @@ class MainActivity : Activity() {
     private fun saveHostMapping() {
         val host = hostnameInput.text.toString()
         val ip = ipInput.text.toString()
+        val backupIps = backupIpsInput.text.toString()
+            .split(',', ';', '\n')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
         val portText = portInput.text.toString().trim()
         val port = if (portText.isEmpty()) null else portText.toIntOrNull()
         if (portText.isNotEmpty() && port == null) {
             toast("Port must be a number")
             return
         }
+        val expiryText = expiryMinutesInput.text.toString().trim()
+        val expiryMinutes = if (expiryText.isEmpty()) null else expiryText.toLongOrNull()
+        if (expiryText.isNotEmpty() && (expiryMinutes == null || expiryMinutes !in 1L..525600L)) {
+            toast("Expiration must be between 1 and 525600 minutes")
+            return
+        }
+        val expiresAt = expiryMinutes?.let { System.currentTimeMillis() + it * 60_000L }
         val remark = remarkInput.text.toString()
+        val failoverEnabled = failoverCheckbox.isChecked
         worker.execute {
             val result = runCatching {
-                (application as KniApplication).hostOverrideEngine.put(host, ip, port, remark)
+                (application as KniApplication).hostOverrideEngine.put(
+                    host, ip, port, remark, backupIps, expiresAt, failoverEnabled,
+                )
             }
             runOnUiThread {
                 result.onSuccess {
-                    toast("Host Override saved")
+                    toast("Host Override saved and applied to KNI outbound resolution")
                     refreshData()
                 }.onFailure {
                     toast(it.message ?: "Could not save mapping")
@@ -184,22 +215,66 @@ class MainActivity : Activity() {
             hostList.addView(text("No Host Overrides saved.", 12f, MUTED))
             return
         }
+        val now = System.currentTimeMillis()
         items.forEach { item ->
-            val line = row()
-            val label = text(
-                "${item.hostname}${item.port?.let { ":$it" } ?: " (all ports)"}\n→ ${item.ipAddress}${item.remark?.let { "\n$it" } ?: ""}",
-                13f, WHITE,
-            )
-            line.addView(label, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            line.addView(button("DELETE") {
+            val addresses = item.orderedIpAddresses()
+            val expiry = item.expiresAt?.let {
+                if (it <= now) "EXPIRED" else "Expires: ${DateFormat.getDateTimeInstance().format(Date(it))}"
+            } ?: "Permanent"
+            val summary = buildString {
+                append(item.hostname)
+                append(item.port?.let { ":$it" } ?: " (all ports)")
+                append("\nPreferred: ").append(addresses.first())
+                if (addresses.size > 1) append("\nBackups: ").append(addresses.drop(1).joinToString(", "))
+                append("\n").append(if (item.enabled) "ENABLED" else "DISABLED")
+                append(" · ").append(if (item.favorite) "★ FAVORITE" else "Not favorite")
+                append(" · ").append(expiry)
+                append("\nFailover: ").append(if (item.failoverEnabled) "ON" else "OFF")
+                item.remark?.let { append("\n").append(it) }
+            }
+            hostList.addView(text(summary, 12f, if (item.enabled && (item.expiresAt == null || item.expiresAt > now)) WHITE else MUTED))
+            val firstActions = row()
+            firstActions.addView(button(if (item.enabled) "DISABLE" else "ENABLE") {
+                worker.execute {
+                    (application as KniApplication).hostOverrideEngine.setEnabled(item.id, !item.enabled)
+                    runOnUiThread { refreshData() }
+                }
+            }, weighted())
+            firstActions.addView(button(if (item.favorite) "UNFAVORITE" else "FAVORITE") {
+                worker.execute {
+                    (application as KniApplication).hostOverrideEngine.setFavorite(item.id, !item.favorite)
+                    runOnUiThread { refreshData() }
+                }
+            }, weighted())
+            hostList.addView(firstActions)
+
+            val secondActions = row()
+            secondActions.addView(button("EDIT") { editHostMapping(item) }, weighted())
+            secondActions.addView(button("DELETE") {
                 worker.execute {
                     (application as KniApplication).hostOverrideEngine.delete(item.id)
                     runOnUiThread { refreshData() }
                 }
-            })
-            hostList.addView(line)
+            }, weighted())
+            hostList.addView(secondActions)
             hostList.addView(divider())
         }
+    }
+
+    private fun editHostMapping(item: HostOverrideEntity) {
+        hostnameInput.setText(item.hostname)
+        ipInput.setText(item.ipAddress)
+        backupIpsInput.setText(item.backupIps)
+        portInput.setText(item.port?.toString().orEmpty())
+        remarkInput.setText(item.remark.orEmpty())
+        expiryMinutesInput.setText(
+            item.expiresAt?.let {
+                (((it - System.currentTimeMillis()).coerceAtLeast(60_000L) + 59_999L) / 60_000L).toString()
+            }.orEmpty(),
+        )
+        failoverCheckbox.isChecked = item.failoverEnabled
+        hostnameInput.requestFocus()
+        toast("Mapping loaded into the editor")
     }
 
     private fun showTraffic(items: List<TrafficEntity>) {
@@ -240,11 +315,25 @@ class MainActivity : Activity() {
             append("\n\n--- RESPONSE ---\n").append(res)
             item.error?.let { append("\n\nERROR: ").append(it) }
         }
-        AlertDialog.Builder(this)
+        val dialog = AlertDialog.Builder(this)
             .setTitle("Traffic #${item.id}")
             .setMessage(details)
             .setPositiveButton("CLOSE", null)
-            .show()
+        val errorText = item.error.orEmpty()
+        if (item.hostname.isNotBlank() &&
+            (errorText.contains("resolve", ignoreCase = true) || errorText.contains("UnknownHost", ignoreCase = true))
+        ) {
+            dialog.setNeutralButton("ADD HOST MAPPING") { _, _ ->
+                hostnameInput.setText(item.hostname)
+                ipInput.setText("")
+                backupIpsInput.setText("")
+                portInput.setText(item.port.takeIf { it in 1..65535 }?.toString().orEmpty())
+                remarkInput.setText("Suggested from unresolved-host traffic #${item.id}")
+                expiryMinutesInput.setText("")
+                toast("Enter a numeric IP, then save the Host Override")
+            }
+        }
+        dialog.show()
     }
 
     private fun previewText(bytes: ByteArray?, truncated: Boolean): String {
