@@ -343,7 +343,7 @@ class ProxyHostOverrideIntegrationTest {
             .filter {
                 it.enabled && it.hostname == hostname &&
                     (it.port == null || it.port == port) &&
-                    (it.expiresAt == null || it.expiresAt > now)
+                    (it.expiresAt?.let { expiry -> expiry > now } ?: true)
             }
             .sortedBy { if (it.port == port) 0 else 1 }
             .firstOrNull()
@@ -353,7 +353,7 @@ class ProxyHostOverrideIntegrationTest {
                 it.enabled && it.hostname.startsWith("*.") &&
                     HostnameNormalizer.wildcardMatches(hostname, it.hostname) &&
                     (it.port == null || it.port == port) &&
-                    (it.expiresAt == null || it.expiresAt > now)
+                    (it.expiresAt?.let { expiry -> expiry > now } ?: true)
             }
             .sortedWith(
                 compareByDescending<HostOverrideEntity> { it.hostname.length }
