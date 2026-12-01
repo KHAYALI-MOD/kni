@@ -1,14 +1,12 @@
 # KNI Phase 1A — Source Audit
 
-Audit date: 2026-11-30
-Audited input: `KNI-Phase1A-source.zip`
+Audit date: 2026-12-01  
+Audited input: `KNI-Phase1A-source.zip`  
 Archive SHA-256: `751a7af39a902d30581a4fbfbda8266101657c84c2ced8da421616d58a92bb02`
 
 ## Scope and inventory
 
-The archive contains 36 regular files, including the Android app module, Kotlin sources, Room entities/DAOs, manifest, unit/integration tests, documentation, and the debug build workflow. The source tree contains 1,936 Kotlin/XML lines.
-
-The archive is not yet imported into this branch as source files. The branch currently has its initial README and .gitignore plus the source-import workflow added by this audit. Do not treat this document as proof that the Android project has been built or run.
+The uploaded source archive contained 36 regular files, including the Android app module, Kotlin sources, Room entities/DAOs, manifest, unit/integration tests, documentation, and an initial debug build workflow. The complete source tree has been imported into `feature/kni-phase1a`.
 
 ## Implemented in source
 
@@ -21,6 +19,7 @@ The archive is not yet imported into this branch as source files. The branch cur
 - Host Override lookup before system DNS in the outbound resolution path.
 - Outbound sockets connect to a parsed numeric IP, avoiding a second hostname lookup.
 - Hostname remains available as the original request authority; CONNECT tunnels relay the client's TLS bytes unchanged.
+- Explicit Android foreground service and native UI.
 
 ## Verified source-level execution path
 
@@ -37,21 +36,29 @@ ProxyServer.handleClient
   -> traffic record stores original hostname, connected IP, and resolution source
 ```
 
-This proves the source is designed to use a matching manual IP for the outbound TCP socket. It does not prove routing through VPNIFY on a physical device.
+The integration tests use loopback upstream servers and establish that HTTP and CONNECT requests can select the mapped numeric IP while retaining the original hostname/authority. This does not prove VPNIFY routing on a physical device.
 
-## Findings requiring work before Phase 1A acceptance
+## Protocol hardening completed
 
-### P1 — HTTP Expect: 100-continue behavior
+### P1 — HTTP Expect: 100-continue
 
-In `ProxyServer.handleHttp()`, KNI sends a local `100 Continue` immediately after writing request headers upstream, and removes the Expect header before forwarding. This is an eager-proxy strategy; it does not wait for an upstream interim response and can cause a request body to be sent even if the upstream server rejects the request early. Add integration tests for upstream 100, immediate 4xx/5xx, timeout, and client disconnect before changing this flow.
+The original eager local `100 Continue` behavior has been removed. KNI now forwards the `Expect` header to upstream, waits for the upstream interim/final response, forwards an upstream `100 Continue`, and only then sends the request body. An early final response such as `417 Expectation Failed` is forwarded without sending the request body upstream.
+
+Regression coverage: loopback integration tests for upstream `100 Continue` followed by a request body, and early `417` rejection with zero body bytes sent. Upstream timeout and client-disconnect cases are not separately covered by a dedicated integration test yet.
 
 ### P1 — Transfer-Encoding validation
 
-`Http1Codec.validateBodyFraming()` checks for Content-Length plus Transfer-Encoding and requires the final transfer coding to be `chunked`, but it does not reject duplicate `chunked` codings or fully validate the transfer-coding list. Add tests for duplicate and malformed coding lists, empty list elements, and conflicting framing before tightening the parser.
+`Http1Codec.validateBodyFraming()` now rejects empty/malformed transfer-coding list elements and duplicate `chunked` codings. It continues to reject simultaneous Content-Length and Transfer-Encoding and requires chunked to be the final supported framing coding.
+
+Regression coverage: a test validates both a malformed list containing an empty element and duplicate `chunked`.
 
 ### P2 — HTTP line ending strictness
 
-`Http1Codec.readLine()` accepts LF-only lines and accepts EOF after a non-empty unterminated line. HTTP/1.x framing requires CRLF. Add tests and then enforce strict CRLF handling to avoid parser disagreement with upstream servers.
+`Http1Codec.readLine()` now requires CRLF. LF-only lines and non-empty lines terminated by EOF are rejected.
+
+Regression coverage: tests for LF-only input and unterminated EOF.
+
+## Remaining scope limits
 
 ### P2 — Host Override scope
 
@@ -63,21 +70,33 @@ When no manual mapping matches, the resolver uses the Android/JVM system resolve
 
 ### P2 — Lifecycle and device validation
 
-The foreground proxy service and loopback binding exist in source. Android 13 runtime behavior, notification permission behavior, long-session stability, and actual VPNIFY routing have not been verified on the target device.
+The foreground proxy service and loopback binding exist in source and the Android APK builds successfully. Foreground-service behavior, notification permission behavior, long-session stability, browser/app proxy compatibility, and actual VPNIFY routing have not been verified on the target Android 13 device.
 
-## Test inventory discrepancy
+## Test inventory
 
-There are 13 methods annotated with `@Test` in the source tree. `docs/VERIFICATION.md` states that 11 JUnit methods were invoked and passed. These statements are not necessarily contradictory: 13 tests are present, while only 11 are claimed as executed. Preserve that distinction until test logs identify the exact executed set.
+There are 18 methods annotated with `@Test` across four test files (2 HostnameNormalizer, 4 IpValidator, 8 Http1Codec, and 4 ProxyHostOverrideIntegration tests). GitHub Actions ran the complete Gradle test task and verified the JUnit XML totals: 18 tests, 0 failures, 0 errors, 0 skipped.
 
-## Build status
+## Build result
 
-No Android Gradle Plugin build or APK packaging result is available from this audit environment. Java 21 and kotlinc are present, but Gradle and Android SDK command-line tools are not. No APK build success is claimed.
+GitHub Actions run: [Build Debug APK #2](https://github.com/KHAYALI-MOD/kni/actions/runs/46718717644)
+
+- JDK 17
+- Gradle 8.5
+- Android SDK platform 34 / Build Tools 34.0.0
+- Android Gradle Plugin 8.2.2
+- `:app:assembleDebug`: passed
+- `:app:testDebugUnitTest`: passed
+- Debug APK artifact: `kni-debug-apk`
+- Application ID: `com.khayali.kni`
+- Version: `0.1.0-phase1a`
+- APK size: 2,264,415 bytes
+- APK SHA-256: `5b53b291dc35bc6519e6b850b18db04348a4bd9523d5debaab765054f60f5960`
 
 ## Acceptance gates
 
-1. Import the complete source tree into this feature branch.
-2. Run the Android Gradle build and all 13 unit tests in CI.
-3. Fix HTTP framing and Expect handling based on regression tests.
-4. Run a device smoke test on Android 13.
-5. Verify proxy upstream routing while VPNIFY remains connected.
-6. Verify Host Override with a real reachable test server, including original Host/SNI preservation.
+1. Import the complete source tree into this feature branch — complete.
+2. Run the Android Gradle build and all 18 unit/integration tests — complete.
+3. Harden HTTP framing and Expect handling with regression tests — complete for the cases listed above.
+4. Install and smoke-test the APK on Android 13 — pending physical-device verification.
+5. Verify proxy upstream routing while VPNIFY remains connected — pending physical-device verification.
+6. Verify Host Override with a real reachable test server, including original Host/SNI preservation — pending physical-device verification.
