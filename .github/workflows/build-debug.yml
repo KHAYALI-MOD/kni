@@ -1,4 +1,4 @@
-name: KNI Phase 1A CI
+name: Build Debug APK
 
 on:
   push:
@@ -50,6 +50,29 @@ jobs:
       - name: Build APK and run all unit tests
         run: gradle :app:assembleDebug :app:testDebugUnitTest --no-daemon --stacktrace
 
+
+      - name: Verify all JUnit tests executed
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import glob
+          import xml.etree.ElementTree as ET
+
+          reports = glob.glob("app/build/test-results/testDebugUnitTest/TEST-*.xml")
+          if not reports:
+              raise SystemExit("No JUnit XML test reports were generated")
+          totals = {"tests": 0, "failures": 0, "errors": 0, "skipped": 0}
+          for report in reports:
+              root = ET.parse(report).getroot()
+              for key in totals:
+                  totals[key] += int(root.attrib.get(key, "0"))
+          print("JUnit results:", totals)
+          if totals["tests"] < 18:
+              raise SystemExit(f"Expected at least 18 executed tests, found {totals['tests']}")
+          if totals["failures"] or totals["errors"]:
+              raise SystemExit("JUnit reports contain failures or errors")
+          PY
+
       - name: Verify APK and calculate SHA-256
         id: apk
         shell: bash
@@ -64,11 +87,20 @@ jobs:
           {
             echo "## KNI Debug APK"
             echo
-            echo "- Application ID: `com.khayali.kni`"
-            echo "- Version: `0.1.0-phase1a`"
-            echo "- SHA-256: `$SHA256`"
+            echo "- Application ID: com.khayali.kni"
+            echo "- Version: 0.1.0-phase1a"
+            echo "- SHA-256: $SHA256"
             echo "- Size: $SIZE bytes"
           } >> "$GITHUB_STEP_SUMMARY"
+
+
+      - name: Upload JUnit test report
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: kni-unit-test-report
+          path: app/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v7.0.2

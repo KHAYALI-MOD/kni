@@ -191,7 +191,10 @@ class ProxyServer(
         val requestBodyCapture = CaptureBuffer()
         val responseBodyCapture = CaptureBuffer()
         val requestFraming = Http1Codec.validateBodyFraming(originalHead)
-        val expectContinue = originalHead.first("expect")?.equals("100-continue", ignoreCase = true) == true
+        val expectContinue = originalHead.headers
+            .filter { it.lowerName == "expect" }
+            .flatMap { it.value.split(',') }
+            .any { it.trim().equals("100-continue", ignoreCase = true) }
         val isUpgrade = originalHead.first("upgrade") != null &&
             originalHead.headers.any { it.lowerName == "connection" && it.value.split(',').any { token -> token.trim().equals("upgrade", true) } }
 
@@ -201,30 +204,39 @@ class ProxyServer(
             val upstreamInput = BufferedInputStream(opened.socket.getInputStream())
             val upstreamOutput = BufferedOutputStream(opened.socket.getOutputStream())
 
-            if (expectContinue) {
-                clientOutput.write("HTTP/1.1 100 Continue\r\n\r\n".toByteArray(StandardCharsets.ISO_8859_1))
-                clientOutput.flush()
-            }
-
-            var headersWithoutExpect = if (expectContinue) {
-                originalHead.copy(headers = originalHead.headers.filterNot { it.lowerName == "expect" })
-            } else originalHead
-            if (headersWithoutExpect.first("host") == null) {
+            var requestHeadForUpstream = originalHead
+            if (requestHeadForUpstream.first("host") == null) {
                 val authorityHost = formatHostForUrl(info.hostname)
                 val hostValue = if (info.port == 80) authorityHost else "$authorityHost:${info.port}"
-                headersWithoutExpect = headersWithoutExpect.copy(
-                    headers = headersWithoutExpect.headers + HttpHeader("Host", hostValue),
+                requestHeadForUpstream = requestHeadForUpstream.copy(
+                    headers = requestHeadForUpstream.headers + HttpHeader("Host", hostValue),
                 )
             }
-            val forwarded = Http1Codec.rewriteForUpstream(headersWithoutExpect, preserveUpgrade = isUpgrade)
+            val forwarded = Http1Codec.rewriteForUpstream(requestHeadForUpstream, preserveUpgrade = isUpgrade)
             val upstreamRequestLine = "${info.method} ${info.path} ${info.version}"
             upstreamOutput.write(forwarded.copy(startLine = upstreamRequestLine).serialized().toByteArray(StandardCharsets.ISO_8859_1))
             upstreamOutput.flush()
 
-            val uploadedBody = Http1Codec.copyBody(clientInput, upstreamOutput, requestFraming, requestBodyCapture)
-            upstreamOutput.flush()
+            val responseBeforeBody = if (expectContinue) {
+                readContinueOrFinalResponse(upstreamInput, clientOutput)
+            } else {
+                null
+            }
 
-            val finalResponse = readFinalResponse(upstreamInput, clientOutput)
+            val uploadedBody: Long
+            val finalResponse: Pair<HttpHead, Int>
+            if (responseBeforeBody == null) {
+                uploadedBody = Http1Codec.copyBody(clientInput, upstreamOutput, requestFraming, requestBodyCapture)
+                upstreamOutput.flush()
+                finalResponse = readFinalResponse(upstreamInput, clientOutput)
+            } else if (responseBeforeBody.second == 100) {
+                uploadedBody = Http1Codec.copyBody(clientInput, upstreamOutput, requestFraming, requestBodyCapture)
+                upstreamOutput.flush()
+                finalResponse = readFinalResponse(upstreamInput, clientOutput)
+            } else {
+                uploadedBody = 0L
+                finalResponse = responseBeforeBody
+            }
             val responseHead = finalResponse.first
             val statusCode = finalResponse.second
 
@@ -293,6 +305,28 @@ class ProxyServer(
             if (status in 100..199 && status != 101) {
                 clientOutput.write(head.serialized().toByteArray(StandardCharsets.ISO_8859_1))
                 clientOutput.flush()
+                continue
+            }
+            return head to status
+        }
+    }
+
+    private fun readContinueOrFinalResponse(
+        input: BufferedInputStream,
+        clientOutput: BufferedOutputStream,
+    ): Pair<HttpHead, Int> {
+        while (true) {
+            val head = Http1Codec.readHead(input)
+            val parts = head.startLine.split(' ', limit = 3)
+            if (parts.size < 2 || (parts[0] != "HTTP/1.0" && parts[0] != "HTTP/1.1")) {
+                throw IllegalArgumentException("Malformed or unsupported upstream HTTP status line")
+            }
+            val status = parts[1].toIntOrNull()
+                ?: throw IllegalArgumentException("Invalid upstream status code")
+            if (status in 100..199 && status != 101) {
+                clientOutput.write(head.serialized().toByteArray(StandardCharsets.ISO_8859_1))
+                clientOutput.flush()
+                if (status == 100) return head to status
                 continue
             }
             return head to status

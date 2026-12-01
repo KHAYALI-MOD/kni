@@ -7,6 +7,7 @@ import com.khayali.kni.db.TrafficEntity
 import com.khayali.kni.net.DefaultOutboundConnectionManager
 import com.khayali.kni.net.HostOverrideEngine
 import com.khayali.kni.net.ResolutionPipeline
+import java.io.BufferedInputStream
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.net.ServerSocket
@@ -159,6 +160,150 @@ class ProxyHostOverrideIntegrationTest {
             },
         )
         upstreamThread.join(1_000)
+    }
+
+
+    @Test
+    fun expectContinueWaitsForUpstream100BeforeSendingRequestBody() {
+        val upstream = ServerSocket(0)
+        val upstreamPort = upstream.localPort
+        val receivedExpect = AtomicReference<String?>(null)
+        val receivedBody = AtomicReference<String?>(null)
+        val upstreamError = AtomicReference<Throwable?>(null)
+        val upstreamDone = CountDownLatch(1)
+        val upstreamThread = Thread {
+            try {
+                upstream.accept().use { socket ->
+                    socket.soTimeout = 5_000
+                    val input = BufferedInputStream(socket.getInputStream())
+                    while (true) {
+                        val line = readAsciiLine(input)
+                        if (line.isEmpty()) break
+                        if (line.startsWith("Expect:", ignoreCase = true)) receivedExpect.set(line)
+                    }
+                    socket.getOutputStream().write("HTTP/1.1 100 Continue\r\n\r\n".toByteArray(StandardCharsets.ISO_8859_1))
+                    socket.getOutputStream().flush()
+                    val body = ByteArray(4)
+                    var offset = 0
+                    while (offset < body.size) {
+                        val count = input.read(body, offset, body.size - offset)
+                        if (count < 0) break
+                        offset += count
+                    }
+                    receivedBody.set(String(body, 0, offset, StandardCharsets.ISO_8859_1))
+                    socket.getOutputStream().write(
+                        "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"
+                            .toByteArray(StandardCharsets.ISO_8859_1),
+                    )
+                    socket.getOutputStream().flush()
+                }
+            } catch (error: Throwable) {
+                upstreamError.set(error)
+            } finally {
+                upstreamDone.countDown()
+                upstream.close()
+            }
+        }.apply { isDaemon = true; start() }
+
+        val hostDao = FakeHostOverrideDao()
+        HostOverrideEngine(hostDao).put("expect-kni-test.invalid", "127.0.0.1", upstreamPort)
+        val trafficDao = FakeTrafficDao()
+        val proxyPort = freePort()
+        proxy = ProxyServer(
+            outbound = DefaultOutboundConnectionManager(ResolutionPipeline(HostOverrideEngine(hostDao))),
+            trafficDao = trafficDao,
+            listenPort = proxyPort,
+        ).also { it.start() }
+
+        Socket("127.0.0.1", proxyPort).use { client ->
+            client.soTimeout = 5_000
+            val input = client.getInputStream()
+            client.getOutputStream().write(
+                ("POST http://expect-kni-test.invalid:$upstreamPort/upload HTTP/1.1\r\n" +
+                    "Host: expect-kni-test.invalid:$upstreamPort\r\n" +
+                    "Expect: 100-continue\r\nContent-Length: 4\r\nConnection: close\r\n\r\n")
+                    .toByteArray(StandardCharsets.ISO_8859_1),
+            )
+            client.getOutputStream().flush()
+            assertEquals("HTTP/1.1 100 Continue", readAsciiLine(input))
+            while (readAsciiLine(input).isNotEmpty()) { }
+            client.getOutputStream().write("DATA".toByteArray(StandardCharsets.ISO_8859_1))
+            client.getOutputStream().flush()
+            assertEquals("HTTP/1.1 200 OK", readAsciiLine(input))
+            while (readAsciiLine(input).isNotEmpty()) { }
+            assertEquals("ok", input.readBytes().toString(StandardCharsets.ISO_8859_1))
+        }
+        assertTrue("Upstream did not finish", upstreamDone.await(5, TimeUnit.SECONDS))
+        upstreamThread.join(1_000)
+        upstreamError.get()?.let { throw AssertionError("Upstream Expect test failed", it) }
+        assertEquals("Expect: 100-continue", receivedExpect.get())
+        assertEquals("DATA", receivedBody.get())
+        assertTrue("Traffic row was not stored", trafficDao.insertedLatch.await(5, TimeUnit.SECONDS))
+    }
+
+    @Test
+    fun expectContinueForwardsEarly417WithoutSendingRequestBody() {
+        val upstream = ServerSocket(0)
+        val upstreamPort = upstream.localPort
+        val receivedExpect = AtomicReference<String?>(null)
+        val firstByteAfterEarlyResponse = AtomicReference<Int?>(null)
+        val upstreamError = AtomicReference<Throwable?>(null)
+        val upstreamDone = CountDownLatch(1)
+        val upstreamThread = Thread {
+            try {
+                upstream.accept().use { socket ->
+                    socket.soTimeout = 5_000
+                    val input = BufferedInputStream(socket.getInputStream())
+                    while (true) {
+                        val line = readAsciiLine(input)
+                        if (line.isEmpty()) break
+                        if (line.startsWith("Expect:", ignoreCase = true)) receivedExpect.set(line)
+                    }
+                    socket.getOutputStream().write(
+                        "HTTP/1.1 417 Expectation Failed\r\nContent-Length: 4\r\nConnection: close\r\n\r\nNOPE"
+                            .toByteArray(StandardCharsets.ISO_8859_1),
+                    )
+                    socket.getOutputStream().flush()
+                    firstByteAfterEarlyResponse.set(input.read())
+                }
+            } catch (error: Throwable) {
+                upstreamError.set(error)
+            } finally {
+                upstreamDone.countDown()
+                upstream.close()
+            }
+        }.apply { isDaemon = true; start() }
+
+        val hostDao = FakeHostOverrideDao()
+        HostOverrideEngine(hostDao).put("expect-early-kni-test.invalid", "127.0.0.1", upstreamPort)
+        val trafficDao = FakeTrafficDao()
+        val proxyPort = freePort()
+        proxy = ProxyServer(
+            outbound = DefaultOutboundConnectionManager(ResolutionPipeline(HostOverrideEngine(hostDao))),
+            trafficDao = trafficDao,
+            listenPort = proxyPort,
+        ).also { it.start() }
+
+        Socket("127.0.0.1", proxyPort).use { client ->
+            client.soTimeout = 5_000
+            val input = client.getInputStream()
+            client.getOutputStream().write(
+                ("POST http://expect-early-kni-test.invalid:$upstreamPort/upload HTTP/1.1\r\n" +
+                    "Host: expect-early-kni-test.invalid:$upstreamPort\r\n" +
+                    "Expect: 100-continue\r\nContent-Length: 4\r\nConnection: close\r\n\r\n")
+                    .toByteArray(StandardCharsets.ISO_8859_1),
+            )
+            client.getOutputStream().flush()
+            assertEquals("HTTP/1.1 417 Expectation Failed", readAsciiLine(input))
+            while (readAsciiLine(input).isNotEmpty()) { }
+            assertEquals("NOPE", input.readBytes().toString(StandardCharsets.ISO_8859_1))
+        }
+        assertTrue("Upstream did not finish", upstreamDone.await(5, TimeUnit.SECONDS))
+        upstreamThread.join(1_000)
+        upstreamError.get()?.let { throw AssertionError("Upstream early response test failed", it) }
+        assertEquals("Expect: 100-continue", receivedExpect.get())
+        assertEquals(-1, firstByteAfterEarlyResponse.get())
+        assertTrue("Traffic row was not stored", trafficDao.insertedLatch.await(5, TimeUnit.SECONDS))
     }
 
     private fun readAsciiLine(input: java.io.InputStream): String {

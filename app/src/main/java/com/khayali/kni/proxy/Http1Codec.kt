@@ -76,18 +76,23 @@ internal object Http1Codec {
     fun readLine(input: InputStream): String {
         val out = ByteArrayOutputStream()
         while (true) {
-            val next = input.read()
-            if (next == -1) {
-                if (out.size() == 0) throw EOFException("Unexpected end of stream")
-                break
+            when (val next = input.read()) {
+                -1 -> throw EOFException("Unexpected end of stream before CRLF")
+                '\n'.code -> throw IllegalArgumentException("HTTP lines must end with CRLF")
+                '\r'.code -> {
+                    if (input.read() != '\n'.code) {
+                        throw IllegalArgumentException("HTTP lines must end with CRLF")
+                    }
+                    return String(out.toByteArray(), StandardCharsets.ISO_8859_1)
+                }
+                else -> {
+                    out.write(next)
+                    if (out.size() > MAX_LINE_BYTES) {
+                        throw IllegalArgumentException("HTTP line is too long")
+                    }
+                }
             }
-            if (next == '\n'.code) break
-            out.write(next)
-            if (out.size() > MAX_LINE_BYTES) throw IllegalArgumentException("HTTP line is too long")
         }
-        val bytes = out.toByteArray()
-        val length = if (bytes.isNotEmpty() && bytes.last() == '\r'.code.toByte()) bytes.size - 1 else bytes.size
-        return String(bytes, 0, length, StandardCharsets.ISO_8859_1)
     }
 
     fun parseHostPort(authority: String, defaultPort: Int): HostPort {
@@ -137,16 +142,28 @@ internal object Http1Codec {
     }
 
     fun validateBodyFraming(head: HttpHead): BodyFraming {
-        val contentLengths = head.headers.filter { it.lowerName == "content-length" }.map { it.value.trim() }.distinct()
-        val transferEncodings = head.headers.filter { it.lowerName == "transfer-encoding" }.flatMap { it.value.split(',') }
-            .map { it.trim().lowercase(Locale.ROOT) }.filter { it.isNotEmpty() }
+        val contentLengths = head.headers
+            .filter { it.lowerName == "content-length" }
+            .map { it.value.trim() }
+            .distinct()
+        val transferEncodingHeaders = head.headers.filter { it.lowerName == "transfer-encoding" }
+        val transferEncodings = transferEncodingHeaders
+            .flatMap { it.value.split(',') }
+            .map { it.trim().lowercase(Locale.ROOT) }
+
         if (contentLengths.size > 1) throw IllegalArgumentException("Conflicting Content-Length headers")
-        if (contentLengths.isNotEmpty() && transferEncodings.isNotEmpty()) {
+        if (contentLengths.isNotEmpty() && transferEncodingHeaders.isNotEmpty()) {
             throw IllegalArgumentException("Both Content-Length and Transfer-Encoding are present")
+        }
+        if (transferEncodingHeaders.isNotEmpty() && transferEncodings.any { it.isEmpty() }) {
+            throw IllegalArgumentException("Malformed Transfer-Encoding list")
+        }
+        if (transferEncodings.count { it == "chunked" } > 1) {
+            throw IllegalArgumentException("Transfer-Encoding must not contain chunked more than once")
         }
         if (transferEncodings.isNotEmpty()) {
             if (transferEncodings.last() != "chunked") {
-                throw UnsupportedOperationException("Unsupported Transfer-Encoding: ${transferEncodings.joinToString(",")}")
+                throw UnsupportedOperationException("Unsupported Transfer-Encoding")
             }
             return BodyFraming.Chunked
         }

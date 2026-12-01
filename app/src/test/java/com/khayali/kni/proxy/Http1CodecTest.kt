@@ -37,4 +37,32 @@ class Http1CodecTest {
         assertEquals(9L, count)
         assertTrue(output.toByteArray().contentEquals(wire))
     }
+
+    @Test fun rejectsLineFeedWithoutCarriageReturn() {
+        val error = runCatching {
+            Http1Codec.readLine(ByteArrayInputStream("GET / HTTP/1.1\n".toByteArray(Charsets.ISO_8859_1)))
+        }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+    }
+
+    @Test fun rejectsUnterminatedLineAtEndOfStream() {
+        val error = runCatching {
+            Http1Codec.readLine(ByteArrayInputStream("GET / HTTP/1.1".toByteArray(Charsets.ISO_8859_1)))
+        }.exceptionOrNull()
+        assertTrue(error is java.io.EOFException)
+    }
+
+    @Test fun rejectsMalformedAndDuplicateChunkedTransferEncoding() {
+        val malformed = HttpHead(
+            "POST / HTTP/1.1",
+            listOf(HttpHeader("Transfer-Encoding", "gzip,,chunked")),
+        )
+        val duplicate = HttpHead(
+            "POST / HTTP/1.1",
+            listOf(HttpHeader("Transfer-Encoding", "chunked, chunked")),
+        )
+        assertTrue(runCatching { Http1Codec.validateBodyFraming(malformed) }.exceptionOrNull() is IllegalArgumentException)
+        assertTrue(runCatching { Http1Codec.validateBodyFraming(duplicate) }.exceptionOrNull() is IllegalArgumentException)
+    }
+
 }
