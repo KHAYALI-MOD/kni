@@ -21,11 +21,11 @@ class DnsWireCodecTest {
     fun dnssecQueryAddsEdnsOptAndDoBit() {
         val query = DnsWireCodec.createQuery("example.com", DnsRecordType.AAAA.code, true)
         assertEquals(1, readU16(query.bytes, 10))
-        assertTrue(query.bytes.takeLast(6).toByteArray().contentEquals(
-            byteArrayOf(0, 0, 0, 0, 0, 0),
-        ).not())
         assertTrue(query.bytes.toList().windowed(4).any {
-            it == listOf(0, 0, 0x80.toByte(), 0)
+            it[0] == 0.toByte() &&
+                it[1] == 0.toByte() &&
+                it[2] == 0x80.toByte() &&
+                it[3] == 0.toByte()
         })
     }
 
