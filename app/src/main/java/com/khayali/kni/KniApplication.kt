@@ -39,16 +39,19 @@ class KniApplication : Application() {
     val hostOverrideEngine: HostOverrideEngine
         get() = HostOverrideEngine(database.hostOverrideDao())
 
-    val dnsProfileEngine: DnsProfileEngine
-        get() = DnsProfileEngine(database.dnsProfileDao()).also { it.ensureBuiltIns() }
+    // Construction is side-effect free: Room reads/seeding occur only inside a worker/query path.
+    val dnsProfileEngine: DnsProfileEngine by lazy {
+        DnsProfileEngine(database.dnsProfileDao())
+    }
 
-    val dnsResolverEngine: DnsResolverEngine
-        get() = DnsResolverEngine(
+    val dnsResolverEngine: DnsResolverEngine by lazy {
+        DnsResolverEngine(
             profileEngine = dnsProfileEngine,
             profileDao = database.dnsProfileDao(),
             historyDao = database.dnsHistoryDao(),
             cacheDao = database.dnsCacheDao(),
         )
+    }
 
     val resolutionPipeline: ResolutionPipeline
         get() = ResolutionPipeline(hostOverrideEngine, dnsResolverEngine)
