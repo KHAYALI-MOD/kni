@@ -19,5 +19,5 @@ data class DnsQueryResult(
     val successful: Boolean get() = failureReason == null && responseCode == 0
 
     fun formattedAnswers(): String =
-        answers.joinToString("\n") { "\${it.name} \${it.ttlSeconds} \${it.typeName} \${it.value}" }
+        answers.joinToString("\n") { "${it.name} ${it.ttlSeconds} ${it.typeName} ${it.value}" }
 }
