@@ -115,6 +115,30 @@ class DnsResolverEngineTest {
         assertEquals(listOf("No failover"), transport.calls)
     }
 
+
+    @Test
+    fun switchingPrimaryDoesNotServeCacheFromPreviousResolver() {
+        val profiles = FakeDnsProfileDao()
+        val profileEngine = DnsProfileEngine(profiles)
+        val firstId = addProfile(profileEngine, "First primary", retries = 0)
+        val secondId = addProfile(profileEngine, "Second primary", retries = 0)
+        profileEngine.setPrimary(firstId)
+        val transport = FakeDnsTransport()
+        val cache = FakeDnsCacheDao()
+        val engine = DnsResolverEngine(
+            profileEngine, profiles, FakeDnsHistoryDao(), cache, transport,
+        )
+
+        val first = engine.query("example.com", DnsRecordType.A.code)
+        assertEquals(firstId, first.profileId)
+        assertTrue(profileEngine.setPrimary(secondId))
+
+        val second = engine.query("example.com", DnsRecordType.A.code)
+        assertEquals(secondId, second.profileId)
+        assertFalse(second.cacheHit)
+        assertEquals(listOf("First primary", "Second primary"), transport.calls)
+    }
+
     private fun addProfile(
         engine: DnsProfileEngine,
         name: String,
