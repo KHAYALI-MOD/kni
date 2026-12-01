@@ -10,6 +10,9 @@ data class ResolvedTarget(
     val source: ResolutionSource,
     val winningRuleId: Long? = null,
     val resolutionReason: String,
+    val resolverProfileId: Long? = null,
+    val resolverProfileName: String? = null,
+    val dnsTransport: String? = null,
 )
 
 data class OpenedConnection(
