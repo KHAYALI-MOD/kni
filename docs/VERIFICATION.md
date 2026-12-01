@@ -6,7 +6,7 @@ Verification date: 2026-11-30
 
 The networking/proxy Kotlin sources were compiled with `kotlinc-jvm 1.9.0` on JRE 21.0.12.1, using temporary API-compatible stubs for Room annotations/DAO contracts and JUnit. The temporary stubs and test runner were not added to the project.
 
-The following 11 JUnit test methods were invoked and passed:
+The manual JVM verification invoked 11 JUnit test methods and they passed. The imported test source contains 13 `@Test` methods in total; the remaining 2 methods have not yet been independently confirmed by a real Gradle test task. The new GitHub Actions build workflow runs the complete `:app:testDebugUnitTest` task, so its result—not the earlier stub-based run—will be the acceptance result for all 13 tests:
 
 - IPv4 validity and malformed-input rejection.
 - IPv6 validity, embedded IPv4, malformed input, and scope-ID rejection.
