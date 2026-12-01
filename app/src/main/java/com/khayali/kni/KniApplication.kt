@@ -10,6 +10,7 @@ import com.khayali.kni.net.ResolutionPipeline
 class KniApplication : Application() {
     val database: KniDatabase by lazy {
         Room.databaseBuilder(applicationContext, KniDatabase::class.java, "kni.db")
+            .addMigrations(KniDatabase.MIGRATION_1_2)
             .build()
     }
 
