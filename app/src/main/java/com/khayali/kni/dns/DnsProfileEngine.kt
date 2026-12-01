@@ -129,7 +129,7 @@ class DnsProfileEngine(private val dao: DnsProfileDao) {
         require(previous?.builtIn != true) { "Built-in DNS profiles cannot be edited in place" }
         val entity = DnsProfileEntity(
             id = previous?.id ?: 0L,
-            profileKey = previous?.profileKey ?: "custom-\${UUID.randomUUID()}",
+            profileKey = previous?.profileKey ?: "custom-${UUID.randomUUID()}",
             name = cleanName,
             protocol = protocol.name,
             serverAddress = server,
@@ -184,8 +184,8 @@ class DnsProfileEngine(private val dao: DnsProfileDao) {
         return dao.upsert(
             source.copy(
                 id = 0L,
-                profileKey = "custom-\${UUID.randomUUID()}",
-                name = "\${source.name} (copy)",
+                profileKey = "custom-${UUID.randomUUID()}",
+                name = "${source.name} (copy)",
                 enabled = false,
                 isPrimary = false,
                 isBackup = false,
