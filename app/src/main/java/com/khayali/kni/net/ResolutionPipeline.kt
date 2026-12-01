@@ -66,9 +66,9 @@ class ResolutionPipeline(
             winningRuleId = rule.id,
             resolutionReason = buildString {
                 append(if (source == ResolutionSource.MANUAL_EXACT) "Matched exact" else "Matched wildcard")
-                append(" manual Host Override rule \${rule.id}")
-                append("; preferred IP \${addresses.first()}")
-                if (connectCandidates.size > 1) append("; \${connectCandidates.size - 1} backup IP(s) available")
+                append(" manual Host Override rule ${rule.id}")
+                append("; preferred IP ${addresses.first()}")
+                if (connectCandidates.size > 1) append("; ${connectCandidates.size - 1} backup IP(s) available")
                 if (!rule.failoverEnabled) append("; failover disabled")
             },
         )
