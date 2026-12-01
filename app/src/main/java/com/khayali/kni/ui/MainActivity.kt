@@ -110,6 +110,17 @@ class MainActivity : Activity() {
         root.addView(hostList)
 
         root.addView(spacer(18))
+        section("DATABASE BACKUP / RESTORE")
+        val databaseActions = row()
+        databaseActions.addView(button("EXPORT BACKUP") { createDatabaseBackup() }, weighted())
+        databaseActions.addView(button("IMPORT BACKUP") { confirmDatabaseImport() }, weighted())
+        root.addView(databaseActions)
+        root.addView(text(
+            "ZIP backups include the SQLite database and any pending WAL data. Import supports Phase 1A database v1 and applies the Room v1 → v2 migration.",
+            12f, MUTED,
+        ))
+
+        root.addView(spacer(18))
         section("CAPTURED TRAFFIC")
         root.addView(button("REFRESH") { refreshData() })
         trafficList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -146,6 +157,88 @@ class MainActivity : Activity() {
         )
         statusText.text = "Stopping proxy…"
         statusText.postDelayed({ refreshData() }, 400)
+    }
+
+    private fun createDatabaseBackup() {
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/zip"
+            putExtra(Intent.EXTRA_TITLE, "KNI-database-backup.zip")
+        }
+        startActivityForResult(intent, REQUEST_EXPORT_DATABASE)
+    }
+
+    private fun confirmDatabaseImport() {
+        val running = getSharedPreferences(ProxyForegroundService.PREFS, MODE_PRIVATE)
+            .getBoolean(ProxyForegroundService.KEY_RUNNING, false)
+        if (running) {
+            toast("Stop the proxy before importing a database backup")
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Replace KNI database?")
+            .setMessage(
+                "The selected ZIP will replace current traffic and Host Override records. " +
+                    "Phase 1A database v1 is supported and will be migrated to v2. " +
+                    "Export a backup of the current database first if it contains data you need.",
+            )
+            .setNegativeButton("CANCEL", null)
+            .setPositiveButton("CHOOSE BACKUP") { _, _ ->
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "application/zip"
+                }
+                startActivityForResult(intent, REQUEST_IMPORT_DATABASE)
+            }
+            .show()
+    }
+
+    @Deprecated("Uses the platform document picker for Android 13 compatibility")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (resultCode != RESULT_OK) return
+        val uri = data?.data ?: return
+
+        if (requestCode == REQUEST_EXPORT_DATABASE || requestCode == REQUEST_IMPORT_DATABASE) {
+            val running = getSharedPreferences(ProxyForegroundService.PREFS, MODE_PRIVATE)
+                .getBoolean(ProxyForegroundService.KEY_RUNNING, false)
+            if (running) {
+                toast("Stop the proxy before transferring the database")
+                return
+            }
+        }
+
+        worker.execute {
+            val result = runCatching {
+                when (requestCode) {
+                    REQUEST_EXPORT_DATABASE -> {
+                        contentResolver.openOutputStream(uri)?.use {
+                            (application as KniApplication).exportDatabaseBackup(it)
+                        } ?: throw java.io.IOException("Could not open the selected backup destination")
+                    }
+                    REQUEST_IMPORT_DATABASE -> {
+                        contentResolver.openInputStream(uri)?.use {
+                            (application as KniApplication).importDatabaseBackup(it)
+                        } ?: throw java.io.IOException("Could not open the selected backup file")
+                    }
+                    else -> return@execute
+                }
+            }
+            runOnUiThread {
+                result.onSuccess {
+                    toast(
+                        if (requestCode == REQUEST_EXPORT_DATABASE) {
+                            "KNI database backup exported"
+                        } else {
+                            "Database restored; Room migration completed"
+                        },
+                    )
+                    refreshData()
+                }.onFailure {
+                    toast(it.message ?: "Database transfer failed")
+                }
+            }
+        }
     }
 
     private fun saveHostMapping() {
@@ -409,6 +502,8 @@ class MainActivity : Activity() {
 
     companion object {
         private const val REQUEST_NOTIFICATIONS = 4102
+        private const val REQUEST_EXPORT_DATABASE = 4103
+        private const val REQUEST_IMPORT_DATABASE = 4104
         private const val DARK = 0xFF101010.toInt()
         private const val WHITE = 0xFFF2F2F2.toInt()
         private const val MUTED = 0xFFAAAAAA.toInt()
