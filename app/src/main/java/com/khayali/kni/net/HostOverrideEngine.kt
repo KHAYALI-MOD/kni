@@ -25,7 +25,7 @@ class HostOverrideEngine(private val dao: HostOverrideDao) {
         val now = System.currentTimeMillis()
         require(expiresAt == null || expiresAt > now) { "Expiration must be in the future" }
 
-        val ruleKey = "$hostname|\${port ?: "*"}"
+        val ruleKey = "$hostname|${port ?: "*"}"
         val previous = dao.findByRuleKey(ruleKey)
         val entity = HostOverrideEntity(
             id = previous?.id ?: 0L,
