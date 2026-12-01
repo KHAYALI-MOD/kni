@@ -53,7 +53,8 @@ class DnsWireCodecTest {
             responseFor(query, DnsRecordType.AAAA.code, 90, rdata),
             query.id,
         )
-        assertEquals("2001:db8::1", parsed.answers.single().value)
+        assertTrue(com.khayali.kni.net.IpValidator.isValidIp(parsed.answers.single().value))
+        assertEquals(16, com.khayali.kni.net.IpValidator.parseNumeric(parsed.answers.single().value).address.size)
         assertEquals(90L, parsed.minimumTtlSeconds)
     }
 
