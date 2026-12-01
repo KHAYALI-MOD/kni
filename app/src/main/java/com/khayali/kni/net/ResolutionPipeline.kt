@@ -1,15 +1,16 @@
 package com.khayali.kni.net
 
 import com.khayali.kni.db.HostOverrideEntity
-import java.net.InetAddress
-import java.util.LinkedHashSet
+import com.khayali.kni.dns.DnsResolverEngine
 
 /**
- * Resolution order for Proxy Mode:
- * exact manual mapping -> matching wildcard mapping -> Android/JVM system DNS.
- * Per-app rules and custom DNS profiles are added only when their source/engine exists.
+ * Actual KNI outbound resolution path:
+ * numeric input -> exact Host Override -> wildcard Host Override -> configured DNS Profiles.
  */
-class ResolutionPipeline(private val hostOverrides: HostOverrideEngine) {
+class ResolutionPipeline(
+    private val hostOverrides: HostOverrideEngine,
+    private val dnsResolver: DnsResolverEngine? = null,
+) {
     fun resolve(hostInput: String, port: Int): ResolvedTarget {
         require(port in 1..65535) { "Port must be between 1 and 65535" }
 
@@ -32,26 +33,19 @@ class ResolutionPipeline(private val hostOverrides: HostOverrideEngine) {
         val wildcard = hostOverrides.findWildcard(hostname, port)
         if (wildcard != null) return fromOverride(hostname, port, wildcard, ResolutionSource.MANUAL_WILDCARD)
 
-        val addresses = try {
-            InetAddress.getAllByName(hostname)
-                .map { it.hostAddress.substringBefore('%') }
-                .filter(IpValidator::isValidIp)
-                .distinct()
-        } catch (error: Exception) {
-            throw ResolutionException("System DNS could not resolve $hostname", error)
-        }
-
-        if (addresses.isEmpty()) {
-            throw ResolutionException("System DNS returned no usable IPv4/IPv6 addresses for $hostname")
-        }
-        val ordered = LinkedHashSet(addresses).toList()
+        val resolver = dnsResolver
+            ?: throw ResolutionException("KNI DNS Engine is not initialized for $hostname")
+        val dns = resolver.resolveAddresses(hostname, port)
         return ResolvedTarget(
             originalHostname = hostname,
             port = port,
-            resolvedIp = ordered.first(),
-            allIps = ordered,
-            source = ResolutionSource.SYSTEM_DNS,
-            resolutionReason = "Resolved by Android/JVM system DNS (${ordered.size} address(es))",
+            resolvedIp = dns.addresses.first(),
+            allIps = dns.addresses,
+            source = if (dns.source == "SYSTEM_DNS") ResolutionSource.SYSTEM_DNS else ResolutionSource.CUSTOM_DNS,
+            resolutionReason = dns.reason,
+            resolverProfileId = dns.profileId,
+            resolverProfileName = dns.profileName,
+            dnsTransport = dns.transport,
         )
     }
 
@@ -72,9 +66,9 @@ class ResolutionPipeline(private val hostOverrides: HostOverrideEngine) {
             winningRuleId = rule.id,
             resolutionReason = buildString {
                 append(if (source == ResolutionSource.MANUAL_EXACT) "Matched exact" else "Matched wildcard")
-                append(" manual Host Override rule ${rule.id}")
-                append("; preferred IP ${addresses.first()}")
-                if (connectCandidates.size > 1) append("; ${connectCandidates.size - 1} backup IP(s) available")
+                append(" manual Host Override rule \${rule.id}")
+                append("; preferred IP \${addresses.first()}")
+                if (connectCandidates.size > 1) append("; \${connectCandidates.size - 1} backup IP(s) available")
                 if (!rule.failoverEnabled) append("; failover disabled")
             },
         )
