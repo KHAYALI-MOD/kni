@@ -40,16 +40,6 @@ class DnsResolverEngine(
         val name = DnsWireCodec.normalizeQueryName(queryName)
         require(queryType in 1..65535) { "DNS query type must be between 1 and 65535" }
         val now = System.currentTimeMillis()
-
-        if (!bypassCache && forceProfileId == null) {
-            cacheDao.findFresh(name, queryType, now)?.let { cached ->
-                val result = cached.toResult(name, queryType)
-                recordHistory(result.copy(cacheHit = true, elapsedMs = 0))
-                cacheDao.deleteExpired(now)
-                return result.copy(cacheHit = true, elapsedMs = 0)
-            }
-        }
-
         val profiles = if (forceProfileId != null) {
             listOfNotNull(profileDao.findById(forceProfileId))
                 .also { require(it.isNotEmpty()) { "Selected DNS profile was not found" } }
@@ -58,16 +48,30 @@ class DnsResolverEngine(
         }
         require(profiles.isNotEmpty()) { "No enabled DNS profile is configured" }
 
+        // A cached response is valid only while its resolver profile is still the active primary.
+        // This prevents silently serving entries after changing DNS profiles or Gateway settings.
+        if (!bypassCache && forceProfileId == null) {
+            val activePrimaryId = profiles.first().id
+            cacheDao.findFresh(name, queryType, now)
+                ?.takeIf { it.profileId == activePrimaryId }
+                ?.let { cached ->
+                    val result = cached.toResult(name, queryType)
+                    recordHistory(result.copy(cacheHit = true, elapsedMs = 0))
+                    cacheDao.deleteExpired(now)
+                    return result.copy(cacheHit = true, elapsedMs = 0)
+                }
+        }
+
         var lastFailure: Throwable? = null
         for (profile in profiles) {
             val attempts = profile.retries.coerceIn(0, 5) + 1
-            repeat(attempts) { attempt ->
+            for (attempt in 0 until attempts) {
                 val startedAt = System.nanoTime()
                 try {
                     val response = executeProfile(profile, name, queryType)
                     if (response.responseCode != 0 && response.responseCode != 3) {
                         throw DnsProtocolException(
-                            "\${response.responseCodeName} from \${profile.name}",
+                            "${response.responseCodeName} from ${profile.name}",
                         )
                     }
                     val elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt)
@@ -100,13 +104,12 @@ class DnsResolverEngine(
                     val elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt)
                     recordFailure(profile, name, queryType, elapsed, error)
                     profileEngine.updateTestStatus(profile.id, "FAILED", error.message)
-                    if (attempt + 1 >= attempts) break
                 }
             }
 
             if (forceProfileId != null || profile.strictMode || !profile.failoverEnabled) {
                 throw DnsProtocolException(
-                    "DNS profile '\${profile.name}' failed; strict/failover policy prevented using another resolver",
+                    "DNS profile '${profile.name}' failed; strict/failover policy prevented using another resolver",
                     lastFailure,
                 )
             }
@@ -146,7 +149,7 @@ class DnsResolverEngine(
             profileName = selected.profileName,
             resolverAddress = selected.resolverAddress,
             transport = selected.transport,
-            reason = "Resolved by \${selected.profileName} using \${selected.transport}; \${addresses.size} address(es)",
+            reason = "Resolved by ${selected.profileName} using ${selected.transport}; ${addresses.size} address(es)",
         )
     }
 
