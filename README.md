@@ -83,10 +83,7 @@ The app-side backup/restore code passed the Android build and all current unit t
 
 The Phase 1A APK previously delivered and the current Phase 2 APK have different signing certificates:
 
-- Phase 1A certificate SHA-256: `1071ed2a6f6739e434aacbfb24ba6460a4497d5f501a56abb1dcdfffae02baa2`
-- Phase 2 CI certificate SHA-256: `86a0116851322d1556ab0da239a83e9911ec784a1ca6c8ee81c53410375508af`
-
-Android will reject Phase 2 as an in-place update over that Phase 1A installation. Do not uninstall Phase 1A until the database backup ZIP has been created and checked.
+The delivered Phase 1A APK and a hosted Phase 2 CI APK were verified to have different signing certificates. Hosted CI Debug certificates are ephemeral and can change between runs. Android will reject Phase 2 as an in-place update over that Phase 1A installation. Do not uninstall Phase 1A until the database backup ZIP has been created and checked.
 
 The CI runner's default debug signing key is not a stable release key. For the phone-only transition, create a persistent private keystore locally, re-sign the Phase 2 APK with it, perform the one-time backup/uninstall/install/import sequence, and keep the keystore private. Re-sign future CI APKs with the same keystore before installing them as updates. Do not commit or upload the private keystore or its password to this public repository.
 
@@ -94,8 +91,8 @@ The signing helper is `tools/sign-apk-with-keystore.sh`.
 
 ## CI build and verification
 
-Latest Phase 2 build:
-[Build Debug APK — GitHub Actions](https://github.com/KHAYALI-MOD/kni/actions/runs/46728446251)
+Phase 2 build workflow and downloadable artifacts:
+[Build Debug APK — GitHub Actions](https://github.com/KHAYALI-MOD/kni/actions/workflows/build-debug.yml)
 
 - JDK 17
 - Gradle 8.5
@@ -103,9 +100,9 @@ Latest Phase 2 build:
 - Android Gradle Plugin 8.2.2
 - Application ID: `com.khayali.kni`
 - Version: `0.2.0-phase2-host-override`
-- APK size: 2,284,443 bytes
-- APK SHA-256: `0ffe1d76b1e3f8d696861c02dc31a84fc9e9a6a35f9a15d23626c7eb27f370e3`
 - JUnit: 26 tests, 0 failures, 0 errors, 0 skipped.
+
+Each hosted CI Debug APK is signed with the runner's ephemeral debug certificate, so its APK SHA-256 and certificate fingerprint can change between workflow runs. Use the SHA-256 shown in the exact workflow run for the downloaded artifact, then re-sign with the persistent local key described above.
 
 See `docs/VERIFICATION.md` and `docs/DEVICE-SMOKE-TEST.md` for the exact evidence and remaining device checks.
 

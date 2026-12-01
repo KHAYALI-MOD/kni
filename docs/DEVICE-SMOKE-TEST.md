@@ -23,15 +23,7 @@ Check that the generated ZIP exists and has non-zero size before uninstalling an
 
 ## B. Create a persistent local signing key and re-sign Phase 2
 
-The delivered Phase1A APK certificate fingerprint was:
-
-`1071ed2a6f6739e434aacbfb24ba6460a4497d5f501a56abb1dcdfffae02baa2`
-
-The Phase2 CI APK certificate fingerprint is:
-
-`86a0116851322d1556ab0da239a83e9911ec784a1ca6c8ee81c53410375508af`
-
-Because these do not match, one uninstall is needed for the initial transition. For subsequent updates, use one persistent private key.
+The delivered Phase 1A and Phase 2 CI APKs were verified to have different signing certificates. Hosted CI Debug signing is ephemeral and can change between runs. Because the certificates do not match, one uninstall is needed for the initial transition. For subsequent updates, use one persistent private key.
 
 In Termux, create a private PKCS#12 keystore once:
 

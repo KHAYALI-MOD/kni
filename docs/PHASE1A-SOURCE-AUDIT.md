@@ -58,9 +58,8 @@ Phase 2 CI run:
 - Application ID: `com.khayali.kni`.
 - VersionCode: 2.
 - VersionName: `0.2.0-phase2-host-override`.
-- APK size: 2,284,443 bytes.
-- APK SHA-256: `0ffe1d76b1e3f8d696861c02dc31a84fc9e9a6a35f9a15d23626c7eb27f370e3`.
+- APK artifact is available from the linked GitHub Actions run; size and SHA-256 are specific to the individual run and should be taken from its artifact metadata.
 
 ## Upgrade signing caveat
 
-The delivered Phase 1A APK and Phase 2 CI APK have different signing certificates. Android will not permit an in-place update. Back up the Phase 1A DB before one-time uninstall. Use a persistent local keystore for Phase 2 and future builds; never commit the private keystore or password.
+The delivered Phase 1A APK and Phase 2 CI APK have different signing certificates. Hosted CI Debug certificates are ephemeral and may change per run. Android will not permit an in-place update. Back up the Phase 1A DB before one-time uninstall. Use a persistent local keystore for Phase 2 and future builds; never commit the private keystore or password.

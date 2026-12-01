@@ -4,7 +4,9 @@ Verification date: 2026-12-01
 
 ## Android build and CI result
 
-Latest validated pre-documentation build: [Build Debug APK — GitHub Actions](https://github.com/KHAYALI-MOD/kni/actions/runs/46728446251)
+Validated Phase 2 workflow runs and downloadable artifacts: [Build Debug APK — GitHub Actions](https://github.com/KHAYALI-MOD/kni/actions/workflows/build-debug.yml)
+
+The latest full-source/documentation commit was built successfully on GitHub Actions; the run history is available from the workflow link above.
 
 Toolchain:
 - JDK 17
@@ -27,9 +29,8 @@ Distribution package:
 - Application ID: `com.khayali.kni`
 - VersionCode: `2`
 - VersionName: `0.2.0-phase2-host-override`
-- APK size: `2,284,443` bytes
-- APK SHA-256: `0ffe1d76b1e3f8d696861c02dc31a84fc9e9a6a35f9a15d23626c7eb27f370e3`
 - Build/signing type: GitHub Actions Debug APK.
+- APK size and SHA-256 are specific to the individual workflow artifact. Read them from the same Actions run as the APK; hosted runner debug signing is ephemeral.
 
 ## Test inventory
 
@@ -79,10 +80,7 @@ Not yet verified on the physical phone:
 
 The delivered Phase 1A and current Phase 2 APKs were independently inspected:
 
-- Phase 1A certificate SHA-256: `1071ed2a6f6739e434aacbfb24ba6460a4497d5f501a56abb1dcdfffae02baa2`
-- Phase 2 CI certificate SHA-256: `86a0116851322d1556ab0da239a83e9911ec784a1ca6c8ee81c53410375508af`
-
-They are different signing certificates. Android will reject Phase 2 as an in-place update over that Phase 1A install. Do not uninstall Phase 1A until its database backup ZIP has been created and verified.
+The delivered Phase 1A and Phase 2 CI APKs were verified to have different signing certificates. Hosted runner debug signing is ephemeral; each workflow run may produce a different certificate. Android will reject Phase 2 as an in-place update over that Phase 1A install. Do not uninstall Phase 1A until its database backup ZIP has been created and verified.
 
 The CI debug signing key is not configured as a persistent release key. The transition procedure is:
 1. Stop KNI and create a Phase 1A DB backup using `tools/backup-phase1a-db.sh`.

@@ -26,7 +26,7 @@
 - Exact/wildcard global Host Overrides are implemented; app-specific mappings are not, because explicit proxy requests do not carry a trustworthy source-app identity.
 - DNS Profiles (UDP/TCP/DoT/DoH/DoQ), custom DNS cache/history and Cloudflare Gateway profile are not yet implemented. Unmatched names use Android/JVM system DNS.
 - TLS MITM, HTTP/2 parsing, WebSocket frame parsing, VpnService capture, QUIC/HTTP/3, per-app UID attribution, PCAP/HAR export and advanced rules remain future phases.
-- The CI debug certificate is ephemeral. The delivered Phase 2 APK cannot update the previously delivered Phase 1A APK directly because their signing certificates differ. Use the documented backup and local persistent re-sign path.
+- The CI debug certificate is ephemeral and may change for every workflow run. A hosted Phase 2 APK cannot update the previously delivered Phase 1A APK directly because the verified certificates differ. Use the documented backup and local persistent re-sign path.
 
 ## 0.1.0-phase1a
 
