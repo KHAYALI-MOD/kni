@@ -5,4 +5,5 @@ enum class ResolutionSource {
     MANUAL_EXACT,
     MANUAL_WILDCARD,
     SYSTEM_DNS,
+    CUSTOM_DNS,
 }
