@@ -62,12 +62,16 @@ class HostOverrideEngineTest {
 
     @Test
     fun expiredAndDisabledMappingsAreNotUsed() {
-        val engine = HostOverrideEngine(FakeHostOverrideDao())
-        val expiredId = engine.put(
-            "expired-kni.invalid",
-            "192.0.2.30",
-            443,
-            expiresAt = System.currentTimeMillis() - 1_000L,
+        val dao = FakeHostOverrideDao()
+        val engine = HostOverrideEngine(dao)
+        val expiredId = dao.upsert(
+            HostOverrideEntity(
+                ruleKey = "expired-kni.invalid|443",
+                hostname = "expired-kni.invalid",
+                ipAddress = "192.0.2.30",
+                port = 443,
+                expiresAt = System.currentTimeMillis() - 1_000L,
+            ),
         )
         val disabledId = engine.put("disabled-kni.invalid", "192.0.2.31", 443)
         assertTrue(engine.setEnabled(disabledId, false))
