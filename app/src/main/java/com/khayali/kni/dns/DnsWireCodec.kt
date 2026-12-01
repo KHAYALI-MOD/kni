@@ -135,7 +135,7 @@ object DnsWireCodec {
         15 -> {
             require(end - start >= 3) { "Invalid MX record length" }
             val preference = readU16(data, start)
-            "$preference \${readName(data, start + 2).name}"
+            "$preference ${readRdataName(data, start + 2, end)}"
         }
         16 -> decodeTxt(data, start, end)
         33 -> {
@@ -143,7 +143,7 @@ object DnsWireCodec {
             val priority = readU16(data, start)
             val weight = readU16(data, start + 2)
             val port = readU16(data, start + 4)
-            "$priority $weight $port \${readName(data, start + 6).name}"
+            "$priority $weight $port ${readRdataName(data, start + 6, end)}"
         }
         6 -> {
             val mname = readName(data, start)
@@ -155,7 +155,7 @@ object DnsWireCodec {
             val retry = readU32(data, numbers + 8)
             val expire = readU32(data, numbers + 12)
             val minimum = readU32(data, numbers + 16)
-            "\${mname.name} \${rname.name} $serial $refresh $retry $expire $minimum"
+            "${mname.name} ${rname.name} $serial $refresh $retry $expire $minimum"
         }
         257 -> {
             require(end - start >= 2) { "Invalid CAA record length" }
@@ -173,9 +173,15 @@ object DnsWireCodec {
             val params = if (target.nextOffset < end) {
                 data.copyOfRange(target.nextOffset, end).joinToString("") { "%02x".format(it.toInt() and 0xff) }
             } else ""
-            if (params.isEmpty()) "$priority \${target.name}" else "$priority \${target.name} params=$params"
+            if (params.isEmpty()) "$priority ${target.name}" else "$priority ${target.name} params=$params"
         }
         else -> data.copyOfRange(start, end).joinToString("") { "%02x".format(it.toInt() and 0xff) }
+    }
+
+    private fun readRdataName(data: ByteArray, start: Int, end: Int): String {
+        val decoded = readName(data, start)
+        require(decoded.nextOffset <= end) { "DNS name exceeds resource-data length" }
+        return decoded.name
     }
 
     private fun decodeTxt(data: ByteArray, start: Int, end: Int): String {
