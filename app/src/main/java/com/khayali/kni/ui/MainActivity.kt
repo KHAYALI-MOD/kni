@@ -160,6 +160,12 @@ class MainActivity : Activity() {
     }
 
     private fun createDatabaseBackup() {
+        val running = getSharedPreferences(ProxyForegroundService.PREFS, MODE_PRIVATE)
+            .getBoolean(ProxyForegroundService.KEY_RUNNING, false)
+        if (running) {
+            toast("Stop the proxy before exporting a database backup")
+            return
+        }
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "application/zip"
