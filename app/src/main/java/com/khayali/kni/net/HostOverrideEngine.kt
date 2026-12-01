@@ -23,7 +23,7 @@ class HostOverrideEngine(private val dao: HostOverrideDao) {
             .filterNot { it == preferredIp }
             .distinct()
         val now = System.currentTimeMillis()
-        require(expiresAt == null || expiresAt > now) { "Expiration must be in the future" }
+        require(expiresAt?.let { it > now } ?: true) { "Expiration must be in the future" }
 
         val ruleKey = "$hostname|${port ?: "*"}"
         val previous = dao.findByRuleKey(ruleKey)
