@@ -298,6 +298,7 @@ class DnsResolverEngine(
                 expiresAt = now + safeTtl * 1_000L,
             ),
         )
+        cacheDao.trimTo(MAX_CACHE_ROWS)
     }
 
     private fun recordHistory(result: DnsQueryResult) {
@@ -395,6 +396,7 @@ class DnsResolverEngine(
 
     companion object {
         const val MAX_HISTORY_ROWS = 10_000
+        const val MAX_CACHE_ROWS = 5_000
         const val MAX_CACHE_TTL_SECONDS = 86_400L
     }
 }
