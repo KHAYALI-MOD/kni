@@ -29,7 +29,7 @@ class DnsResolverEngine(
     private val profileDao: DnsProfileDao,
     private val historyDao: DnsHistoryDao,
     private val cacheDao: DnsCacheDao,
-    private val transport: DnsWireTransport = DnsWireTransport(),
+    private val transport: DnsTransport = DnsWireTransport(),
 ) {
     fun query(
         queryName: String,
