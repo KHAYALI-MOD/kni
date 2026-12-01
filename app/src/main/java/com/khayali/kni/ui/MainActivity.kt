@@ -69,7 +69,7 @@ class MainActivity : Activity() {
         setContentView(scroll)
 
         root.addView(text("⚜  KHAYALI NETWORK INSPECTOR", 22f, GOLD, true))
-        root.addView(text("Phase 2 · Proxy + Host Override Engine", 13f, MUTED))
+        root.addView(text("Phase 3 · Proxy + Host Override + DNS Engine", 13f, MUTED))
         root.addView(spacer(16))
 
         section("PROXY STATUS")
@@ -83,6 +83,11 @@ class MainActivity : Activity() {
             "Listener: 127.0.0.1:8080\nConfigure a test client to use this proxy manually. KNI does not change VPNIFY, Wi-Fi proxy, or DNS settings.",
             12f, MUTED,
         ))
+
+        root.addView(spacer(8))
+        root.addView(button("OPEN DNS CONFIGURATION CENTER") {
+            startActivity(Intent(this, DnsConfigurationActivity::class.java))
+        })
 
         root.addView(spacer(18))
         section("HOSTNAME → IP OVERRIDE")
@@ -185,7 +190,7 @@ class MainActivity : Activity() {
             .setTitle("Replace KNI database?")
             .setMessage(
                 "The selected ZIP will replace current traffic and Host Override records. " +
-                    "Phase 1A database v1 is supported and will be migrated to v2. " +
+                    "Phase 1A database v1 and Phase 2 database v2 are supported and will be migrated to Room v3. " +
                     "Export a backup of the current database first if it contains data you need.",
             )
             .setNegativeButton("CANCEL", null)
