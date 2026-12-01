@@ -83,7 +83,7 @@ class DnsWireTransport {
         require(!IpValidator.isValidIp(tlsHost)) {
             "DoT TLS hostname must be a DNS name so certificate hostname validation can run"
         }
-        val destination = resolveServerAddresses(profile, tlsHost, profile.strictMode).first()
+        val destination = resolveServerAddresses(profile, profile.serverAddress ?: tlsHost, profile.strictMode).first()
         val raw = Socket()
         raw.connect(InetSocketAddress(destination, profile.port), profile.timeoutMs)
         raw.soTimeout = profile.timeoutMs
@@ -147,7 +147,7 @@ class DnsWireTransport {
                         }
                         if (hostname.equals(url.host, ignoreCase = true) && profile.strictMode) {
                             throw java.net.UnknownHostException(
-                                "Strict DoH profile has no bootstrap IP for \${url.host}",
+                                "Strict DoH profile has no bootstrap IP for ${url.host}",
                             )
                         }
                         return Dns.SYSTEM.lookup(hostname)
@@ -169,10 +169,10 @@ class DnsWireTransport {
 
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
-                throw DnsProtocolException("DoH endpoint returned HTTP \${response.code}")
+                throw DnsProtocolException("DoH endpoint returned HTTP ${response.code}")
             }
             val body = response.body ?: throw DnsProtocolException("DoH response body is empty")
-            val contentType = body.contentType()?.let { "\${it.type}/\${it.subtype}".lowercase() }
+            val contentType = body.contentType()?.let { "${it.type}/${it.subtype}".lowercase() }
             if (contentType != "application/dns-message") {
                 throw DnsProtocolException("DoH response Content-Type must be application/dns-message")
             }
