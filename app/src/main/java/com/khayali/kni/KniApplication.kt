@@ -3,6 +3,8 @@ package com.khayali.kni
 import android.app.Application
 import androidx.room.Room
 import com.khayali.kni.db.KniDatabase
+import com.khayali.kni.dns.DnsProfileEngine
+import com.khayali.kni.dns.DnsResolverEngine
 import com.khayali.kni.net.DefaultOutboundConnectionManager
 import com.khayali.kni.net.HostOverrideEngine
 import com.khayali.kni.net.ResolutionPipeline
@@ -29,7 +31,7 @@ class KniApplication : Application() {
                 KniDatabase::class.java,
                 "kni.db",
             )
-                .addMigrations(KniDatabase.MIGRATION_1_2)
+                .addMigrations(KniDatabase.MIGRATION_1_2, KniDatabase.MIGRATION_2_3)
                 .build()
                 .also { databaseInstance = it }
         }
@@ -37,8 +39,19 @@ class KniApplication : Application() {
     val hostOverrideEngine: HostOverrideEngine
         get() = HostOverrideEngine(database.hostOverrideDao())
 
+    val dnsProfileEngine: DnsProfileEngine
+        get() = DnsProfileEngine(database.dnsProfileDao()).also { it.ensureBuiltIns() }
+
+    val dnsResolverEngine: DnsResolverEngine
+        get() = DnsResolverEngine(
+            profileEngine = dnsProfileEngine,
+            profileDao = database.dnsProfileDao(),
+            historyDao = database.dnsHistoryDao(),
+            cacheDao = database.dnsCacheDao(),
+        )
+
     val resolutionPipeline: ResolutionPipeline
-        get() = ResolutionPipeline(hostOverrideEngine)
+        get() = ResolutionPipeline(hostOverrideEngine, dnsResolverEngine)
 
     val outboundConnectionManager: DefaultOutboundConnectionManager
         get() = DefaultOutboundConnectionManager(resolutionPipeline)
@@ -73,8 +86,8 @@ class KniApplication : Application() {
 
     /**
      * Replaces the current local database from a KNI backup ZIP.
-     * Supports Phase 1A (Room v1) and Phase 2 (Room v2) backups.
-     * Room's explicit 1 -> 2 migration executes when the imported database is opened.
+     * Supports Phase 1A (Room v1), Phase 2 (Room v2) and Phase 3 (Room v3) backups.
+     * Room's explicit 1 -> 2 -> 3 migrations execute when an older database is opened.
      */
     fun importDatabaseBackup(input: InputStream) = synchronized(databaseLock) {
         val staging = File(cacheDir, "kni-db-import").apply {
