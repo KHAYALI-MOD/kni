@@ -6,6 +6,7 @@ on:
       - main
       - develop
       - feature/kni-phase1a
+      - feature/kni-phase2-host-override
   pull_request:
   workflow_dispatch:
 
@@ -67,8 +68,8 @@ jobs:
               for key in totals:
                   totals[key] += int(root.attrib.get(key, "0"))
           print("JUnit results:", totals)
-          if totals["tests"] < 18:
-              raise SystemExit(f"Expected at least 18 executed tests, found {totals['tests']}")
+          if totals["tests"] < 26:
+              raise SystemExit(f"Expected at least 26 executed tests, found {totals['tests']}")
           if totals["failures"] or totals["errors"]:
               raise SystemExit("JUnit reports contain failures or errors")
           PY
@@ -88,7 +89,7 @@ jobs:
             echo "## KNI Debug APK"
             echo
             echo "- Application ID: com.khayali.kni"
-            echo "- Version: 0.1.0-phase1a"
+            echo "- Version: 0.2.0-phase2-host-override"
             echo "- SHA-256: $SHA256"
             echo "- Size: $SIZE bytes"
           } >> "$GITHUB_STEP_SUMMARY"
