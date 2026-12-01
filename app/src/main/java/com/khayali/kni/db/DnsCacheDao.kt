@@ -21,4 +21,10 @@ interface DnsCacheDao {
 
     @Query("SELECT COUNT(*) FROM dns_cache WHERE expiresAt > :now")
     fun countFresh(now: Long): Int
+
+    @Query(
+        "DELETE FROM dns_cache WHERE rowid NOT IN (SELECT rowid FROM dns_cache ORDER BY storedAt DESC LIMIT :maxRows)",
+    )
+    fun trimTo(maxRows: Int): Int
+
 }
