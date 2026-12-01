@@ -88,11 +88,19 @@ object DnsWireCodec {
         require(!trimmed.any { it.isWhitespace() || it == '/' || it == '@' }) {
             "DNS query name contains invalid characters"
         }
-        val ascii = IDN.toASCII(trimmed, IDN.USE_STD3_ASCII_RULES).lowercase(Locale.ROOT)
-        require(ascii.length <= 253) { "DNS query name exceeds 253 characters" }
-        require(ascii.split('.').all { it.isNotEmpty() && it.length <= 63 }) {
-            "DNS query name contains an invalid label"
+        val labels = trimmed.split('.')
+        val asciiLabels = labels.map { label ->
+            val serviceLabel = label.startsWith("_")
+            val inputLabel = if (serviceLabel) label.substring(1) else label
+            require(inputLabel.isNotEmpty()) { "DNS query name contains an empty label" }
+            val asciiLabel = IDN.toASCII(inputLabel, IDN.USE_STD3_ASCII_RULES)
+                .lowercase(Locale.ROOT)
+            val outputLabel = if (serviceLabel) "_$asciiLabel" else asciiLabel
+            require(outputLabel.length <= 63) { "DNS label exceeds 63 characters" }
+            outputLabel
         }
+        val ascii = asciiLabels.joinToString(".")
+        require(ascii.length <= 253) { "DNS query name exceeds 253 characters" }
         return ascii
     }
 
