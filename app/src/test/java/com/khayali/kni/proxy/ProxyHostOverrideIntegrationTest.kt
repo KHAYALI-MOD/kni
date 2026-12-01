@@ -6,6 +6,7 @@ import com.khayali.kni.db.TrafficDao
 import com.khayali.kni.db.TrafficEntity
 import com.khayali.kni.net.DefaultOutboundConnectionManager
 import com.khayali.kni.net.HostOverrideEngine
+import com.khayali.kni.net.HostnameNormalizer
 import com.khayali.kni.net.ResolutionPipeline
 import java.io.BufferedInputStream
 import java.io.BufferedReader
@@ -325,19 +326,60 @@ class ProxyHostOverrideIntegrationTest {
         private val rows = CopyOnWriteArrayList<HostOverrideEntity>()
 
         override fun upsert(entity: HostOverrideEntity): Long {
+            val old = rows.firstOrNull { it.ruleKey == entity.ruleKey }
+            val id = entity.id.takeIf { it > 0L } ?: old?.id ?: ((rows.maxOfOrNull { it.id } ?: 0L) + 1L)
             rows.removeIf { it.ruleKey == entity.ruleKey }
-            val id = (rows.maxOfOrNull { it.id } ?: 0L) + 1L
             rows += entity.copy(id = id)
             return id
         }
 
-        override fun findEnabled(hostname: String, port: Int): HostOverrideEntity? = rows
-            .filter { it.enabled && it.hostname == hostname && (it.port == null || it.port == port) }
+        override fun findByRuleKey(ruleKey: String): HostOverrideEntity? =
+            rows.firstOrNull { it.ruleKey == ruleKey }
+
+        override fun findById(id: Long): HostOverrideEntity? =
+            rows.firstOrNull { it.id == id }
+
+        override fun findEnabledExact(hostname: String, port: Int, now: Long): HostOverrideEntity? = rows
+            .filter {
+                it.enabled && it.hostname == hostname &&
+                    (it.port == null || it.port == port) &&
+                    (it.expiresAt == null || it.expiresAt > now)
+            }
             .sortedBy { if (it.port == port) 0 else 1 }
             .firstOrNull()
 
+        override fun findEnabledWildcard(hostname: String, port: Int, now: Long): HostOverrideEntity? = rows
+            .filter {
+                it.enabled && it.hostname.startsWith("*.") &&
+                    HostnameNormalizer.wildcardMatches(hostname, it.hostname) &&
+                    (it.port == null || it.port == port) &&
+                    (it.expiresAt == null || it.expiresAt > now)
+            }
+            .sortedWith(
+                compareByDescending<HostOverrideEntity> { it.hostname.length }
+                    .thenBy { if (it.port == port) 0 else 1 },
+            )
+            .firstOrNull()
+
         override fun getAll(): List<HostOverrideEntity> = rows.toList()
-        override fun deleteById(id: Long) { rows.removeIf { it.id == id } }
+
+        override fun setEnabled(id: Long, enabled: Boolean, now: Long): Int {
+            val index = rows.indexOfFirst { it.id == id }
+            if (index < 0) return 0
+            rows[index] = rows[index].copy(enabled = enabled, updatedAt = now)
+            return 1
+        }
+
+        override fun setFavorite(id: Long, favorite: Boolean, now: Long): Int {
+            val index = rows.indexOfFirst { it.id == id }
+            if (index < 0) return 0
+            rows[index] = rows[index].copy(favorite = favorite, updatedAt = now)
+            return 1
+        }
+
+        override fun deleteById(id: Long) {
+            rows.removeIf { it.id == id }
+        }
     }
 
     private class FakeTrafficDao : TrafficDao {
