@@ -1,0 +1,32 @@
+package com.khayali.kni.db
+
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.PrimaryKey
+
+@Entity(
+    tableName = "traffic",
+    indices = [Index(value = ["createdAt"]), Index(value = ["hostname"])],
+)
+data class TrafficEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val createdAt: Long = System.currentTimeMillis(),
+    val method: String,
+    val url: String,
+    val hostname: String,
+    val port: Int,
+    val connectedIp: String?,
+    val resolutionSource: String?,
+    val protocol: String = "HTTP/1.1",
+    val statusCode: Int?,
+    val requestHeaders: String,
+    val responseHeaders: String,
+    val requestBodyPreview: ByteArray?,
+    val responseBodyPreview: ByteArray?,
+    val requestBodyTruncated: Boolean,
+    val responseBodyTruncated: Boolean,
+    val bytesUploaded: Long,
+    val bytesDownloaded: Long,
+    val durationMs: Long,
+    val error: String? = null,
+)

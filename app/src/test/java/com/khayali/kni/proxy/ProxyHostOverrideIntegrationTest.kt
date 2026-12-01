@@ -1,0 +1,211 @@
+package com.khayali.kni.proxy
+
+import com.khayali.kni.db.HostOverrideDao
+import com.khayali.kni.db.HostOverrideEntity
+import com.khayali.kni.db.TrafficDao
+import com.khayali.kni.db.TrafficEntity
+import com.khayali.kni.net.DefaultOutboundConnectionManager
+import com.khayali.kni.net.HostOverrideEngine
+import com.khayali.kni.net.ResolutionPipeline
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.net.ServerSocket
+import java.net.Socket
+import java.nio.charset.StandardCharsets
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ProxyHostOverrideIntegrationTest {
+    private var proxy: ProxyServer? = null
+
+    @After
+    fun tearDown() {
+        proxy?.stop()
+        proxy = null
+    }
+
+    @Test
+    fun httpRequestConnectsToMappedIpAndPreservesHostHeader() {
+        val upstream = ServerSocket(0)
+        val upstreamPort = upstream.localPort
+        val receivedHost = AtomicReference<String?>(null)
+        val upstreamDone = CountDownLatch(1)
+        val upstreamThread = Thread {
+            try {
+                upstream.accept().use { socket ->
+                    val reader = BufferedReader(InputStreamReader(socket.getInputStream(), StandardCharsets.ISO_8859_1))
+                    var line: String?
+                    while (true) {
+                        line = reader.readLine() ?: break
+                        if (line.isEmpty()) break
+                        if (line.startsWith("Host:", ignoreCase = true)) receivedHost.set(line)
+                    }
+                    socket.getOutputStream().write(
+                        "HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\npong"
+                            .toByteArray(StandardCharsets.ISO_8859_1),
+                    )
+                    socket.getOutputStream().flush()
+                }
+            } finally {
+                upstreamDone.countDown()
+                upstream.close()
+            }
+        }.apply { isDaemon = true; start() }
+
+        val hostDao = FakeHostOverrideDao()
+        HostOverrideEngine(hostDao).put("kni-test.invalid", "127.0.0.1", upstreamPort)
+        val trafficDao = FakeTrafficDao()
+        val proxyPort = freePort()
+        proxy = ProxyServer(
+            outbound = DefaultOutboundConnectionManager(ResolutionPipeline(HostOverrideEngine(hostDao))),
+            trafficDao = trafficDao,
+            listenPort = proxyPort,
+        ).also { it.start() }
+
+        Socket("127.0.0.1", proxyPort).use { client ->
+            client.soTimeout = 5_000
+            client.getOutputStream().write(
+                ("GET http://kni-test.invalid:$upstreamPort/path HTTP/1.1\r\n" +
+                    "Host: kni-test.invalid:$upstreamPort\r\nConnection: close\r\n\r\n")
+                    .toByteArray(StandardCharsets.ISO_8859_1),
+            )
+            client.getOutputStream().flush()
+            val response = client.getInputStream().readBytes().toString(StandardCharsets.ISO_8859_1)
+            assertTrue(response.contains("200 OK"))
+            assertTrue(response.endsWith("pong"))
+        }
+
+        assertTrue("Upstream did not finish", upstreamDone.await(5, TimeUnit.SECONDS))
+        upstreamThread.join(1_000)
+        assertEquals("Host: kni-test.invalid:$upstreamPort", receivedHost.get())
+        assertTrue("Traffic row was not stored", trafficDao.insertedLatch.await(5, TimeUnit.SECONDS))
+        assertTrue(
+            "Traffic record must show the mapped numeric IP and source",
+            trafficDao.inserted.any {
+                it.connectedIp == "127.0.0.1" && it.resolutionSource == "MANUAL_EXACT"
+            },
+        )
+    }
+
+
+    @Test
+    fun connectTunnelUsesMappedIpAndRelaysOpaqueBytes() {
+        val upstream = ServerSocket(0)
+        val upstreamPort = upstream.localPort
+        val upstreamDone = CountDownLatch(1)
+        val upstreamThread = Thread {
+            try {
+                upstream.accept().use { socket ->
+                    val incoming = ByteArray(5)
+                    var offset = 0
+                    while (offset < incoming.size) {
+                        val count = socket.getInputStream().read(incoming, offset, incoming.size - offset)
+                        if (count < 0) break
+                        offset += count
+                    }
+                    assertEquals("hello", String(incoming, 0, offset, StandardCharsets.ISO_8859_1))
+                    socket.getOutputStream().write("world".toByteArray(StandardCharsets.ISO_8859_1))
+                    socket.getOutputStream().flush()
+                    socket.shutdownOutput()
+                }
+            } finally {
+                upstreamDone.countDown()
+                upstream.close()
+            }
+        }.apply { isDaemon = true; start() }
+
+        val hostDao = FakeHostOverrideDao()
+        HostOverrideEngine(hostDao).put("tls-kni-test.invalid", "127.0.0.1", upstreamPort)
+        val trafficDao = FakeTrafficDao()
+        val proxyPort = freePort()
+        proxy = ProxyServer(
+            outbound = DefaultOutboundConnectionManager(ResolutionPipeline(HostOverrideEngine(hostDao))),
+            trafficDao = trafficDao,
+            listenPort = proxyPort,
+        ).also { it.start() }
+
+        Socket("127.0.0.1", proxyPort).use { client ->
+            client.soTimeout = 5_000
+            client.getOutputStream().write(
+                ("CONNECT tls-kni-test.invalid:$upstreamPort HTTP/1.1\r\n" +
+                    "Host: tls-kni-test.invalid:$upstreamPort\r\n\r\n")
+                    .toByteArray(StandardCharsets.ISO_8859_1),
+            )
+            client.getOutputStream().flush()
+            val input = client.getInputStream()
+            val statusLine = readAsciiLine(input)
+            assertTrue(statusLine.contains("200 Connection Established"))
+            while (readAsciiLine(input).isNotEmpty()) { }
+
+            client.getOutputStream().write("hello".toByteArray(StandardCharsets.ISO_8859_1))
+            client.getOutputStream().flush()
+            val reply = input.readNBytes(5)
+            assertEquals("world", String(reply, StandardCharsets.ISO_8859_1))
+        }
+
+        assertTrue("CONNECT upstream did not finish", upstreamDone.await(5, TimeUnit.SECONDS))
+        assertTrue("CONNECT traffic row was not stored", trafficDao.insertedLatch.await(5, TimeUnit.SECONDS))
+        assertTrue(
+            "CONNECT record must show the mapped IP and original Hostname",
+            trafficDao.inserted.any {
+                it.method == "CONNECT" && it.hostname == "tls-kni-test.invalid" &&
+                    it.connectedIp == "127.0.0.1" && it.resolutionSource == "MANUAL_EXACT"
+            },
+        )
+        upstreamThread.join(1_000)
+    }
+
+    private fun readAsciiLine(input: java.io.InputStream): String {
+        val output = java.io.ByteArrayOutputStream()
+        while (true) {
+            val value = input.read()
+            if (value < 0) break
+            if (value == '\n'.code) break
+            output.write(value)
+        }
+        val bytes = output.toByteArray()
+        val length = if (bytes.isNotEmpty() && bytes.last() == '\r'.code.toByte()) bytes.size - 1 else bytes.size
+        return String(bytes, 0, length, StandardCharsets.ISO_8859_1)
+    }
+
+    private fun freePort(): Int = ServerSocket(0).use { it.localPort }
+
+    private class FakeHostOverrideDao : HostOverrideDao {
+        private val rows = CopyOnWriteArrayList<HostOverrideEntity>()
+
+        override fun upsert(entity: HostOverrideEntity): Long {
+            rows.removeIf { it.ruleKey == entity.ruleKey }
+            val id = (rows.maxOfOrNull { it.id } ?: 0L) + 1L
+            rows += entity.copy(id = id)
+            return id
+        }
+
+        override fun findEnabled(hostname: String, port: Int): HostOverrideEntity? = rows
+            .filter { it.enabled && it.hostname == hostname && (it.port == null || it.port == port) }
+            .sortedBy { if (it.port == port) 0 else 1 }
+            .firstOrNull()
+
+        override fun getAll(): List<HostOverrideEntity> = rows.toList()
+        override fun deleteById(id: Long) { rows.removeIf { it.id == id } }
+    }
+
+    private class FakeTrafficDao : TrafficDao {
+        val inserted = CopyOnWriteArrayList<TrafficEntity>()
+        val insertedLatch = CountDownLatch(1)
+        override fun insert(entity: TrafficEntity): Long {
+            inserted += entity
+            insertedLatch.countDown()
+            return inserted.size.toLong()
+        }
+        override fun latest(limit: Int): List<TrafficEntity> = inserted.take(limit)
+        override fun trimTo(maxRows: Int) {
+            while (inserted.size > maxRows) inserted.removeAt(0)
+        }
+    }
+}

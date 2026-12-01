@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Khayali Network Inspector</string>
+    <string name="notification_channel_proxy">KNI Proxy</string>
+    <string name="notification_title">KNI Proxy is active</string>
+    <string name="notification_text">Listening on 127.0.0.1:8080</string>
+</resources>
