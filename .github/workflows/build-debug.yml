@@ -7,6 +7,7 @@ on:
       - develop
       - feature/kni-phase1a
       - feature/kni-phase2-host-override
+      - feature/kni-phase3-dns-engine
   pull_request:
   workflow_dispatch:
 
@@ -68,8 +69,8 @@ jobs:
               for key in totals:
                   totals[key] += int(root.attrib.get(key, "0"))
           print("JUnit results:", totals)
-          if totals["tests"] < 26:
-              raise SystemExit(f"Expected at least 26 executed tests, found {totals['tests']}")
+          if totals["tests"] < 46:
+              raise SystemExit(f"Expected at least 46 executed tests, found {totals['tests']}")
           if totals["failures"] or totals["errors"]:
               raise SystemExit("JUnit reports contain failures or errors")
           PY
