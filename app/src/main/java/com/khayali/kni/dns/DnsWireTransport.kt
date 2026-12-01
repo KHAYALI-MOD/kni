@@ -29,10 +29,14 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
  * Bootstrap addresses are numeric-only; TLS/HTTPS keeps the configured hostname
  * for SNI and certificate hostname verification.
  */
-class DnsWireTransport {
+interface DnsTransport {
+    fun query(profile: DnsProfileEntity, query: ByteArray): ByteArray
+}
+
+class DnsWireTransport : DnsTransport {
     private val dohClients = ConcurrentHashMap<String, OkHttpClient>()
 
-    fun query(profile: DnsProfileEntity, query: ByteArray): ByteArray {
+    override fun query(profile: DnsProfileEntity, query: ByteArray): ByteArray {
         require(query.size in 12..65_535) { "DNS query message size is invalid" }
         return when (DnsProfileProtocol.fromValue(profile.protocol)) {
             DnsProfileProtocol.UDP -> queryUdp(profile, query)
