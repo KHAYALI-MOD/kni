@@ -1,102 +1,66 @@
-# KNI Phase 1A — Source Audit
+# KNI Source Audit — Phase 1A findings superseded by Phase 2
 
 Audit date: 2026-12-01  
-Audited input: `KNI-Phase1A-source.zip`  
-Archive SHA-256: `751a7af39a902d30581a4fbfbda8266101657c84c2ced8da421616d58a92bb02`
+Source archive SHA-256: `751a7af39a902d30581a4fbfbda8266101657c84c2ced8da421616d58a92bb02`
 
-## Scope and inventory
+## Phase 1A implementation and verification
 
-The uploaded source archive contained 36 regular files, including the Android app module, Kotlin sources, Room entities/DAOs, manifest, unit/integration tests, documentation, and an initial debug build workflow. The complete source tree has been imported into `feature/kni-phase1a`.
+The Phase 1A source tree was imported into `feature/kni-phase1a`. Its code implemented a loopback HTTP proxy on `127.0.0.1:8080`, HTTP/1.x forwarding, CONNECT byte tunneling, WebSocket Upgrade pass-through, Room records and exact Host Overrides.
 
-## Implemented in source
+Protocol findings from the initial audit were subsequently addressed:
+- Upstream `Expect: 100-continue` is preserved; request body forwarding waits for upstream 100 and an early final response does not cause body upload.
+- Empty/malformed Transfer-Encoding elements and duplicate `chunked` are rejected.
+- HTTP lines require CRLF and reject EOF-terminated partial lines.
 
-- Loopback-only HTTP proxy bound to `127.0.0.1:8080`.
-- HTTP/1.0 and HTTP/1.1 request handling.
-- HTTPS CONNECT byte tunnel; the proxy does not terminate TLS.
-- HTTP/1.1 request/response forwarding and bounded body previews.
-- WebSocket Upgrade pass-through (not WebSocket frame parsing).
-- Room persistence for traffic records and exact Host Override records.
-- Host Override lookup before system DNS in the outbound resolution path.
-- Outbound sockets connect to a parsed numeric IP, avoiding a second hostname lookup.
-- Hostname remains available as the original request authority; CONNECT tunnels relay the client's TLS bytes unchanged.
-- Explicit Android foreground service and native UI.
+Phase 1A CI ran 18 tests successfully. The user then confirmed on an Android 13 phone that HTTP returned 200 with a chunked body, and HTTPS CONNECT returned 200 while curl completed TLS 1.3, verified the certificate and negotiated ALPN h2 inside the opaque tunnel. KNI itself did not parse HTTP/2.
 
-## Verified source-level execution path
+## Phase 2 Host Override additions
 
-```text
-ProxyServer.handleClient
-  -> handleHttp / handleConnect
-  -> DefaultOutboundConnectionManager.openSocket(host, port)
-  -> ResolutionPipeline.resolve(host, port)
-  -> HostOverrideEngine.find(host, port)
-     -> matching enabled exact rule, if present
-     -> otherwise InetAddress.getAllByName (system resolver)
-  -> IpValidator.parseNumeric(candidate)
-  -> Socket.connect(InetSocketAddress(numericAddress, port))
-  -> traffic record stores original hostname, connected IP, and resolution source
-```
+The Phase 2 branch `feature/kni-phase2-host-override` extends the v1 schema to Room v2:
 
-The integration tests use loopback upstream servers and establish that HTTP and CONNECT requests can select the mapped numeric IP while retaining the original hostname/authority. This does not prove VPNIFY routing on a physical device.
+- Adds ordered backup IPs, favorite, expiry and failover state.
+- Retains the Phase 1A `ipAddress` column as the preferred IP.
+- Uses a non-destructive Room `MIGRATION_1_2`.
+- Exact match has priority over wildcard, then system DNS.
+- Wildcard supports only a leading `*.` label and does not match the apex.
+- Optional port, expiry, enable/disable, favorite, remark and editor UI.
+- The existing outbound socket manager tries preferred then backup numeric IPs when failover is on.
+- Unresolved-host traffic details can prefill the Host Override editor.
 
-## Protocol hardening completed
+The 26-test Phase 2 CI run includes an actual loopback TCP fallback test from a refusing preferred IP to a listening backup IP. It does not by itself prove a public-host TLS/SNI scenario on the phone.
 
-### P1 — HTTP Expect: 100-continue
+## Database transfer
 
-The original eager local `100 Continue` behavior has been removed. KNI now forwards the `Expect` header to upstream, waits for the upstream interim/final response, forwards an upstream `100 Continue`, and only then sends the request body. An early final response such as `417 Expectation Failed` is forwarded without sending the request body upstream.
+Phase 2 adds an Android document-picker ZIP export/import path:
+- Export checkpoints SQLite WAL and closes Room before copying database files.
+- Import limits ZIP entries to the KNI DB files, validates the SQLite header and limits total uncompressed bytes to 100 MiB.
+- Import replaces the local DB only after a rollback copy is made.
+- Room v1 opens through the explicit v1→v2 migration.
+- If database open/migration validation fails, old files are restored.
 
-Regression coverage: loopback integration tests for upstream `100 Continue` followed by a request body, and early `417` rejection with zero body bytes sent. Upstream timeout and client-disconnect cases are not separately covered by a dedicated integration test yet.
+A phone-side helper `tools/backup-phase1a-db.sh` is provided for the first transition because Phase 1A did not have the export UI. Real import of the user's actual v1 DB remains a device acceptance test.
 
-### P1 — Transfer-Encoding validation
+## Remaining Phase 2 limitations
 
-`Http1Codec.validateBodyFraming()` now rejects empty/malformed transfer-coding list elements and duplicate `chunked` codings. It continues to reject simultaneous Content-Length and Transfer-Encoding and requires chunked to be the final supported framing coding.
+- App-specific Host Override is not implemented; Proxy Mode does not reliably identify the source application.
+- DNS Profiles (UDP/TCP/DoT/DoH/DoQ), custom DNS cache/history and Cloudflare Gateway profile are not yet implemented.
+- VPNService/TUN Capture, TLS MITM, HTTP/2 parser, WebSocket frame parser, QUIC/HTTP/3 and advanced Rewrite/Block rules remain later phases.
+- The Android 13 HTTP/CONNECT phone smoke test is proven for Phase 1A; Phase 2 migration and feature UI still require a physical-device test.
+- VPNIFY upstream egress is not yet verified with a controlled external endpoint.
 
-Regression coverage: a test validates both a malformed list containing an empty element and duplicate `chunked`.
+## CI and artifact
 
-### P2 — HTTP line ending strictness
+Phase 2 CI run:
+[Build Debug APK — GitHub Actions](https://github.com/KHAYALI-MOD/kni/actions/runs/46728446251)
 
-`Http1Codec.readLine()` now requires CRLF. LF-only lines and non-empty lines terminated by EOF are rejected.
+- Build: passed.
+- Unit/integration tests: 26 / 26, 0 failures, 0 errors, 0 skipped.
+- Application ID: `com.khayali.kni`.
+- VersionCode: 2.
+- VersionName: `0.2.0-phase2-host-override`.
+- APK size: 2,284,443 bytes.
+- APK SHA-256: `0ffe1d76b1e3f8d696861c02dc31a84fc9e9a6a35f9a15d23626c7eb27f370e3`.
 
-Regression coverage: tests for LF-only input and unterminated EOF.
+## Upgrade signing caveat
 
-## Remaining scope limits
-
-### P2 — Host Override scope
-
-The current schema stores one IP per rule. Matching is exact hostname with an optional TCP port. There is no multiple-IP/preferred-IP model, wildcard matching, per-app scope, expiry, or configurable strict/fallback policy yet.
-
-### P2 — DNS scope
-
-When no manual mapping matches, the resolver uses the Android/JVM system resolver. Custom UDP/TCP DNS, DoT, DoH, DNS profiles, cache, and failover are not implemented.
-
-### P2 — Lifecycle and device validation
-
-The foreground proxy service and loopback binding exist in source and the Android APK builds successfully. Foreground-service behavior, notification permission behavior, long-session stability, browser/app proxy compatibility, and actual VPNIFY routing have not been verified on the target Android 13 device.
-
-## Test inventory
-
-There are 18 methods annotated with `@Test` across four test files (2 HostnameNormalizer, 4 IpValidator, 8 Http1Codec, and 4 ProxyHostOverrideIntegration tests). GitHub Actions ran the complete Gradle test task and verified the JUnit XML totals: 18 tests, 0 failures, 0 errors, 0 skipped.
-
-## Build result
-
-GitHub Actions run: [Build Debug APK #2](https://github.com/KHAYALI-MOD/kni/actions/runs/46718717644)
-
-- JDK 17
-- Gradle 8.5
-- Android SDK platform 34 / Build Tools 34.0.0
-- Android Gradle Plugin 8.2.2
-- `:app:assembleDebug`: passed
-- `:app:testDebugUnitTest`: passed
-- Debug APK artifact: `kni-debug-apk`
-- Application ID: `com.khayali.kni`
-- Version: `0.1.0-phase1a`
-- APK size: 2,264,415 bytes
-- APK SHA-256: `5b53b291dc35bc6519e6b850b18db04348a4bd9523d5debaab765054f60f5960`
-
-## Acceptance gates
-
-1. Import the complete source tree into this feature branch — complete.
-2. Run the Android Gradle build and all 18 unit/integration tests — complete.
-3. Harden HTTP framing and Expect handling with regression tests — complete for the cases listed above.
-4. Install and smoke-test the APK on Android 13 — pending physical-device verification.
-5. Verify proxy upstream routing while VPNIFY remains connected — pending physical-device verification.
-6. Verify Host Override with a real reachable test server, including original Host/SNI preservation — pending physical-device verification.
+The delivered Phase 1A APK and Phase 2 CI APK have different signing certificates. Android will not permit an in-place update. Back up the Phase 1A DB before one-time uninstall. Use a persistent local keystore for Phase 2 and future builds; never commit the private keystore or password.

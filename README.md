@@ -1,70 +1,128 @@
 # Khayali Network Inspector (KNI)
 
 **Application ID:** `com.khayali.kni`  
-**Initial target:** Android 13 / API 33  
-**Initial capture mode:** explicit Local HTTP Proxy on `127.0.0.1:8080`
+**Current implementation branch:** `feature/kni-phase2-host-override`  
+**Current version:** `0.2.0-phase2-host-override`  
+**Minimum Android:** API 26; validated build target: Android SDK 34  
+**Primary device target:** Samsung Galaxy S21 FE / Android 13 / API 33
 
-## Phase 1A implementation scope
+KNI is a real Android networking application, not a mock UI. Features are considered implemented only when the code path exists and the available tests demonstrate the behavior. A successful CI build does not by itself prove behavior on a physical device or prove VPNIFY routing.
 
-- Android-native Kotlin application.
-- Local proxy listener bound to loopback only (`127.0.0.1:8080`).
-- HTTP/1.0 and HTTP/1.1 forwarding for one request per client connection.
-- Request/response framing for `Content-Length` and `Transfer-Encoding: chunked`.
-- HTTPS `CONNECT` as a byte-for-byte tunnel; no TLS decryption.
-- HTTP WebSocket Upgrade (`101`) pass-through; no frame parsing yet.
-- Exact manual Hostname → IP mapping, optionally scoped to a port.
-- Host Override is resolved before the outbound socket is opened in both ordinary HTTP and CONNECT paths.
-- Original hostname/Host header/CONNECT authority is retained while the socket connects to the mapped numeric IP.
-- Room persistence for traffic summaries and Host Override rules.
-- Basic native UI and foreground proxy service.
-- JVM integration tests exercise a real local HTTP proxy against a loopback upstream and prove both HTTP and CONNECT use the manually mapped IP while retaining the hostname/authority.
+## Current status
 
-## Explicit limits in this phase
+- Phase 1A Proxy Engine: implemented and built.
+- Phase 1A HTTP/HTTPS phone smoke test: user-confirmed on Android 13.
+- Phase 2 Host Override Engine: implemented and built.
+- Phase 2 database ZIP backup/restore and Room v1→v2 migration path: implemented and compiled; real import of a user's Phase 1A database still requires a physical-device migration test.
+- VPNIFY egress path: not yet verified with a controlled external endpoint.
+- DNS Profiles, DoT/DoH/DoQ Engine, VPN Capture, TLS MITM, HTTP/2 parsing, WebSocket frame parsing and advanced rule actions: later phases, not part of this build.
 
-- Proxy Mode only sees clients explicitly configured to use this proxy or applications that honor a relevant proxy setting. It is not device-wide capture.
-- The app does not modify VPNIFY, Android Private DNS, Wi-Fi DNS, or System Proxy settings.
-- Whether KNI's outbound sockets traverse VPNIFY depends on VPNIFY's app-routing/exclusion configuration. Verify this on-device; do not infer it from `127.0.0.1`.
-- No TLS MITM, certificate installation, pinning bypass, HTTP/2 parsing, HTTP/3/QUIC parsing, UDP capture, per-app UID attribution, or VPNService capture is implemented.
-- HTTP client connections are closed after each response; keep-alive/pipelining is not yet implemented.
-- System DNS is used when there is no Host Override. DNS Profiles (UDP/TCP/DoT/DoH) are a later phase.
-- Host Override is exact/global only in Phase 1A. Per-app and wildcard rules are not implemented.
-- Body previews are capped at 10 KiB per direction; the network stream is forwarded without holding the full body in memory.
-- The initial database retention cap is 2,000 traffic records. A future schema upgrade must ship an explicit Room migration; destructive migration is intentionally not enabled.
+## Phase 1A — Proxy Mode
 
-## Verification status
+The local proxy binds only to `127.0.0.1:8080`.
 
-See [`docs/VERIFICATION.md`](docs/VERIFICATION.md) for the checks executed, their scope, and the Android build/device checks that remain pending. See [`docs/PHASE1A-SOURCE-AUDIT.md`](docs/PHASE1A-SOURCE-AUDIT.md) for source-level findings and outstanding protocol hardening.
+Implemented:
+- HTTP/1.0 and HTTP/1.1 request forwarding.
+- Content-Length and chunked body streaming.
+- HTTPS CONNECT as an opaque TCP byte tunnel; no TLS interception or decryption.
+- WebSocket HTTP Upgrade pass-through only; no WebSocket frame parsing.
+- Room storage for traffic records and Host Override rules.
+- Foreground proxy service and native Android UI.
+- HTTP `Expect: 100-continue` handling that waits for upstream permission and forwards early final responses without uploading the request body.
+- Strict HTTP CRLF and Transfer-Encoding validation.
 
-## Build with GitHub Actions
+The user's Android 13 phone test confirmed:
+- HTTP request through KNI returned `HTTP/1.1 200 OK` and a chunked HTML response.
+- HTTPS CONNECT returned `200 Connection Established`.
+- curl completed TLS 1.3 and verified the example.com certificate.
+- ALPN negotiated `h2` inside the encrypted tunnel. This is the client's HTTP/2 session; KNI passed the encrypted bytes and did not parse HTTP/2.
 
-1. Push the project source tree to a branch and open a pull request.
-2. The **Build Debug APK** workflow provisions JDK 17, Android SDK platform 34 / Build Tools 34.0.0, and Gradle 8.5.
-3. Download the `kni-debug-apk` artifact from a successful workflow run.
+Proxy Mode only receives traffic explicitly configured to use KNI or applications that honor a relevant proxy configuration. It is not device-wide capture. KNI does not change VPNIFY, Android Private DNS, Wi-Fi DNS, or Android's global proxy configuration.
 
-The workflow deliberately uses the Gradle Actions `gradle-version` input and runs `gradle ...` directly, so a missing `gradlew` or `gradle-wrapper.jar` cannot block the first build.
+## Phase 2 — Host Override Engine
 
-## Local build
+Resolution order in the implemented Proxy outbound path:
 
-A local build requires JDK 17, Android SDK platform 34, Build Tools 34.0.0, and Gradle 8.5:
+1. Exact global Host Override, with exact-port rule preferred over all-ports rule.
+2. Matching global wildcard Host Override, with the most specific suffix preferred.
+3. Android/JVM system DNS.
 
-```bash
-gradle :app:assembleDebug :app:testDebugUnitTest
-```
+A matching rule supplies a preferred numeric IPv4/IPv6 address and an ordered backup list. If failover is enabled, the existing outbound connection manager tries each numeric address within its connection deadline. If failover is disabled, only the preferred IP is attempted.
 
-## Install and smoke test
+Implemented rule controls:
+- Exact hostname and leading-label wildcard (for example, `*.example.com`).
+- Optional TCP port.
+- Preferred IP plus ordered backup IPs.
+- Failover on/off.
+- Enable/disable.
+- Favorite.
+- Remark.
+- Optional expiry.
+- Multiple rules and listing/editing in the UI.
+- Suggest a Host Override from a captured unresolved-host failure.
+- Room v1→v2 non-destructive migration.
 
-1. Install `app-debug.apk`.
-2. Open KNI and press **START PROXY**.
-3. Configure a test client to use HTTP proxy host `127.0.0.1`, port `8080`.
-4. Test an ordinary HTTP URL first.
-5. Test an HTTPS URL; the proxy should record the CONNECT authority and connected IP but will not decrypt the TLS payload.
-6. Add a Host Override such as `test.example → 192.0.2.20` only when you have an IP for a host you control or a known valid endpoint. Retry the request and inspect `Connected IP` and `Resolution Source`.
+The original hostname remains the request identity. The socket connects to the selected numeric IP while HTTP Host, CONNECT authority and the client's TLS SNI/certificate hostname remain the original hostname. The Phase 2 integration tests demonstrate real loopback TCP failover and exact/wildcard resolution decisions. Full TLS SNI and public endpoint behavior should still be checked on the phone using the smoke test below.
 
-Do not change VPNIFY or DNS settings for these initial tests. A successful proxy request does not alone prove the VPN route. Use a controlled egress endpoint to confirm the address observed by the server and verify whether VPNIFY includes the KNI package.
+**Not implemented yet:** per-app Host Override (the explicit proxy path has no reliable source-app identity), custom DNS resolver precedence, DNS cache integration, automatic discovery of a correct IP, and individual CSV/JSON import/export for mappings. The complete Room database can be exported/imported as a ZIP.
 
-## Security and repository hygiene
+## Database backup and restore
 
-- No CA private key is created in Phase 1A.
-- Do not commit tokens, signing keystores, passwords, or private CA material.
-- The listener binds to `127.0.0.1`, not `0.0.0.0`.
-- The proxy is an explicit local diagnostic proxy. Do not expose it to LAN interfaces.
+The Phase 2 UI exposes **EXPORT BACKUP** and **IMPORT BACKUP**.
+
+- Export checkpoints the SQLite WAL, closes Room, and packages `kni.db` plus a remaining WAL file.
+- Import validates the archive entries and SQLite database header.
+- Import accepts Phase 1A Room v1 and Phase 2 Room v2 databases.
+- Opening a v1 database runs the explicit Room `MIGRATION_1_2`.
+- Before replacement, the existing local database files are copied to a rollback directory. If opening or migrating the imported database fails, the previous files are restored.
+- The app requires the proxy to be stopped before starting export/import.
+
+The app-side backup/restore code passed the Android build and all current unit tests, but a real v1 database import has not yet been exercised on the physical phone. For the first transition from Phase 1A, also use the included phone-side backup script at `tools/backup-phase1a-db.sh` before uninstalling the old build.
+
+## Critical installation/signing note
+
+The Phase 1A APK previously delivered and the current Phase 2 APK have different signing certificates:
+
+- Phase 1A certificate SHA-256: `1071ed2a6f6739e434aacbfb24ba6460a4497d5f501a56abb1dcdfffae02baa2`
+- Phase 2 CI certificate SHA-256: `86a0116851322d1556ab0da239a83e9911ec784a1ca6c8ee81c53410375508af`
+
+Android will reject Phase 2 as an in-place update over that Phase 1A installation. Do not uninstall Phase 1A until the database backup ZIP has been created and checked.
+
+The CI runner's default debug signing key is not a stable release key. For the phone-only transition, create a persistent private keystore locally, re-sign the Phase 2 APK with it, perform the one-time backup/uninstall/install/import sequence, and keep the keystore private. Re-sign future CI APKs with the same keystore before installing them as updates. Do not commit or upload the private keystore or its password to this public repository.
+
+The signing helper is `tools/sign-apk-with-keystore.sh`.
+
+## CI build and verification
+
+Latest Phase 2 build:
+[Build Debug APK — GitHub Actions](https://github.com/KHAYALI-MOD/kni/actions/runs/46728446251)
+
+- JDK 17
+- Gradle 8.5
+- Android SDK platform 34 / Build Tools 34.0.0
+- Android Gradle Plugin 8.2.2
+- Application ID: `com.khayali.kni`
+- Version: `0.2.0-phase2-host-override`
+- APK size: 2,284,443 bytes
+- APK SHA-256: `0ffe1d76b1e3f8d696861c02dc31a84fc9e9a6a35f9a15d23626c7eb27f370e3`
+- JUnit: 26 tests, 0 failures, 0 errors, 0 skipped.
+
+See `docs/VERIFICATION.md` and `docs/DEVICE-SMOKE-TEST.md` for the exact evidence and remaining device checks.
+
+## Remaining roadmap
+
+1. Phase 3 — DNS Engine: UDP/TCP DNS, DoT, DoH (RFC 8484), resolver profiles, bootstrap IP, TLS hostname validation, timeout/retry/failover, cache/TTL/history, and Cloudflare Gateway profile. The DoH URL in the master specification is truncated; do not fill the missing endpoint by guesswork.
+2. Phase 4 — optional Android VpnService/TUN Capture. Android permits only one active VPN service per user/profile in normal operation; it may replace VPNIFY. This mode must remain opt-in and must not claim simultaneous operation without a real integration.
+3. Phase 5 — TLS metadata, supported MITM cases and HTTP/2 parsing. TLS interception is not implied by CONNECT tunneling.
+4. Phase 6 — WebSocket frame/message parser.
+5. Phase 7 — Compose, Repeat/Repeat+, Rewrite, Block/Allow and rules engine.
+6. Phase 8 — QUIC/HTTP/3, DoQ and protocol dissector plugins.
+7. Phase 9 — performance, resource measurements and release signing.
+
+## Security and privacy
+
+- No KNI CA private key is created by the current phases.
+- Traffic and database records are local by default.
+- No secrets, signing keys, tokens or keystores belong in Git.
+- Listener binds to loopback, not `0.0.0.0`.
+- Do not infer all-device capture from an explicit-proxy test.
