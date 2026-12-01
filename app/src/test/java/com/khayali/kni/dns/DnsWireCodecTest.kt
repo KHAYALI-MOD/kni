@@ -30,6 +30,18 @@ class DnsWireCodecTest {
     }
 
     @Test
+    fun acceptsServiceLabelsUsedBySrvAndAcmeQueries() {
+        assertEquals(
+            "_sip._tcp.example.com",
+            DnsWireCodec.normalizeQueryName("_SIP._TCP.Example.COM"),
+        )
+        assertEquals(
+            "_acme-challenge.example.com",
+            DnsWireCodec.normalizeQueryName("_ACME-CHALLENGE.Example.com"),
+        )
+    }
+
+    @Test
     fun parsesCompressedAAnswerAndTtl() {
         val query = DnsWireCodec.createQuery("example.com", DnsRecordType.A.code)
         val response = responseFor(query, DnsRecordType.A.code, 120, byteArrayOf(93, 184.toByte(), 216.toByte(), 34))
