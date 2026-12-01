@@ -17,4 +17,16 @@ class HostnameNormalizerTest {
             HostnameNormalizer.normalize("192.0.2.1")
         }
     }
+
+    @Test fun normalizesWildcardPattern() {
+        assertEquals("*.example.com", HostnameNormalizer.normalizePattern(" *.Example.COM. "))
+    }
+
+    @Test fun wildcardMatchesSubdomainsButNotApexOrSuffixLookalikes() {
+        assertEquals(true, HostnameNormalizer.wildcardMatches("api.example.com", "*.example.com"))
+        assertEquals(true, HostnameNormalizer.wildcardMatches("v2.api.example.com", "*.example.com"))
+        assertEquals(false, HostnameNormalizer.wildcardMatches("example.com", "*.example.com"))
+        assertEquals(false, HostnameNormalizer.wildcardMatches("example.com.attacker.invalid", "*.example.com"))
+    }
+
 }
