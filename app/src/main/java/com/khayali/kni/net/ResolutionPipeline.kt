@@ -51,7 +51,7 @@ class ResolutionPipeline(private val hostOverrides: HostOverrideEngine) {
             resolvedIp = ordered.first(),
             allIps = ordered,
             source = ResolutionSource.SYSTEM_DNS,
-            resolutionReason = "Resolved by Android/JVM system DNS (\${ordered.size} address(es))",
+            resolutionReason = "Resolved by Android/JVM system DNS (${ordered.size} address(es))",
         )
     }
 
@@ -72,9 +72,9 @@ class ResolutionPipeline(private val hostOverrides: HostOverrideEngine) {
             winningRuleId = rule.id,
             resolutionReason = buildString {
                 append(if (source == ResolutionSource.MANUAL_EXACT) "Matched exact" else "Matched wildcard")
-                append(" manual Host Override rule \${rule.id}")
-                append("; preferred IP \${addresses.first()}")
-                if (connectCandidates.size > 1) append("; \${connectCandidates.size - 1} backup IP(s) available")
+                append(" manual Host Override rule ${rule.id}")
+                append("; preferred IP ${addresses.first()}")
+                if (connectCandidates.size > 1) append("; ${connectCandidates.size - 1} backup IP(s) available")
                 if (!rule.failoverEnabled) append("; failover disabled")
             },
         )
