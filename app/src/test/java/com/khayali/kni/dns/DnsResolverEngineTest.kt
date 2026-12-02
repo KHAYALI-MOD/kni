@@ -15,6 +15,27 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+private fun makeAResponse(query: ByteArray, ip: String, ttl: Int): ByteArray {
+    val address = ip.split('.').map { it.toInt().toByte() }.toByteArray()
+    val out = ByteArrayOutputStream()
+    DataOutputStream(out).use { stream ->
+        stream.writeShort(((query[0].toInt() and 0xff) shl 8) or (query[1].toInt() and 0xff))
+        stream.writeShort(0x8180)
+        stream.writeShort(1)
+        stream.writeShort(1)
+        stream.writeShort(0)
+        stream.writeShort(0)
+        stream.write(query.copyOfRange(12, query.size))
+        stream.writeShort(0xc00c)
+        stream.writeShort(DnsRecordType.A.code)
+        stream.writeShort(1)
+        stream.writeInt(ttl)
+        stream.writeShort(address.size)
+        stream.write(address)
+    }
+    return out.toByteArray()
+}
+
 class DnsResolverEngineTest {
     @Test
     fun successfulQueryIsCachedAndSecondQueryDoesNotUseTransport() {
@@ -274,26 +295,17 @@ class DnsResolverEngineTest {
             return before
         }
         override fun countFresh(now: Long): Int = entries.count { it.expiresAt > now }
+        override fun trimTo(maxRows: Int): Int {
+            require(maxRows >= 0) { "Maximum cache row count cannot be negative" }
+            val removeCount = (entries.size - maxRows).coerceAtLeast(0)
+            if (removeCount == 0) return 0
+            val oldest = entries
+                .sortedWith(compareBy<DnsCacheEntity> { it.storedAt }.thenBy { it.queryName }.thenBy { it.queryType })
+                .take(removeCount)
+            entries.removeAll(oldest.toSet())
+            return oldest.size
+        }
     }
 
-    private fun makeAResponse(query: ByteArray, ip: String, ttl: Int): ByteArray {
-        val address = ip.split('.').map { it.toInt().toByte() }.toByteArray()
-        val out = ByteArrayOutputStream()
-        DataOutputStream(out).use { stream ->
-            stream.writeShort(((query[0].toInt() and 0xff) shl 8) or (query[1].toInt() and 0xff))
-            stream.writeShort(0x8180)
-            stream.writeShort(1)
-            stream.writeShort(1)
-            stream.writeShort(0)
-            stream.writeShort(0)
-            stream.write(query.copyOfRange(12, query.size))
-            stream.writeShort(0xc00c)
-            stream.writeShort(DnsRecordType.A.code)
-            stream.writeShort(1)
-            stream.writeInt(ttl)
-            stream.writeShort(address.size)
-            stream.write(address)
-        }
-        return out.toByteArray()
-    }
+
 }
