@@ -3,17 +3,21 @@ package com.khayali.kni.ui
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
+import android.view.Menu
 import android.view.View
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.PopupMenu
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -426,14 +430,23 @@ class MainActivity : Activity() {
                 setOnClickListener { showTrafficDetails(item) }
             }
             trafficList.addView(card)
-            val actions = row()
-            actions.addView(button(if (item.favorite) "UNFAVORITE" else "FAVORITE") {
+            val primaryActions = row()
+            primaryActions.addView(button(if (item.favorite) "UNFAVORITE" else "FAVORITE") {
                 setTrafficFavorite(item)
             }, weighted())
-            actions.addView(button("REMARK") {
+            primaryActions.addView(button("REMARK") {
                 editTrafficRemark(item)
             }, weighted())
-            trafficList.addView(actions)
+            trafficList.addView(primaryActions)
+
+            val recordActions = row()
+            recordActions.addView(button("COPY") {
+                showTrafficCopyMenu(card, item)
+            }, weighted())
+            recordActions.addView(button("DELETE") {
+                confirmDeleteTraffic(item)
+            }, weighted())
+            trafficList.addView(recordActions)
             trafficList.addView(divider())
         }
     }
@@ -447,6 +460,89 @@ class MainActivity : Activity() {
             runOnUiThread {
                 result.onSuccess { refreshData() }
                     .onFailure { toast(it.message ?: "Could not update Favorite") }
+            }
+        }
+    }
+
+    private fun showTrafficCopyMenu(anchor: View, item: TrafficEntity) {
+        val popup = PopupMenu(this, anchor)
+        popup.menu.add(Menu.NONE, 1, 1, "Copy URL")
+        popup.menu.add(Menu.NONE, 2, 2, "Copy Hostname")
+        popup.menu.add(Menu.NONE, 3, 3, "Copy Connected IP")
+        popup.menu.add(Menu.NONE, 4, 4, "Copy Request Headers")
+        popup.menu.add(Menu.NONE, 5, 5, "Copy Response Headers")
+        popup.menu.add(Menu.NONE, 6, 6, "Copy Request Body Preview")
+        popup.menu.add(Menu.NONE, 7, 7, "Copy Response Body Preview")
+        popup.menu.add(Menu.NONE, 8, 8, "Copy Metadata")
+        popup.setOnMenuItemClickListener { selected ->
+            val label: String
+            val value: String
+            when (selected.itemId) {
+                1 -> { label = "KNI URL"; value = item.url }
+                2 -> { label = "KNI Hostname"; value = item.hostname }
+                3 -> { label = "KNI Connected IP"; value = item.connectedIp.orEmpty() }
+                4 -> { label = "KNI Request Headers"; value = item.requestHeaders }
+                5 -> { label = "KNI Response Headers"; value = item.responseHeaders }
+                6 -> {
+                    label = "KNI Request Body Preview"
+                    value = previewText(item.requestBodyPreview, item.requestBodyTruncated)
+                }
+                7 -> {
+                    label = "KNI Response Body Preview"
+                    value = previewText(item.responseBodyPreview, item.responseBodyTruncated)
+                }
+                else -> {
+                    label = "KNI Traffic Metadata"
+                    value = buildString {
+                        append("URL: ").append(item.url).append("\\n")
+                        append("Host: ").append(item.hostname).append("\\n")
+                        append("Connected IP: ").append(item.connectedIp.orEmpty()).append("\\n")
+                        append("Resolution: ").append(item.resolutionSource.orEmpty()).append("\\n")
+                        append("Protocol: ").append(item.protocol).append("\\n")
+                        append("Status: ").append(item.statusCode ?: "unknown").append("\\n")
+                        append("Bytes uploaded: ").append(item.bytesUploaded).append("\\n")
+                        append("Bytes downloaded: ").append(item.bytesDownloaded).append("\\n")
+                        append("Duration: ").append(item.durationMs).append(" ms")
+                    }
+                }
+            }
+            copyToClipboard(label, value)
+            true
+        }
+        popup.show()
+    }
+
+    private fun copyToClipboard(label: String, value: String) {
+        if (value.isBlank()) {
+            toast("$label is empty")
+            return
+        }
+        val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText(label, value))
+        toast("$label copied")
+    }
+
+    private fun confirmDeleteTraffic(item: TrafficEntity) {
+        AlertDialog.Builder(this)
+            .setTitle("Delete Traffic #${item.id}?")
+            .setMessage("This removes only the local KNI history record. It does not affect the original network connection.")
+            .setNegativeButton("CANCEL", null)
+            .setPositiveButton("DELETE") { _, _ -> deleteTraffic(item) }
+            .show()
+    }
+
+    private fun deleteTraffic(item: TrafficEntity) {
+        worker.execute {
+            val result = runCatching {
+                (application as KniApplication).database.trafficDao().deleteById(item.id)
+            }
+            runOnUiThread {
+                result.onSuccess {
+                    toast("Traffic record deleted locally")
+                    refreshData()
+                }.onFailure {
+                    toast(it.message ?: "Could not delete traffic record")
+                }
             }
         }
     }

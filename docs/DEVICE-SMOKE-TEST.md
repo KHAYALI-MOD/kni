@@ -54,6 +54,8 @@ Only after verifying the database ZIP and re-signed APK:
 5. Confirm that old traffic rows and Host Override mappings appear.
 6. Room should run the explicit v1→v2→v3→v4 migrations.
 7. Open a traffic record, mark it Favorite, add a Remark, restart the app, and verify both values persist. Toggle favorites-only and verify the list is filtered.
+8. Use COPY to copy URL, Hostname, Connected IP, request/response headers, body previews and metadata; paste each into a local text field to verify the clipboard content.
+9. Use DELETE on a test record and verify only its local history row disappears. Confirm an unrelated active connection is unaffected.
 
 For every future update, re-sign the CI APK with this same keystore before installing it. Do not use a different key.
 

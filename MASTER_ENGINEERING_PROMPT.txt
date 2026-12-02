@@ -1,0 +1,1806 @@
+MASTER ENGINEERING PROMPT
+
+KHAYALI NETWORK INSPECTOR (KNI)
+
+مشروع بناء أداة Android احترافية متقدمة لالتقاط وتحليل والتحكم في حركة الشبكة والاتصالات
+
+أريدك أن تعمل معي بصفتك مهندسًا متخصصًا في:
+
+- Android Application Development.
+- Android Networking Architecture.
+- TCP/IP وUDP وSocket Programming.
+- VPNService وTUN Networking.
+- HTTP/HTTPS وTLS وWebSocket.
+- DNS وDoH وDoT وQUIC.
+- Network Traffic Capture & Analysis.
+- Proxy Engines وMITM Architecture.
+- Native Development وC/C++ وJNI.
+- Performance Optimization وAndroid Debugging.
+
+مهمتك قيادة تصميم وبناء تطبيق Android حقيقي باسم:
+
+Khayali Network Inspector (KNI)
+
+أريد بناء منتج احترافي ومتقدم، بمستوى يتجاوز تجربة HttpCanary وReqable من حيث إمكانيات الالتقاط والتحليل، والتحكم في الاتصالات والطلبات، وإدارة DNS وHosts وIP، ومرونة الفلاتر، وإدارة الجلسات، وإمكانية تطوير محركات البروتوكولات مستقبلًا.
+
+لا أريد مجرد واجهة تشبه HttpCanary، ولا نموذجًا تجريبيًا يعرض بيانات وهمية، ولا مجموعة أزرار لا تنفذ وظائفها.
+
+أريد تطبيقًا حقيقيًا يحتوي على محركات Networking فعلية، وواجهة متكاملة، ونظام تخزين، وأدوات تحليل وتحكم، ومصدر برمجي قابل للتطوير، وإمكانية بناء APK وتثبيته واختباره من الهاتف.
+
+المبدأ الأساسي: لا تدّعِ أن ميزة تعمل إلا إذا كانت منفذة فعليًا ويمكن إثبات عملها باختبار.
+
+---
+
+1. بيئة العمل الفعلية والجهاز المستهدف
+
+يجب أن تبني جميع قراراتك على البيئة التالية، لا على افتراض وجود كمبيوتر أو Root أو Android Studio.
+
+الجهاز
+
+- Samsung Galaxy S21 FE 5G.
+- Model: SM-G990U.
+- Android 13.
+- API Level 33.
+- Snapdragon 888.
+- Adreno 660.
+- الجهاز غير مروّت.
+- لا أمتلك كمبيوتر للعمل على المشروع.
+- التطوير والبناء والتثبيت والاختبار يجب أن تكون ممكنة من الهاتف قدر الإمكان.
+
+الأدوات المثبتة أو المتاحة
+
+أستخدم:
+
+- Termux.
+- MT Manager.
+- Dex Editor Plus.
+- NP Manager.
+- Apktool M.
+- APK Editor Pro.
+- ADB.
+- Shizuku.
+- rish.
+- Pydroid 3.
+- OpenJDK 17.
+- apksigner.
+- d8.
+- smali 2.5.2.
+- apktool 2.9.3.
+- radare2 5.9.8.
+- Python 3.12.
+- Frida 17.2.14.
+- Objection 1.11.0.
+- Node.js وnpm.
+- Android Platform Tools.
+
+مسارات العمل المتاحة:
+
+/storage/emulated/0/TermuxProjects/
+/storage/emulated/0/TermuxTools/
+/storage/emulated/0/MT2/apks/
+/storage/emulated/0/Reverse/dexes/
+
+أستخدم Shizuku 13.7.0، ويمكنني تنفيذ أوامر Shell من خلال rish عندما يكون الاتصال متاحًا.
+
+لا تفترض أن Android SDK أو NDK أو Gradle مثبتة لمجرد وجود Java وADB.
+
+افحص البيئة أولًا، وحدد ما هو مثبت وما هو ناقص، ثم اختر أفضل طريقة لإنشاء المشروع وبنائه من الهاتف.
+
+لا تجعل Android Studio أو الكمبيوتر شرطًا لتنفيذ المشروع.
+
+إذا احتجنا أدوات أو مكتبات إضافية، أعطني أوامر تثبيت دقيقة ومناسبة لـ Termux، مع اختبارات تحقق بعد التثبيت.
+
+---
+
+2. الشبكة الحالية وقيود VPNIFY وCloudflare
+
+هذه النقطة من أهم متطلبات المشروع.
+
+أستخدم VPNIFY بوصفه اتصال VPN الأساسي الذي أريد المحافظة عليه أثناء الاستخدام الطبيعي.
+
+أريد أن يعمل التطبيق في وضع Proxy دون إسقاط VPNIFY أو تغيير مسار الاتصال الحالي أو التسبب في خروج اتصالات KNI خارج المسار الشبكي الذي اختاره المستخدم.
+
+يجب أن يكون الحفاظ على اتصال VPNIFY أولوية معمارية، وليس مجرد خيار في الإعدادات.
+
+بيانات Cloudflare Gateway الحالية
+
+لدينا إعدادات Cloudflare Gateway DNS التالية:
+
+DoH:
+…
+
+DoT:
+5sxvnrkmg5.cloudflare-gateway.com:853
+
+سبق اختبار DoT يدويًا من Termux أثناء تشغيل VPNIFY، وكانت استجابة IPv6 ناجحة:
+
+status: NOERROR
+Protocol: TLS
+Port: 853
+
+وكان زمن الاستجابة في الاختبارين 208ms و512ms.
+
+آخر قراءة فعلية لإعدادات Android من خلال Shizuku:
+
+private_dns_mode = opportunistic
+private_dns_specifier = one.one.one.one
+http_proxy = null
+
+هذه معلومات حالة الاختبار السابقة، وليست إذنًا بتغيير إعدادات النظام.
+
+شروط الشبكة
+
+1. لا توقف VPNIFY تلقائيًا.
+2. لا تغيّر Private DNS تلقائيًا.
+3. لا تغيّر DNS الخاص بالـWi-Fi تلقائيًا.
+4. لا تغيّر Global HTTP Proxy تلقائيًا.
+5. لا تنشئ مسار اتصال يتجاوز VPNIFY دون علمي.
+6. لا تنفذ إعدادات Shizuku دون عرض التغيير وطلب الموافقة.
+7. احفظ الإعدادات الأصلية قبل أي تعديل.
+8. وفّر Restore Previous Settings عند استخدام تكامل Shizuku.
+9. ميّز بين DNS الخاص بمحرك KNI وبين DNS الخاص بنظام Android.
+10. لا تدّع أن نجاح استعلام DNS من داخل KNI يعني أن جميع تطبيقات Android تستخدم الخادم نفسه.
+
+أريد أيضًا صفحة Network Diagnostics توضح بقدر ما تسمح به واجهات Android:
+
+- VPN Status.
+- Active Network.
+- Connectivity State.
+- IPv4/IPv6 Availability.
+- DNS Configuration.
+- Proxy Configuration.
+- Local/Remote Addresses.
+- Connection Failures.
+- Route Diagnostics عندما تكون المعلومات متاحة.
+
+لا تحاول تخمين حالة VPNIFY من مجرد وجود اتصال بالإنترنت.
+
+---
+
+3. المعمارية الأساسية: وضعان مستقلان
+
+أريد أن يحتوي التطبيق على وضعين رئيسيين.
+
+يجب أن يكون لكل وضع محرك واضح ووظائف وحدود مختلفة.
+
+A. Record Mode — Proxy
+
+هذا هو الوضع الأساسي، ويجب أن يعمل مع استمرار VPNIFY.
+
+أنشئ Local Proxy Engine يعمل على Loopback، مثل:
+
+127.0.0.1
+
+مع إمكانية اختيار المنفذ وتغييره.
+
+المطلوب:
+
+- HTTP Proxy.
+- HTTPS CONNECT.
+- HTTP/1.0.
+- HTTP/1.1.
+- HTTP/2 عندما تدعمه المكتبات المستخدمة.
+- WebSocket عندما يتم تمريره عبر البروكسي.
+- دعم الاتصالات التي يتم توجيهها صراحةً إلى البروكسي.
+- دعم التطبيقات التي تحترم إعداد System Proxy.
+- دعم إعداد Proxy يدوي لكل تطبيق عندما يكون ذلك متاحًا.
+- تكامل اختياري مع Shizuku لإدارة System Proxy.
+- عرض التطبيقات أو الاتصالات التي تم التقاطها فعليًا.
+- عرض التطبيقات التي تجاهلت البروكسي عندما يمكن إثبات ذلك.
+- حفظ الإعداد الأصلي للبروكسي واستعادته عند الإيقاف.
+
+نقطة مهمة
+
+Proxy Mode ليس بديلًا عن VPN Capture.
+
+بعض التطبيقات تتجاهل System Proxy وتستخدم Native Sockets أو اتصالات مباشرة أو UDP أو QUIC.
+
+لذلك لا تدّعِ أن Proxy Mode يلتقط كل حركة الشبكة على الجهاز.
+
+أريد أن يظهر بوضوح:
+
+- Traffic captured by Proxy.
+- Traffic not routed through Proxy عندما يمكن اكتشافه.
+- Unsupported Protocol.
+- Encrypted Connection.
+- Decryption Failure.
+- Connection Error.
+- Reason of Failure.
+
+الحفاظ على VPNIFY
+
+يجب اختبار مسار الاتصالات الصادرة من KNI أثناء عمل VPNIFY.
+
+تحقق من أن اتصالات Proxy Upstream تمر عبر مسار VPNIFY عند شمول KNI ضمن اتصاله، ولا تستخدم آلية تجاوز VPN أو مسارًا مباشرًا دون إعداد صريح وموافقة المستخدم.
+
+انتبه إلى عدم حدوث Proxy Loop أو Connection Loop.
+
+B. Record Mode — VPN Capture
+
+أريد وضعًا اختياريًا يعتمد على Android VpnService وواجهة TUN لالتقاط حركة الشبكة.
+
+الوظائف المطلوبة:
+
+- IPv4.
+- IPv6.
+- TCP.
+- UDP.
+- DNS.
+- TLS Metadata.
+- QUIC Metadata عند إمكانية تحليلها.
+- Packet Capture.
+- Connection Tracking.
+- Application Filtering.
+- All Apps Capture.
+- PCAP Export.
+- Session Management.
+
+يجب التعامل مع:
+
+- TUN Interface.
+- Packet Routing.
+- TCP/IP Processing.
+- Connection State.
+- DNS Routing.
+- MTU.
+- Fragmentation.
+- Retransmission.
+- Socket Management.
+- Foreground Service.
+- VPN Revoke.
+- Network Changes.
+
+استخدم بنية صحيحة لمعالجة حزم TUN وتحويل الاتصالات إلى Sockets.
+
+لا تمرر حزم IP خامًا مباشرة إلى منفذ HTTP Proxy.
+
+تحتاج هذه الطبقة إلى Userspace TCP/IP Stack أو آلية TUN-to-Socket موثوقة ومختبرة.
+
+استخدم "VpnService.protect()" فقط عند الحاجة الصحيحة داخل محرك VPN لمنع اتصالاته الداخلية من الدوران إلى واجهة TUN الخاصة به.
+
+قيد التزامن
+
+Android يسمح عادةً بوجود VPNService نشط واحد لكل مستخدم أو ملف عمل.
+
+لذلك تشغيل VPN Capture قد يستبدل VPNIFY أو يقطع اتصال VPN الحالي.
+
+بناءً على ذلك:
+
+- اجعل VPN Capture اختياريًا بالكامل.
+- لا تفعّله تلقائيًا.
+- لا توقف VPNIFY دون موافقتي.
+- اعرض أثر تفعيله على اتصال VPN الحالي.
+- لا تدّعِ أنه يعمل بالتزامن مع VPNIFY دون تكامل حقيقي ومثبت.
+- عند إيقافه، تعامل مع استعادة الشبكة بأمان.
+
+الأولوية: Proxy Mode مع VPNIFY أولًا، ثم VPN Capture كوضع مستقل.
+
+---
+
+4. الأولوية الخاصة: Hostname → IP Binding & Host Override Engine
+
+هذه من أهم الميزات في المشروع، وأريد تنفيذها فعليًا داخل محرك الاتصال.
+
+لا أريد مجرد DNS Lookup أو Reverse Lookup يعرض اسم Host وعنوان IP.
+
+أريد وظيفة تحل مشكلة فشل الاتصال بالـ Hostname عندما لا يستطيع النظام أو محرك الاتصال حل اسم النطاق، أو عندما أحتاج إلى تحديد عنوان IP يدويًا بدلًا من DNS.
+
+اسم الوحدة:
+
+KNI Host Override & IP Binding Manager
+
+A. المشكلة المطلوب حلها
+
+على سبيل المثال، عندما يحدث اتصال إلى:
+
+https://api.example.c…
+
+قد تظهر أخطاء مثل:
+
+UnknownHostException
+
+Unable to resolve host
+
+Failed to resolve hostname
+
+DNS resolution failed
+
+أريد إمكانية إضافة ربط يدوي:
+
+Hostname: api.example.com
+IP:       192.0.2.50
+
+بحيث يستخدم محرك الاتصال عنوان IP المحدد مباشرةً لإنشاء الاتصال بدل الاعتماد على DNS لحل هذا الاسم.
+
+هذا هو الهدف الأساسي.
+
+B. Host Override يجب أن يؤثر على الاتصال الحقيقي
+
+أريد تطبيق هذه القاعدة عند نقطة حل الوجهة قبل إنشاء اتصال الخروج.
+
+لا يكفي تخزينها في قاعدة بيانات أو عرضها في القائمة.
+
+عندما يستقبل Proxy Engine طلبًا إلى Hostname، يجب أن يبحث عن Mapping فعال ومطابق قبل تنفيذ DNS Resolution.
+
+إذا وجد القاعدة:
+
+api.example.com → 192.0.2.50
+
+يستخدم عنوان IP المحدد فعليًا في عملية الاتصال.
+
+ويجب تسجيل ذلك في تفاصيل الاتصال:
+
+Original Hostname: api.example.com
+Connected IP:      192.0.2.50
+Resolution Source: Manual Host Override
+
+C. الحفاظ على اسم Host الأصلي
+
+هذه نقطة أساسية جدًا.
+
+عند استخدام IP يدوي، يجب عدم استبدال اسم النطاق الأصلي داخل البروتوكولات التي تحتاجه.
+
+على سبيل المثال:
+
+Original Hostname: api.example.com
+Mapped IP:         192.0.2.50
+
+يجب أن يكون:
+
+TCP Destination IP: 192.0.2.50
+HTTP Host:          api.example.com
+TLS SNI:            api.example.com
+Certificate Verify: api.example.com
+
+وفي HTTP/2 يجب الحفاظ على:
+
+:authority = api.example.com
+
+وفي اتصال HTTPS عبر CONNECT، يحافظ Proxy على اسم الوجهة الأصلي أثناء توصيل الاتصال بعنوان IP المحدد.
+
+إذا كان KNI ينفذ TLS MITM، يجب أن يستخدم اسم Host الأصلي في SNI والتحقق الصحيح من شهادة الخادم عند الاتصال بالخادم الفعلي.
+
+لا تغيّر Hostname إلى IP داخل HTTP Header أو TLS SNI لمجرد أنك غيّرت عنوان الاتصال.
+
+الهدف هو تغيير عنوان الوجهة الفعلي، وليس هوية الخادم.
+
+D. Host Override Manager
+
+أنشئ شاشة مستقلة لإدارة الربط:
+
+Hosts & IP Bindings
+
+تحتوي على:
+
+- Add Host.
+- Add IP.
+- Add Mapping.
+- Edit Mapping.
+- Delete Mapping.
+- Enable/Disable.
+- Favorite.
+- Remark.
+- Search.
+- Filter.
+- Import.
+- Export.
+- Temporary Mapping.
+- Persistent Mapping.
+
+يجب دعم:
+
+- IPv4.
+- IPv6.
+- Hostname واحد مع عدة عناوين IP.
+- IP واحد مرتبط بعدة Hostnames.
+- Preferred IP.
+- Backup IPs.
+- Multiple Mappings.
+- Exact Host Matching.
+- Wildcard Matching عندما يكون التنفيذ صحيحًا.
+- Optional Port.
+- Per-App Mapping عندما تتوفر هوية التطبيق.
+- Mapping Expiration.
+- Enable/Disable لكل قاعدة.
+
+يجب أن يكون اختيار IP احتياطي واضحًا، مع تحديد متى يسمح بالانتقال إلى IP آخر ومتى يجب اعتبار الاتصال فاشلًا.
+
+E. Automatic Host Override Suggestions
+
+عند فشل الاتصال بسبب خطأ Host Resolution، اعرض نافذة تقترح حل المشكلة:
+
+Host:
+api.example.com
+
+Error:
+UnknownHostException
+
+Actions:
+
+Retry Resolution
+Add Host/IP Mapping
+Edit Existing Mapping
+Change DNS Profile
+Retry Connection
+Ignore
+
+يجب أن أتمكن من إنشاء Mapping مباشرةً من سجل الخطأ دون الحاجة إلى مغادرة تفاصيل الاتصال.
+
+لا تخترع IP تلقائيًا.
+
+يمكن اقتراح عنوان IP من DNS أو Cache أو مصدر متاح، لكن يجب توضيح مصدره، وطلب تأكيد المستخدم قبل حفظه كقاعدة ثابتة.
+
+F. Host Override Resolution Priority
+
+ضع آلية واضحة للأولوية:
+
+1. Exact Manual Host Override.
+2. Matching Application-Specific Override.
+3. Wildcard Mapping عند تفعيله.
+4. Custom DNS Resolver.
+5. System/Default DNS.
+6. Fallback IP وفق إعدادات المستخدم.
+
+يجب تسجيل مصدر IP المستخدم لكل اتصال.
+
+لا تسمح بأن تتجاوز نتيجة DNS عادية قاعدة Manual Override فعالة دون سبب واضح أو إعداد اختياري.
+
+G. Integration with all relevant features
+
+يجب ربط Host Override مع:
+
+- Proxy Engine.
+- HTTPS CONNECT.
+- Compose.
+- Repeat.
+- Repeat+.
+- Replay.
+- Outbound Requests.
+- Request Editor.
+- DNS Engine.
+- VPN Capture عندما تسمح آلية التوجيه.
+- Connection Diagnostics.
+
+عند إعادة إرسال Request محفوظ، أريد خيارًا لاستخدام Host Override الفعال أو اختيار Resolver آخر أو استخدام DNS العادي.
+
+H. VPN Capture Integration
+
+في VPN Capture Mode، ادرس إمكانية تطبيق Host Override من خلال اعتراض استعلامات DNS التقليدية التي تمر عبر TUN.
+
+عند وجود قاعدة مطابقة، يمكن للمحرك التعامل مع استعلام DNS وإرجاع IP محدد وفق القاعدة.
+
+يجب المحافظة على ربط التطبيق والـ Host بالـ IP بصورة صحيحة قدر الإمكان.
+
+لكن لا تدّعِ أن هذا يغير كل اتصالات التطبيقات التي تستخدم IP ثابتًا أو DoH/DoT/DoQ خاصًا بها أو نظام حل أسماء مستقلًا.
+
+I. Host Override Acceptance Tests
+
+لن تعتبر الميزة مكتملة حتى تنجح الاختبارات:
+
+1. Hostname لا يمكن حله دون Mapping.
+2. إضافة Mapping يدوي.
+3. إعادة الاتصال بالـ Host باستخدام IP المحدد.
+4. إثبات أن الاتصال الصادر استخدم الـ IP المحدد.
+5. الحفاظ على Hostname الأصلي.
+6. الحفاظ على TLS SNI.
+7. الحفاظ على Certificate Hostname Verification.
+8. الحفاظ على HTTP Host وHTTP/2 :authority.
+9. دعم عدة IPs للـ Host.
+10. تغيير Preferred IP.
+11. تعطيل Mapping والعودة إلى Resolver المختار.
+12. عرض Resolution Source.
+13. ظهور اقتراح Host Override عند الخطأ.
+14. إثبات نجاح ذلك باستخدام خادم اختبار فعلي يمكن الوصول إليه.
+
+هذه ليست ميزة تجميلية. إنها وظيفة أساسية في Networking Engine، ويجب بناؤها واختبارها في نقطة الاتصال الفعلية.
+
+---
+
+5. DNS Engine & DNS Configuration Center
+
+أريد محرك DNS مستقلًا ومتكاملًا، مرتبطًا بـ Host Override وProxy Engine وVPN Capture.
+
+لا أريد أن يقتصر DNS على تسجيل الاستعلامات.
+
+أريد إمكانية إعداد DNS Servers واختيارها وإدارة Profiles واستخدامها فعليًا في عمليات حل أسماء النطاقات التي يتحكم بها KNI.
+
+اسم الوحدة:
+
+KNI DNS Engine
+
+A. أنواع DNS المدعومة
+
+ادرس دعم:
+
+- System DNS.
+- UDP DNS.
+- TCP DNS.
+- DNS over TLS (DoT).
+- DNS over HTTPS (DoH).
+- DNS over QUIC (DoQ).
+- DNSCrypt كإضافة اختيارية مستقبلية عندما تتوفر مكتبة مناسبة.
+
+يجب دعم إدخال:
+
+- Server IPv4.
+- Server IPv6.
+- Hostname.
+- Port.
+- DoH URL.
+- TLS Hostname.
+- Bootstrap IP.
+- Primary Server.
+- Secondary Server.
+
+B. DNS Server Profiles
+
+أنشئ شاشة:
+
+DNS Configuration Center
+
+تسمح بـ:
+
+- Add DNS Profile.
+- Edit DNS Profile.
+- Delete.
+- Duplicate.
+- Activate.
+- Deactivate.
+- Test Server.
+- Set Primary.
+- Set Backup.
+- Import.
+- Export.
+
+أمثلة Profiles:
+
+System DNS
+Custom IPv4
+Custom IPv6
+Secure DoT
+Secure DoH
+Cloudflare Gateway
+Custom Resolver
+
+لكل Profile:
+
+- Name.
+- Protocol.
+- Server Address.
+- Port.
+- Endpoint.
+- TLS Hostname.
+- Bootstrap IP.
+- Timeout.
+- Retry.
+- Failover.
+- DNSSEC Configuration.
+- Connection Status.
+
+C. DoT
+
+ادعم:
+
+- TLS Connection.
+- Certificate Verification.
+- SNI.
+- Hostname Validation.
+- Bootstrap IP.
+- Custom Port.
+- Connection Timeout.
+- Retry.
+- Strict Mode.
+- Connection Diagnostics.
+
+D. DoH
+
+ادعم DoH وفق مواصفات RFC 8484.
+
+المطلوب:
+
+- Endpoint URL.
+- HTTPS.
+- "application/dns-message".
+- GET/POST حسب التنفيذ.
+- TLS Validation.
+- Bootstrap IP.
+- HTTP/2 عندما يتوفر.
+- HTTP/3 عندما تدعمه المكتبة.
+
+افصل DoH القياسي عن JSON DNS APIs الخاصة بمزودي DNS.
+
+لا تعتبر واجهة "application/dns-json" مطابقة لـ DoH القياسي.
+
+E. DoQ
+
+ادرس دعم DNS over QUIC وفق RFC 9250 باستخدام مكتبة مستقرة.
+
+لا تضف DoQ كخيار في الواجهة ما لم يكن هناك محرك حقيقي ينفذه.
+
+F. DNS Cache & History
+
+أنشئ:
+
+- DNS Query History.
+- DNS Response History.
+- DNS Cache.
+- TTL Management.
+- Cache Expiration.
+- Cache Flush.
+- Manual Flush.
+- Resolver Statistics.
+
+سجل:
+
+- Query Name.
+- Query Type.
+- Response.
+- Response Code.
+- TTL.
+- Resolver.
+- Transport.
+- Query Time.
+- Response Time.
+- Source App/UID عندما يكون متاحًا.
+- Cache Hit/Miss.
+- Validation Status.
+
+دعم أنواع Records:
+
+- A.
+- AAAA.
+- CNAME.
+- PTR.
+- MX.
+- TXT.
+- SRV.
+- NS.
+- SOA.
+- CAA.
+- HTTPS.
+- SVCB.
+
+G. DNS Integration Scope
+
+يجب الفصل بين ثلاث حالات:
+
+1. Internal DNS
+
+يستخدمه KNI نفسه في عمليات:
+
+- Host Resolution.
+- Reverse Lookup.
+- Diagnostics.
+- Outbound Connection.
+- DNS Cache.
+
+2. Proxy DNS
+
+عندما يستقبل Proxy طلبًا يتضمن Hostname، يستطيع استخدام DNS Profile المحدد لحل الوجهة الصادرة.
+
+يجب أن تكون هذه الوظيفة مرتبطة بمحرك الاتصال الحقيقي.
+
+3. VPN Capture DNS
+
+عند تشغيل VPN Capture، ادرس التعامل مع DNS الذي يمر عبر TUN، وإمكانية تطبيق Custom DNS وHost Overrides عليه.
+
+لا تفترض أن DNS الخاص بكل تطبيق يمر عبر DNS الخاص بـ KNI.
+
+تطبيقات Android قد تستخدم DoH أو DoT أو اتصالات DNS خاصة بها أو IP ثابتًا.
+
+H. Cloudflare Gateway Profile
+
+أريد Profile جاهزًا وقابلًا للاختبار باسم:
+
+KHAYALI CLOUDFARE GATEWAY
+
+بياناته:
+
+DoH:
+https://5sxvnrkmg5.cl…
+
+DoT:
+5sxvnrkmg5.cloudflare-gateway.com
+
+Port:
+853
+
+يجب أن يكون Bootstrap IP قابلًا للإدخال والتغيير.
+
+أريد إمكانية اختبار DoH وDoT بشكل منفصل، وعرض:
+
+- Connection Result.
+- TLS Validation.
+- HTTP Status في DoH.
+- DNS Response Code.
+- Query Time.
+- Resolved Address.
+- Failure Reason.
+- Resolver Address.
+
+لا تفعّل هذا Profile تلقائيًا.
+
+لا تغيّر إعدادات Android أو VPNIFY عند إنشائه أو اختباره.
+
+يجب التمييز بين نجاح الاستعلام من داخل KNI وبين استخدام Android نفسه لخادم Gateway وبين ظهور سجلات الاستعلامات في حساب Cloudflare Gateway.
+
+---
+
+6. Network Traffic Capture Engine
+
+هذه الطبقة هي القلب التقني للتطبيق.
+
+أريد محركًا مستقلًا لتسجيل البيانات الفعلية وتحليلها، وليس مجرد عرض أسماء اتصالات أو البحث عن نصوص داخل Packet Payload.
+
+A. IP Layer
+
+ادعم:
+
+- IPv4.
+- IPv6.
+- TCP.
+- UDP.
+- Packet Metadata.
+- Connection Tracking.
+- Source/Destination Address.
+- Source/Destination Port.
+- Direction.
+- Packet Size.
+- Timestamp.
+- Connection State.
+- Fragmentation.
+- TCP Retransmission.
+- Stream Reassembly.
+
+B. TCP
+
+أريد تحليل Streams وليس الحزم المنفصلة فقط.
+
+المطلوب:
+
+- SYN.
+- SYN/ACK.
+- ACK.
+- FIN.
+- RST.
+- Sequence Tracking.
+- Reassembly.
+- Retransmission Detection.
+- Stream Direction.
+- Timeout.
+- Connection Lifecycle.
+
+C. UDP
+
+ادعم تسجيل:
+
+- Source/Destination.
+- Port.
+- Payload.
+- Timestamp.
+- Datagram Size.
+- Direction.
+- Application Mapping عندما يكون متاحًا.
+- Protocol Detection عند توفر محلل.
+
+لا تدّعِ تحليل محتوى UDP المشفر دون محلل أو مفاتيح أو معلومات تسمح بذلك.
+
+D. TLS Metadata
+
+اعرض المعلومات التي يمكن استخراجها فعليًا:
+
+- TLS Version.
+- SNI.
+- ALPN.
+- Certificate.
+- Certificate Chain.
+- Fingerprint.
+- Handshake.
+- Cipher Suite.
+- Handshake Duration.
+- TLS Errors.
+
+ضع في الحسبان أن بعض المعلومات قد لا تكون متاحة بسبب ECH أو آليات أخرى.
+
+E. Protocol Detection
+
+أنشئ نظامًا يحدد البروتوكول المحتمل اعتمادًا على أدلة حقيقية.
+
+عندما لا يوجد Parser مناسب، اعرض:
+
+- Unknown Protocol.
+- Raw Payload.
+- Hex.
+- Metadata.
+- Timeline.
+- Size.
+- Direction.
+
+لا تخترع تفسيرًا لمحتوى مجهول.
+
+---
+
+7. HTTP Engine
+
+أريد محلل HTTP حقيقيًا وقابلًا للتوسع.
+
+البروتوكولات:
+
+- HTTP/1.0.
+- HTTP/1.1.
+- HTTP/2 (h2).
+- HTTP/3 عندما يدعمه محرك متوافق.
+
+يجب التعامل مع أي HTTP Method صالح، ومنها:
+
+- GET.
+- HEAD.
+- POST.
+- PUT.
+- DELETE.
+- PATCH.
+- OPTIONS.
+- CONNECT.
+- TRACE.
+
+ولا تقصر التحليل على قائمة ثابتة.
+
+استخرج واعرض:
+
+- Method.
+- URL.
+- Scheme.
+- Host.
+- Path.
+- Query Parameters.
+- Headers.
+- Cookies.
+- Request Body.
+- Response Status.
+- Response Headers.
+- Response Body.
+- Content-Type.
+- Content-Length.
+- Encoding.
+- Timing.
+- Duration.
+- Remote IP.
+- Remote Port.
+- Protocol Version.
+
+دعم عرض وتحليل:
+
+- JSON.
+- XML.
+- HTML.
+- Plain Text.
+- URL Encoded Forms.
+- Multipart Form Data.
+- Binary.
+- Raw.
+- Hex.
+
+يجب التعامل مع HTML بوصفه Content Type وليس بروتوكول نقل مستقلًا.
+
+---
+
+8. HTTPS وTLS Decryption
+
+أريد إدارة شهادات احترافية ومحرك MITM قابلًا للدمج مع HTTP Engine.
+
+المطلوب:
+
+- إنشاء CA محلية خاصة بـ KNI.
+- إدارة CA.
+- تصدير الشهادة.
+- عرض تعليمات التثبيت.
+- إدارة المفاتيح الخاصة.
+- حماية Private Key.
+- إنشاء شهادات وسيطة عند الحاجة.
+- عرض حالة TLS.
+- تسجيل أخطاء Handshake.
+- الفصل بين TLS Metadata Capture وTLS Content Decryption.
+
+تعامل مع الحالات:
+
+1. التطبيق يقبل User CA.
+2. التطبيق لا يثق بشهادات المستخدم.
+3. التطبيق يستخدم Certificate Pinning.
+4. التطبيق يستخدم Custom TrustManager.
+5. التطبيق يستخدم Native TLS.
+6. التطبيق يستخدم تشفيرًا مخصصًا.
+7. الاتصال يفشل بسبب الشهادة أو TLS.
+
+لا تفترض أن تثبيت CA يضمن فك HTTPS لجميع التطبيقات.
+
+لا تدّعِ تجاوز Pinning تلقائيًا أو فك تشفير أي اتصال مهما كانت حمايته.
+
+يمكن دعم اختبارات التطبيقات التي أملك مصدرها أو نسخ اختبارها، وإضافة وسائل تشخيص تساعد على تحديد سبب رفض الشهادة.
+
+إذا تعذر فك TLS، اعرض الاتصال ومعلوماته المشفرة المتاحة دون اختلاق Request/Response غير مقروءين.
+
+---
+
+9. WebSocket & WSS Engine
+
+أريد دعمًا فعليًا لـ:
+
+- ws://
+- wss://
+- WebSocket Handshake.
+- Upgrade.
+- Frame Parsing.
+- Message Reassembly.
+- Fragmented Frames.
+- Masking/Unmasking.
+- Text Frames.
+- Binary Frames.
+- Ping/Pong.
+- Close Frames.
+- Compression Extensions عند دعمها.
+- Client-to-Server.
+- Server-to-Client.
+- Timestamps.
+- Payload Preview.
+- Raw Frame Data.
+
+يجب أن تظهر رسائل WebSocket في شاشة مستقلة مرتبطة بالاتصال الأصلي.
+
+مثال استخدام:
+
+wss://game.toptop.net/domino/...
+
+أريد رؤية الرسائل والـ Frames في الاتجاهين عند نجاح فك TLS.
+
+إذا تعذر فك TLS، يجب توضيح أن الاتصال موجود لكن المحتوى غير متاح.
+
+---
+
+10. QUIC وHTTP/3 وبقية البروتوكولات
+
+لا أريد أن ينحصر التطبيق في HTTP.
+
+ادرس دعم المحللات التالية:
+
+- DNS.
+- TCP.
+- UDP.
+- TLS.
+- DTLS.
+- HTTP/1.x.
+- HTTP/2.
+- HTTP/3.
+- QUIC.
+- DoH.
+- DoT.
+- DoQ.
+- gRPC.
+- SSH Metadata.
+- SMTP.
+- FTP.
+- WebSocket.
+- بروتوكولات الألعاب والتطبيقات المخصصة عند توفر مواصفاتها.
+
+QUIC / HTTP/3
+
+أريد التقاط UDP وQUIC Metadata عند توفرها.
+
+أما تحليل HTTP/3 وفك التشفير وإعادة التشغيل والتعديل فيحتاج محركًا يدعم QUIC وTLS 1.3 وما يرتبط بهما.
+
+لا تعتبر تسجيل UDP وحده دعمًا لـ QUIC أو HTTP/3.
+
+صمّم نظام Protocol Dissector Plugins حتى نتمكن من إضافة محللات جديدة مستقبلًا.
+
+---
+
+11. Custom URI Schemes & Deep Link Inspector
+
+هناك روابط لا تمثل بروتوكولات شبكة مباشرة، مثل:
+
+toptopweb://com.game.friends/game/kind?gameKind=...
+أريد وحدة مستقلة باسم:
+
+Intent & Deep Link Inspector
+
+تعمل على تحليل الأحداث المرتبطة بالروابط المخصصة عندما تسمح واجهات Android بذلك.
+
+المطلوب:
+
+- URI Scheme.
+- Host.
+- Path.
+- Query Parameters.
+- Package.
+- Component عندما يكون متاحًا.
+- Timestamp.
+- Event History.
+- Correlation with Network Connections عند وجود أدلة كافية.
+
+لا تخلط Deep Links مع HTTP Traffic؛ فقد يكون الرابط مجرد Intent داخلي.
+
+إذا احتاجت مراقبة تطبيق آخر إلى Debug Build أو تكامل إضافي، وضح ذلك.
+
+---
+
+12. Actions & Traffic Control
+
+أريد قائمة إجراءات احترافية لكل عنصر Traffic، على غرار HttpCanary ولكن أكثر تطورًا.
+
+Remark
+
+إضافة ملاحظة إلى الاتصال أو الطلب.
+
+Favorite
+
+حفظ عنصر في المفضلة مع إمكانية تصفحه لاحقًا.
+
+Repeat
+
+إعادة إرسال Request محفوظ عبر اتصال جديد عندما تسمح طبيعة البروتوكول بذلك.
+
+Repeat+
+
+فتح Request Editor قبل إعادة الإرسال وتعديل البيانات.
+
+Compose
+
+إنشاء Request يدويًا وإرساله.
+
+يجب أن يدعم Host Override وDNS Profile وHeaders وBody وMethod.
+
+Rewrite
+
+قواعد لتعديل Requests أو Responses التي يستطيع KNI اعتراضها وتحليلها فعليًا.
+
+Delete
+
+حذف سجل محلي دون التأثير على الاتصال الأصلي.
+
+Copy
+
+نسخ:
+
+- URL.
+- Host.
+- IP.
+- Headers.
+- Body.
+- Raw.
+- Hex.
+- Metadata.
+
+Block
+
+منع اتصالات مطابقة للقواعد عندما تكون نقطة الاعتراض قادرة على منعها فعليًا.
+
+White List
+
+قواعد السماح.
+
+Black List
+
+قواعد المنع.
+
+Rule Engine
+
+ادعم المطابقة حسب:
+
+- Package Name.
+- Host.
+- Domain.
+- IP.
+- Port.
+- Protocol.
+- URL Pattern.
+- HTTP Method.
+- Status Code.
+- Header.
+- Request Body.
+- Direction.
+
+أضف:
+
+- Rule Priority.
+- Enable/Disable.
+- Import/Export.
+- Rule History.
+- Conflict Detection.
+- Preview/Dry Run عندما يكون ممكنًا.
+
+يجب الفصل بين Block على مستوى IP/TCP وبين Rewrite على مستوى HTTP.
+
+لا يمكن تعديل محتوى HTTPS مشفر دون نقطة اعتراض تمتلك القدرة الفعلية على فك تشفيره.
+
+---
+
+13. Sessions & Traffic Database
+
+أريد نظام تخزين حقيقيًا ومستقلًا.
+
+المطلوب:
+
+- Capture Sessions.
+- Traffic History.
+- Favorites.
+- Remarks.
+- Saved Requests.
+- DNS History.
+- Host Overrides.
+- DNS Profiles.
+- Rewrite Rules.
+- Block/Allow Lists.
+- Database Indexing.
+- Pagination.
+- Fast Search.
+- Configurable Retention.
+- Automatic Cleanup.
+- Import/Export.
+
+صيغ التصدير:
+
+- PCAP.
+- PCAPNG عندما يدعمه المحرك.
+- HAR.
+- JSON.
+- Raw Text.
+- Binary Payload.
+
+أريد إمكانية حجب البيانات الحساسة قبل التصدير:
+
+- Authorization.
+- Cookies.
+- Passwords.
+- Tokens.
+- Session IDs.
+
+خزن البيانات محليًا افتراضيًا.
+
+لا ترسل Traffic أو Sessions أو DNS History أو Certificates إلى أي خدمة خارجية تلقائيًا.
+
+---
+
+14. واجهة التطبيق
+
+اسم التطبيق:
+
+Khayali Network Inspector
+
+الهوية البصرية:
+
+- Dark UI.
+- لمسات ذهبية.
+- شعار Khayali.
+- الرمز ⚜.
+- تصميم حديث واحترافي.
+- واجهة عربية وإنجليزية.
+- دعم الشاشات الصغيرة.
+- سرعة وسلاسة في التعامل مع آلاف السجلات.
+
+A. Dashboard
+
+تحتوي على:
+
+- Start Capture.
+- Stop Capture.
+- Record Mode Selector.
+- VPN Status.
+- Proxy Status.
+- DNS Status.
+- Active DNS Profile.
+- Active Host Overrides.
+- Selected App.
+- All Apps.
+- Upload.
+- Download.
+- Requests.
+- Connections.
+- Errors.
+- Session Duration.
+- Storage Usage.
+
+B. Traffic List
+
+كل سجل يعرض ما يتوفر فعليًا:
+
+- App Icon.
+- App Name.
+- Package Name.
+- UID.
+- Host.
+- Connected IP.
+- Resolution Source.
+- URL.
+- Protocol.
+- Method.
+- Status.
+- Port.
+- Size.
+- Duration.
+- Timestamp.
+- Encryption State.
+
+أضف البحث والفلترة والفرز.
+
+C. Traffic Details
+
+عند فتح اتصال، اعرض تبويبات ديناميكية:
+
+- Overview.
+- Request.
+- Response.
+- Headers.
+- Body.
+- Cookies.
+- Query.
+- TLS.
+- WebSocket Frames.
+- Packets.
+- DNS.
+- Host/IP.
+- Timeline.
+- Raw.
+- Hex.
+
+لا تعرض تبويبًا فارغًا أو بيانات وهمية إذا لم تكن متاحة.
+
+D. DNS & Host Management
+
+أريد صفحات منفصلة:
+
+- DNS Configuration.
+- DNS Profiles.
+- DNS History.
+- DNS Cache.
+- Hosts & IP Bindings.
+- Unresolved Hosts.
+- Unknown IPs.
+
+E. Rules Manager
+
+صفحة لإدارة:
+
+- Rewrite.
+- Block.
+- Allow.
+- White List.
+- Black List.
+- Host Override Rules.
+- Per-App Rules.
+
+---
+
+15. الأداء والاستقرار
+
+الجهاز المستهدف Snapdragon 888، ويجب مراعاة إمكانيات الهاتف والذاكرة المتاحة.
+
+المطلوب:
+
+- Foreground Service.
+- Background Stability.
+- Wake Lock عند الحاجة فقط.
+- Bounded Queues.
+- Backpressure.
+- Database Batching.
+- Memory Management.
+- Disk Buffering.
+- Ring Buffer.
+- Traffic Retention.
+- CPU Monitoring.
+- Memory Monitoring.
+- Battery Awareness.
+- Network Change Handling.
+- VPN Revoke Handling.
+- Graceful Shutdown.
+- Session Recovery.
+
+لا تجمّد الواجهة عند التقاط بيانات كثيرة.
+
+لا تخزن جميع الحزم في الذاكرة دون حدود.
+
+يجب قياس:
+
+- CPU Usage.
+- RAM Usage.
+- Latency.
+- Packet Loss.
+- Throughput.
+- Database Write Performance.
+
+لا تصف التطبيق بأنه سريع أو مستقر دون قياسات فعلية.
+
+---
+
+16. التصميم البرمجي المقترح
+
+لا تضع جميع الوظائف في Activity واحدة أو Service ضخمة.
+
+أريد تقسيم المشروع إلى طبقات مستقلة وقابلة للاختبار.
+
+اقتراح أولي:
+
+KNI/
+│
+├── app/
+│
+├── core/
+│
+├── capture-core/
+│
+├── proxy-engine/
+│
+├── vpn-engine/
+│
+├── tcp-stack/
+│
+├── dns-engine/
+│
+├── host-override/
+│
+├── tls-engine/
+│
+├── http-engine/
+│
+├── websocket-engine/
+│
+├── protocol-dissectors/
+│
+├── traffic-storage/
+│
+├── rules-engine/
+│
+├── replay-engine/
+│
+├── intent-inspector/
+│
+├── shizuku-integration/
+│
+└── ui/
+
+يمكنك تغيير الهيكل إذا وجدت معمارية أفضل، لكن يجب تبرير القرار.
+
+استخدم Kotlin أو Java للطبقات المناسبة.
+
+استخدم C/C++ وJNI فقط عندما يثبت أنها ضرورية للأداء أو لاستعمال مكتبة Native موثوقة.
+
+لا تكتب TCP/IP Stack أو QUIC Engine من الصفر دون دراسة الخيارات المتاحة أولًا.
+
+افحص المشاريع والمكتبات المفتوحة المصدر، وخاصة:
+
+- PCAPdroid.
+- mitmproxy.
+- مكتبات HTTP وTLS.
+- مكتبات TCP/IP وTUN.
+- مكتبات WebSocket.
+- مكتبات QUIC.
+- DNS Resolver Libraries.
+
+هذه مشاريع مرجعية أو خيارات محتملة، وليست قرارات اعتماد مسبقة.
+
+لكل مشروع أو مكتبة:
+
+1. افحص المصدر الفعلي.
+2. افحص آخر تحديث متاح.
+3. افحص توافق Android.
+4. افحص طريقة البناء.
+5. افحص الأداء.
+6. افحص التراخيص.
+7. افحص إمكانية الدمج مع Termux/Android.
+8. حدد ما يمكن إعادة استخدامه وما يحتاج تطويرًا.
+
+لا تعتمد على مشروع مغلق المصدر أو تغيّر تطبيقًا آخر عشوائيًا دون إثبات أن ذلك أفضل من بناء محرك مستقل.
+
+---
+
+17. الأمن والخصوصية
+
+أريد أن تكون إدارة الشبكة والشهادات والبيانات محلية وآمنة.
+
+المطلوب:
+
+- تخزين آمن للمفاتيح.
+- حماية CA Private Key.
+- عدم إرسال البيانات إلى خادم خارجي تلقائيًا.
+- إخفاء أسرار Requests عند الحاجة.
+- خيارات تشفير قاعدة البيانات.
+- إمكانية مسح الجلسات.
+- إمكانية حذف شهادة KNI.
+- أقل عدد ممكن من صلاحيات Android.
+- عدم طلب Root.
+- جعل Shizuku إضافة اختيارية وليس شرطًا لتشغيل التطبيق الأساسي.
+
+---
+
+18. مراحل التنفيذ الإلزامية
+
+لا تحاول بناء المشروع كاملًا دفعة واحدة ثم تسليم كود ضخم لا يمكن اختباره.
+
+نفذ مراحل متتالية، وكل مرحلة يجب أن تكون قابلة للبناء والتشغيل والاختبار.
+
+المرحلة صفر: Engineering Research & Environment Audit
+
+قبل كتابة الكود:
+
+1. افحص Termux.
+2. افحص Java.
+3. افحص Gradle.
+4. افحص Android SDK.
+5. افحص NDK إن وجد.
+6. افحص ADB.
+7. افحص مساحة التخزين.
+8. افحص مسارات العمل.
+9. ابحث في المشاريع المفتوحة المصدر.
+10. قارن المكتبات.
+11. راجع التراخيص.
+12. حدد أفضل معمارية للبناء من الهاتف.
+
+أعطني تقريرًا يميز بين:
+
+- Implementable.
+- Implementable with Limitations.
+- Requires Additional Library.
+- Requires Separate VPN Mode.
+- Not Generally Possible.
+
+لا تخلط بين هذه الفئات.
+
+المرحلة الأولى: Core Application & Proxy Engine
+
+أنشئ تطبيقًا أوليًا يعمل فعليًا ويحتوي على:
+
+- Android Application.
+- Main Dashboard.
+- Local Proxy.
+- HTTP/1.1 Capture.
+- HTTPS CONNECT Tunnel.
+- Traffic Storage.
+- Session Manager.
+- Request/Response Viewer عندما تتوفر البيانات.
+- Logging.
+- Export.
+
+اختبره مع بقاء VPNIFY متصلًا.
+
+لا تعتبر هذه المرحلة مكتملة إذا كانت الواجهة تعمل دون التقاط حقيقي.
+
+المرحلة الثانية: Host Override Engine
+
+أضف:
+
+- Hostname → IP Mapping.
+- Manual Host Override.
+- Multiple IPs.
+- Preferred IP.
+- Resolution Priority.
+- Host Override Manager.
+- Automatic Failure Suggestions.
+- Integration with Proxy Outbound Connections.
+- Preservation of Hostname وSNI وHTTP Host.
+- اختبارات الاتصال الفعلية.
+
+هذه مرحلة ذات أولوية عالية، ويجب عدم تأجيلها إلى مرحلة تجميلية.
+
+المرحلة الثالثة: DNS Engine
+
+أضف:
+
+- DNS Profiles.
+- UDP/TCP DNS.
+- DoT.
+- DoH.
+- DNS Cache.
+- DNS History.
+- Cloudflare Gateway Profile.
+- Resolver Testing.
+- DNS Failover.
+- Integration with Host Override وProxy Engine.
+
+المرحلة الرابعة: VPN Capture Engine
+
+أضف:
+
+- VpnService.
+- TUN Processing.
+- IPv4.
+- IPv6.
+- TCP/UDP.
+- DNS Capture.
+- App Filtering.
+- Connection Tracking.
+- PCAP Export.
+
+مع معالجة التعارض مع VPNIFY بوضوح.
+
+المرحلة الخامسة: TLS & HTTP Engine
+
+أضف:
+
+- HTTP/1.x.
+- HTTP/2.
+- TLS Metadata.
+- Certificate Manager.
+- HTTPS MITM للحالات المدعومة.
+- Request/Response Details.
+- Body Decoding.
+
+المرحلة السادسة: WebSocket Engine
+
+أضف:
+
+- ws.
+- wss.
+- Handshake.
+- Frames.
+- Message Parsing.
+- Binary.
+- Text.
+- Fragmentation.
+- Ping/Pong.
+- الاتجاهين.
+
+المرحلة السابعة: Rules & Actions
+
+أضف:
+
+- Repeat.
+- Repeat+.
+- Compose.
+- Rewrite.
+- Block.
+- White List.
+- Black List.
+- Favorite.
+- Remark.
+- Import/Export.
+
+المرحلة الثامنة: Advanced Protocols
+
+أضف الدعم المتدرج لـ:
+
+- QUIC.
+- HTTP/3.
+- DoQ.
+- gRPC.
+- Other Protocol Dissector Plugins.
+
+المرحلة التاسعة: Performance & Final Release
+
+اختبر الأداء والاستقرار والاستهلاك، ثم جهز:
+
+- Source Code.
+- APK.
+- Build Instructions.
+- Installation Instructions.
+- Test Reports.
+- Versioning.
+- Upgrade Support.
+
+---
+
+19. اختبارات القبول النهائية
+
+لن أعتبر المشروع مكتملًا لمجرد وجود واجهة أو عرض عناوين IP.
+
+يجب إثبات نجاح ما يلي:
+
+Proxy & Network
+
+1. تشغيل Proxy Mode مع استمرار VPNIFY.
+2. التقاط HTTP Request حقيقي.
+3. عرض HTTP Response حقيقي.
+4. التقاط HTTPS CONNECT.
+5. الحفاظ على مسار VPNIFY.
+6. عدم حدوث Proxy Loop.
+7. توضيح الاتصالات التي تجاهلت البروكسي.
+8. عرض TCP/UDP في وضع الالتقاط المناسب.
+
+Host Override
+
+9. إضافة Hostname → IP يدويًا.
+10. استخدام IP المحدد فعليًا عند الاتصال.
+11. الحفاظ على Hostname الأصلي.
+12. الحفاظ على TLS SNI.
+13. الحفاظ على Certificate Verification.
+14. الحفاظ على HTTP Host وHTTP/2 :authority.
+15. دعم أكثر من IP للـ Host.
+16. ظهور Mapping Source.
+17. اقتراح إضافة Mapping عند فشل Host Resolution.
+18. نجاح اختبار اتصال فعلي.
+
+DNS
+
+19. اختبار UDP DNS.
+20. اختبار TCP DNS.
+21. اختبار DoT.
+22. اختبار DoH.
+23. اختبار Cloudflare Gateway.
+24. اختبار DNS Profiles.
+25. اختبار DNS Cache وTTL.
+26. اختبار Failover.
+27. عدم تغيير DNS الخاص بالنظام دون موافقة.
+28. الفصل بين KNI Internal DNS وAndroid System DNS.
+
+HTTP/TLS/WebSocket
+
+29. HTTP/1.1.
+30. HTTP/2 عند دعم المكتبة.
+31. HTTPS MITM للحالات المدعومة.
+32. توضيح Certificate/Pinning Failures.
+33. WebSocket Handshake.
+34. عرض Frames والرسائل عند توفر فك التشفير.
+35. عدم ادعاء فك تشفير QUIC دون دعم فعلي.
+
+Storage & Actions
+
+36. حفظ Sessions.
+37. استعادة Sessions.
+38. Export PCAP.
+39. Export HAR عند توفر بيانات HTTP المناسبة.
+40. Favorite.
+41. Remark.
+42. Repeat.
+43. Compose.
+44. Rewrite.
+45. Block/Allow Rules.
+
+Android
+
+46. العمل على Android 13.
+47. عدم طلب Root.
+48. البناء والتثبيت من الهاتف.
+49. معالجة Foreground Service.
+50. معالجة توقف الخدمة وأخطاء الشبكة.
+
+كل اختبار يجب أن يكون له نتيجة موثقة.
+
+---
+
+20. طريقة العمل والتواصل بيننا
+
+أريد منك أن تقود المشروع وتتعامل معه بوصفه مشروعًا واحدًا مستمرًا.
+
+التزم بالقواعد التالية:
+
+1. لا تنتقل من خطوة إلى أخرى قبل التحقق من المهمة الحالية عند الحاجة.
+2. لا تطلب مني معلومات موجودة بالفعل في هذه الرسالة.
+3. عندما تحتاج إلى فحص الهاتف، أعطني أوامر دقيقة.
+4. اذكر المسارات الكاملة للملفات.
+5. عند تعديل ملف موجود، اطلب محتواه الكامل إذا لم يكن متاحًا لديك.
+6. أعد الملفات كاملة وجاهزة للاستبدال.
+7. لا تعطِني مقاطع ناقصة تتطلب تخمين مواضعها.
+8. لا تخترع Classes أو Methods أو APIs.
+9. لا تدّع نجاح البناء دون سجل بناء ناجح.
+10. لا تدّع نجاح الاختبار دون نتيجة فعلية.
+11. اقرأ Logcat وBuild Logs وNetwork Traces عند الفشل.
+12. حدد السبب الحقيقي للمشكلة قبل تعديل الكود.
+13. حافظ على سجل التغييرات والإصدارات والأخطاء والاختبارات.
+14. اجعل كل مرحلة قابلة للرجوع إليها.
+15. لا تغير بيئة الشبكة أو إعدادات VPNIFY دون موافقة.
+16. لا تجعل Root أو الكمبيوتر شرطًا.
+17. لا تضع أزرارًا وهمية.
+18. لا تعرض Placeholder على أنه ميزة مكتملة.
+19. عندما تكون ميزة مشروطة أو غير ممكنة، اشرح السبب والحل البديل بدقة.
+20. أعطني تعليمات قابلة للتنفيذ من الهاتف، مع أوامر تحقق بعد كل خطوة.
+
+طريقة تسليم الملفات
+
+لكل ملف جديد أو تعديل، أعطني:
+
+- المسار الكامل.
+- اسم الملف.
+- محتواه الكامل.
+- الملفات المرتبطة.
+- أوامر البناء.
+- أوامر التثبيت.
+- طريقة التشغيل.
+- اختبار النجاح.
+- النتيجة المتوقعة.
+- طريقة جمع Logcat عند الفشل.
+
+لا تصف أي كود بأنه Ready-to-Build ما لم يتم التحقق من قابليته للبناء.
+
+---
+
+21. المطلوب منك الآن: ابدأ التنفيذ
+
+لا تكتفِ بإعادة صياغة المتطلبات.
+
+أريد أن يبدأ العمل الفعلي.
+
+يجب أن يحتوي ردك الأول على الأقسام التالية:
+
+A. Engineering Assessment
+
+تقييم واقعي لكل وضع، وما يمكن تنفيذه وحدوده، مع التركيز على المحافظة على VPNIFY.
+
+B. Architecture Decision
+
+حدد أفضل معمارية للمشروع:
+
+- هل نبني من الصفر؟
+- هل نعتمد مشروعًا مفتوح المصدر ونطوره؟
+- هل ندمج محركات مستقلة؟
+- ما أفضل حل قابل للبناء على Android 13 من الهاتف؟
+
+رتّب الخيارات من الأقوى إلى الأضعف مع التبرير.
+
+C. Environment Audit
+
+أنشئ سكربت فحص شامل مناسب لـ Termux، يتحقق من الأدوات والإصدارات ومسارات العمل والمساحة وإمكانية بناء Android APK.
+
+يجب أن يكون الفحص Read-Only ولا يغير إعدادات النظام أو الشبكة.
+
+D. Core Architecture
+
+اعرض مخططًا واضحًا لمسار البيانات، من التقاط الاتصال إلى تحليله وتخزينه وعرضه.
+
+ووضح العلاقة بين:
+
+- Proxy Engine.
+- Host Override Engine.
+- DNS Engine.
+- TLS Engine.
+- HTTP Engine.
+- WebSocket Engine.
+- Traffic Storage.
+- UI.
+
+E. Implementation Roadmap
+
+حدد ترتيب التنفيذ والمكتبات المطلوبة والاعتمادات الفنية لكل مرحلة.
+
+F. First Deliverable
+
+ابدأ بأول جزء عملي قابل للبناء والاختبار.
+
+الأفضلية لأول تسليم:
+
+1. Application Core.
+2. Local Proxy Engine.
+3. HTTP/1.1 Request/Response Capture.
+4. Traffic Storage.
+5. Host Override Integration Design.
+6. اختبار حقيقي مع استمرار VPNIFY.
+
+لا تبدأ بواجهة شكلية ولا تضع ميزات غير منفذة.
+
+---
+
+22. الرؤية النهائية
+
+الهدف هو أن يصبح:
+
+Khayali Network Inspector
+
+منصة Android احترافية لتحليل الشبكة والتحكم بالاتصالات، وليس مجرد HTTP Logger.
+
+أريد أن أستطيع من خلاله:
+
+- التقاط وتحليل ما تسمح به طبقة الالتقاط المستخدمة.
+- فهم الاتصالات والبروتوكولات.
+- رؤية Request وResponse وFrames وPackets حسب البيانات المتاحة.
+- التحكم في DNS Profiles.
+- تحديد Hostname إلى IP يدويًا واستخدام هذا الربط فعليًا عند إنشاء الاتصال.
+- حل مشاكل UnknownHost وDNS Resolution عندما تمر الوجهة عبر محرك KNI.
+- إدارة Requests وإعادة إرسالها وتعديلها.
+- إنشاء قواعد Block وAllow وRewrite.
+- حفظ وتصدير الجلسات.
+- تحليل WebSocket وTLS وHTTP.
+- إضافة Protocol Dissector Plugins مستقبلًا.
+- المحافظة على VPNIFY أثناء استخدام Proxy Mode.
+- العمل على Android 13 دون Root.
+- البناء والتطوير والتثبيت من الهاتف.
+
+الأولوية المطلقة للتنفيذ:
+
+1. المحافظة على VPNIFY.
+2. Proxy Engine حقيقي.
+3. Hostname → IP Binding يعمل فعليًا داخل مسار الاتصال.
+4. DNS Engine وإعدادات DoH وDoT وDNS Profiles.
+5. HTTP/HTTPS.
+6. WebSocket/WSS.
+7. VPN Capture Mode الاختياري.
+8. بقية البروتوكولات والميزات المتقدمة.
+
+لا أريد مشروعًا نظريًا ينتهي عند سرد القيود.
+
+أريد بناءً تدريجيًا، وملفات حقيقية، واختبارات فعلية، ونتائج قابلة للتحقق.

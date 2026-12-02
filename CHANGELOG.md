@@ -1,4 +1,4 @@
-## Unreleased — Phase 4A VPN Capture bridge
+## 0.4.1-phase4a-traffic-actions — CI pending
 
 Phase 4A source and native build were verified in GitHub Actions run #43 (59 tests passed). Physical-device validation remains pending.
 
@@ -9,7 +9,11 @@ Phase 4A source and native build were verified in GitHub Actions run #43 (59 tes
 - Added explicit physical-underlay binding for KNI-owned DNS and outbound sockets to prevent resolver recursion and TUN loops.
 - Added an app-selection screen and explicit Android VPN consent flow.
 - Added protocol codec, TCP loopback and UDP loopback tests; CI requires at least 59 tests.
-- Follow-up in this commit: traffic Favorite/Remark actions, favorites-only filtering, and non-destructive Room v3→v4 migration.
+- Room v3→v4 adds non-destructive traffic Favorite and Remark columns.
+- Traffic list now supports Favorite/Unfavorite, Remark save/clear, favorites-only filtering, Copy URL/Host/IP/headers/body preview/metadata, and local Delete.
+- Local Delete only removes the stored KNI history row; it does not affect an active or remote connection.
+- Bumps app version to versionCode 5 / versionName 0.4.1-phase4a-traffic-actions.
+- Run #45 verified the previous Room v4/Favorite/Remark source (59 tests, 0 failures); this new Copy/Delete build still requires its own CI verification.
 
 ### Phase 4A boundaries
 

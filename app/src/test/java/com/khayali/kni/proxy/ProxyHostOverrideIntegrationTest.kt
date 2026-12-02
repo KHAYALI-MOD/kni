@@ -408,6 +408,10 @@ class ProxyHostOverrideIntegrationTest {
             if (index >= 0) inserted[index] = inserted[index].copy(remark = remark)
         }
 
+        override fun deleteById(id: Long) {
+            inserted.removeIf { it.id == id }
+        }
+
         override fun trimTo(maxRows: Int) {
             while (inserted.size > maxRows) inserted.removeAt(0)
         }

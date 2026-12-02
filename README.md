@@ -2,7 +2,7 @@
 
 **Application ID:** `com.khayali.kni`  
 **Current implementation branch:** `feature/kni-phase4-vpn-capture`  
-**Current build milestone:** `0.4.0-phase4a-vpn-capture` (Phase 4A baseline CI passed; latest follow-up commit requires its own CI/device checks)  
+**Current build target:** `0.4.1-phase4a-traffic-actions` (Copy/Delete and versionCode 5; current CI run must pass before distribution)  
 **Minimum Android:** API 26; validated build target: Android SDK 34  
 **Primary device target:** Samsung Galaxy S21 FE / Android 13 / API 33
 
@@ -17,7 +17,7 @@ KNI is a real Android networking application, not a mock UI. Features are consid
 - Phase 3 DNS Engine: implemented and built; 48 JUnit tests passed.
 - Room v1→v2→v3→v4 migrations and database restore path: implemented in source; real import of the user's Phase 1A database still requires a physical-device migration test.
 - VPNIFY egress path: not yet verified with a controlled external endpoint.
-- Phase 4A VPN Capture TUN-to-SOCKS5 bridge is implemented; baseline native build and CI passed in run #43 (59/59 JUnit). This does not establish physical-device or VPNIFY egress success.
+- Phase 4A VPN Capture TUN-to-SOCKS5 bridge is implemented; baseline native build and CI passed in run #43, and Room v4/Favorite/Remark passed run #45 (59/59 JUnit). Physical-device and VPNIFY egress verification remain pending.
 - Raw packet PCAP, per-flow originating-app attribution, TLS MITM, HTTP/2 parsing, WebSocket frame parsing, DoQ/QUIC and advanced rule actions remain incomplete.
 
 ## Phase 1A — Proxy Mode
@@ -108,15 +108,15 @@ The app-side backup/restore code passed the Android build and all current unit t
 
 The Phase 1A APK previously delivered and the current Phase 4A Debug APK have different/ephemeral signing certificates:
 
-The delivered Phase 1A APK and a hosted Phase 2 CI APK were verified to have different signing certificates. Hosted CI Debug certificates are ephemeral and can change between runs. Android will reject Phase 3 as an in-place update over that Phase 1A installation. Do not uninstall Phase 1A until the database backup ZIP has been created and checked.
+The delivered Phase 1A APK and hosted CI Debug APKs may have different signing certificates. Hosted Debug certificates are ephemeral and can change between runs. Android rejects an in-place update when signatures differ. Do not uninstall Phase 1A until the database backup ZIP has been created and checked.
 
-The CI runner's default debug signing key is not a stable release key. For the phone-only transition, create a persistent private keystore locally, re-sign the Phase 4A APK with it, perform the one-time backup/uninstall/install/import sequence, and keep the keystore private. Re-sign future CI APKs with the same keystore before installing them as updates. Do not commit or upload the private keystore or its password to this public repository.
+The CI runner's default debug signing key is not a stable release key. For the phone-only transition, create a persistent private keystore locally, re-sign the `0.4.1` Phase 4A APK with it, perform the one-time backup/uninstall/install/import sequence, and keep the keystore private. Re-sign future CI APKs with the same keystore before installing them as updates. Do not commit or upload the private keystore or its password to this public repository.
 
 The signing helper is `tools/sign-apk-with-keystore.sh`.
 
 ## CI build and verification
 
-Phase 3 build workflow and downloadable artifacts:
+Historical Phase 3 build details are retained below. Current CI runs are listed in the [Build Debug APK workflow](https://github.com/KHAYALI-MOD/kni/actions/workflows/build-debug.yml).
 [Build Debug APK — GitHub Actions](https://github.com/KHAYALI-MOD/kni/actions/workflows/build-debug.yml)
 
 - JDK 17
@@ -134,7 +134,7 @@ See `docs/VERIFICATION.md` and `docs/DEVICE-SMOKE-TEST.md` for the exact evidenc
 
 ## Phase 4A — Optional VPN Capture / L4 flow bridge
 
-**Status: Phase 4A source and native CI baseline are verified (run #43, 59 tests passed). Physical-device validation remains pending; CI success is not proof of VPN packet routing on the S21 FE.**
+**Status: Phase 4A baseline and Room v4/Favorite/Remark changes are CI-verified through run #45 (59 tests, 0 failures). The current `0.4.1` Copy/Delete and versionCode 5 changes must pass run #46 before distribution. Physical-device validation remains pending.**
 
 Planned execution path:
 
@@ -174,3 +174,10 @@ Proxy Mode remains a separate explicit-proxy path and is the mode intended for c
 - No secrets, signing keys, tokens or keystores belong in Git.
 - Listener binds to loopback, not `0.0.0.0`.
 - Do not infer all-device capture from an explicit-proxy test.
+
+
+## Source of truth and continuation
+
+- Original specification: [MASTER_ENGINEERING_PROMPT.txt](MASTER_ENGINEERING_PROMPT.txt).
+- Project state and handoff notes: [docs/PROJECT-CONTINUITY.md](docs/PROJECT-CONTINUITY.md).
+- Requirement-by-requirement status: [docs/MASTER-ACCEPTANCE-MATRIX.md](docs/MASTER-ACCEPTANCE-MATRIX.md).

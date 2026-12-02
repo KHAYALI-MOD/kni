@@ -175,3 +175,19 @@ The Phase 4A baseline now supersedes the Phase 3 build evidence. Run #43 passed 
 - Traffic UI adds Favorite/Unfavorite, local Remark save/clear, and a favorites-only view.
 - The current commit must pass its own GitHub Actions run; run #43 predates these follow-up changes.
 - A physical S21 FE Android 13 migration and UI smoke test remains required.
+
+
+## Follow-up verification — run #45 (2026-12-02)
+
+- GitHub Actions: [Run #45 — Build Debug APK](https://github.com/KHAYALI-MOD/kni/actions/runs/46996944169)
+- Source commit: `6bc8b2a7d2de144f19bc5d892ef54e14bd110041`.
+- Result: **success**. `:app:assembleDebug`, `:app:testDebugUnitTest`, the JUnit count gate, APK validation and both artifact uploads passed.
+- JUnit HTML report: **59 tests, 0 failures, 0 ignored**, duration 0.423 seconds.
+- APK: `com.khayali.kni`, versionCode `4`, versionName `0.4.0-phase4a-vpn-capture`, 4,318,960 bytes.
+- Downloaded APK SHA-256 independently calculated from the binary: `273612a8a386588ec8742b96e02ce10736f467a778950347a270c929270f203a`.
+- Artifact IDs: Debug APK `15668215842`; test report `15668745858`.
+- This run verifies the Room v4 migration source, Traffic Favorite/Remark DAO changes and the corrected test fake. It does not prove physical-device database migration or VPNIFY routing.
+
+## Current 0.4.1 follow-up
+
+The source tip adds local traffic Copy and Delete actions and bumps versionCode to 5. These changes post-date run #45 and are **not verified until the workflow run for the current commit succeeds**. Do not use the run #45 APK as the 0.4.1 package.

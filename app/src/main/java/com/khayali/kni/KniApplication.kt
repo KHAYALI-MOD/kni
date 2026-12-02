@@ -96,8 +96,8 @@ class KniApplication : Application() {
 
     /**
      * Replaces the current local database from a KNI backup ZIP.
-     * Supports Phase 1A (Room v1), Phase 2 (Room v2) and Phase 3 (Room v3) backups.
-     * Room's explicit 1 -> 2 -> 3 migrations execute when an older database is opened.
+     * Supports Phase 1A (Room v1), Phase 2 (Room v2), Phase 3 (Room v3) and current Room v4 backups.
+     * Older databases run the explicit 1 -> 2 -> 3 -> 4 migration chain when opened.
      */
     fun importDatabaseBackup(input: InputStream) = synchronized(databaseLock) {
         val staging = File(cacheDir, "kni-db-import").apply {

@@ -52,9 +52,11 @@ jobs:
           gradle --version
           sdkmanager --list_installed
 
-      - name: Build APK and run all unit tests
-        run: gradle :app:assembleDebug :app:testDebugUnitTest --no-daemon --stacktrace
+      - name: Assemble Debug APK
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
 
+      - name: Run unit tests
+        run: gradle :app:testDebugUnitTest --no-daemon --stacktrace
 
       - name: Verify all JUnit tests executed
         shell: bash
@@ -85,17 +87,35 @@ jobs:
           set -euo pipefail
           APK="app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
+
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          APKSIGNER="$SDK_ROOT/build-tools/34.0.0/apksigner"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee apksigner-verification.txt
+
+          VERSION_CODE="$(sed -nE 's/^[[:space:]]*versionCode[[:space:]]*=[[:space:]]*([0-9]+).*/\1/p' app/build.gradle.kts | head -n 1)"
+          VERSION_NAME="$(sed -nE 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' app/build.gradle.kts | head -n 1)"
+          test -n "$VERSION_CODE"
+          test -n "$VERSION_NAME"
+
+          CERT_SHA256="$(sed -nE 's/.*certificate SHA-256 digest: ([[:xdigit:]]+).*/\1/p' apksigner-verification.txt | head -n 1)"
           SHA256="$(sha256sum "$APK" | awk '{print $1}')"
           SIZE="$(stat -c '%s' "$APK")"
           echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
           echo "size=$SIZE" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "certificate_sha256=$CERT_SHA256" >> "$GITHUB_OUTPUT"
           {
             echo "## KNI Debug APK"
             echo
             echo "- Application ID: com.khayali.kni"
-            echo "- Version: 0.4.0-phase4a-vpn-capture"
+            echo "- Version code: $VERSION_CODE"
+            echo "- Version name: $VERSION_NAME"
             echo "- SHA-256: $SHA256"
             echo "- Size: $SIZE bytes"
+            echo "- APK signature: verified by apksigner"
+            echo "- Signer certificate SHA-256: $CERT_SHA256"
           } >> "$GITHUB_STEP_SUMMARY"
 
 

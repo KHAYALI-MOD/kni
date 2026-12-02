@@ -22,6 +22,9 @@ interface TrafficDao {
     @Query("UPDATE traffic SET remark = :remark WHERE id = :id")
     fun setRemark(id: Long, remark: String?)
 
+    @Query("DELETE FROM traffic WHERE id = :id")
+    fun deleteById(id: Long)
+
     @Query("DELETE FROM traffic WHERE id NOT IN (SELECT id FROM traffic ORDER BY createdAt DESC LIMIT :maxRows)")
     fun trimTo(maxRows: Int)
 }

@@ -11,8 +11,8 @@ This document maps the original `MASTER_ENGINEERING_PROMPT.txt` to observable so
 
 | Gate | Status | Evidence / remaining proof |
 |---|---|---|
-| Existing source builds | CI baseline passed | Run #43 built Phase 4A; follow-up Room v4 commit must pass its own run |
-| Unit tests | 59 passed on baseline | 0 failures, 0 errors, 0 skipped; rerun for the current commit |
+| Existing source builds | CI verified through run #45 | Run #45 built Room v4/Favorite/Remark source; current 0.4.1 Copy/Delete and versionCode 5 changes await their own run |
+| Unit tests | 59 passed on run #45 | 0 failures, 0 errors, 0 ignored; rerun for the current 0.4.1 commit |
 | S21 FE Android 13 install | Pending | Install, launch, foreground services and lifecycle smoke test |
 | Phase 1A Room v1 import through current schema | Pending device test | Migration chain is now v1→v2→v3→v4; verify actual old backup on phone |
 | Proxy path through VPNIFY | Previously confirmed on Phase 1A only | Re-run current build with controlled external IP endpoint; do not infer from Internet access |
@@ -30,7 +30,7 @@ This document maps the original `MASTER_ENGINEERING_PROMPT.txt` to observable so
 | DNS | System DNS, UDP, TCP, DoT and RFC 8484 DoH code paths; profiles, timeout/retry/failover, cache and history |
 | Database | Room traffic/Host/DNS storage, ZIP backup/restore, explicit migrations; this follow-up adds traffic Favorite/Remark in Room v4 |
 | Phase 4A VPN Capture | Optional Android VpnService + TUN-to-SOCKS5 native bridge; TCP/UDP L4 flow records, byte counters and bounded previews |
-| Local traffic actions | Favorite/Unfavorite and Remark save/clear; favorites-only list added in this follow-up commit |
+| Local traffic actions | Favorite/Unfavorite, Remark save/clear, favorites-only list, Copy menu and local Delete are implemented in source; current Copy/Delete change awaits CI and device smoke test |
 
 ## Partially implemented or awaiting device proof
 
