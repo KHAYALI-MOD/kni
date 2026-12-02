@@ -218,8 +218,8 @@ class DnsWireTransport(
         if (strict) throw DnsProtocolException("Strict DNS profile requires a numeric bootstrap IP")
         return try {
             val network = networkBinding?.currentNetwork()
-            (network?.getAllByName(host)?.toList() ?: InetAddress.getAllByName(host))
-                .distinctBy { it.hostAddress }
+            (network?.getAllByName(host)?.toList() ?: InetAddress.getAllByName(host).toList())
+                .distinctBy { address -> address.hostAddress }
         } catch (error: Exception) {
             throw DnsProtocolException("System bootstrap lookup failed for $host", error)
         }

@@ -242,20 +242,21 @@ class Socks5CaptureServer(
         var upstream: Socks5Upstream? = null
 
         try {
-            upstream = try {
+            val openedUpstream = try {
                 tcpConnector.connect(destination.host, destination.port)
             } catch (error: Exception) {
                 Socks5Codec.writeReply(clientOutput, mapConnectFailure(error))
                 failure.set(error.message ?: error.javaClass.simpleName)
                 return
             }
-            activeSockets.add(upstream.socket)
+            upstream = openedUpstream
+            activeSockets.add(openedUpstream.socket)
             client.soTimeout = idleTimeoutMs
-            upstream.socket.soTimeout = idleTimeoutMs
+            openedUpstream.socket.soTimeout = idleTimeoutMs
             Socks5Codec.writeReply(clientOutput, Socks5Codec.REPLY_SUCCEEDED)
 
             val responseDone = CountDownLatch(1)
-            val remote = upstream.socket
+            val remote = openedUpstream.socket
             val responseThread = Thread({
                 try {
                     copyStream(remote.getInputStream(), client.getOutputStream(), downloaded, responsePreview)
@@ -314,24 +315,30 @@ class Socks5CaptureServer(
         input: DataInputStream,
         output: DataOutputStream,
     ) {
+        // Keep HEV's local SOCKS datagrams on loopback. A separate protected
+        // socket carries all external UDP datagrams through the physical underlay.
         val relay = DatagramSocket(null)
+        val upstream = DatagramSocket(null)
         val associationRunning = AtomicBoolean(true)
         val clientEndpoint = AtomicReference<InetSocketAddress?>(null)
-        val flows = ConcurrentHashMap<String, MutableUdpFlow>()
-        val byRemoteEndpoint = ConcurrentHashMap<String, MutableUdpFlow>()
-        var receiver: Thread? = null
+        val flowsByEndpoint = ConcurrentHashMap<String, MutableUdpFlow>()
+        var localReceiver: Thread? = null
+        var remoteReceiver: Thread? = null
 
         try {
-            if (!datagramProtector.protect(relay)) {
-                throw IOException("VpnService.protect failed for the SOCKS5 UDP relay socket")
-            }
             relay.reuseAddress = false
+            relay.bind(InetSocketAddress(LOOPBACK, 0))
             relay.soTimeout = UDP_POLL_TIMEOUT_MS
-            relay.bind(InetSocketAddress(0))
             Socks5Codec.writeUdpAssociateReply(output, relay.localPort)
             client.soTimeout = UDP_POLL_TIMEOUT_MS
 
-            receiver = Thread({
+            if (!datagramProtector.protect(upstream)) {
+                throw IOException("VpnService.protect rejected the UDP upstream socket")
+            }
+            upstream.bind(InetSocketAddress(0))
+            upstream.soTimeout = UDP_POLL_TIMEOUT_MS
+
+            localReceiver = Thread({
                 val buffer = ByteArray(MAX_UDP_PACKET_BYTES)
                 while (associationRunning.get()) {
                     val packet = DatagramPacket(buffer, buffer.size)
@@ -346,63 +353,95 @@ class Socks5CaptureServer(
                         break
                     }
 
-                    val packetAddress = packet.address ?: continue
-                    val packetSource = InetSocketAddress(packetAddress, packet.port)
-                    val knownClient = clientEndpoint.get()
-                    val isClientPacket = when {
-                        knownClient != null -> packetSource == knownClient
-                        packetAddress == client.inetAddress -> clientEndpoint.compareAndSet(null, packetSource)
-                        else -> false
+                    val sourceAddress = packet.address ?: continue
+                    // This socket is loopback-only and pins its first SOCKS UDP client endpoint.
+                    if (sourceAddress != client.inetAddress) continue
+                    val source = InetSocketAddress(sourceAddress, packet.port)
+                    val knownEndpoint = clientEndpoint.get()
+                    if (knownEndpoint == null) {
+                        if (!clientEndpoint.compareAndSet(null, source)) continue
+                    } else if (knownEndpoint != source) {
+                        continue
                     }
 
-                    if (isClientPacket) {
-                        val message = try {
-                            Socks5Codec.parseUdpPacket(packet.data, packet.length)
-                        } catch (_: IOException) {
-                            continue
-                        }
-                        val flowKey = "${message.destination.host.lowercase()}:${message.destination.port}"
-                        var pendingFlow: MutableUdpFlow? = flows[flowKey]
-                        if (pendingFlow == null) {
-                            if (flows.size >= MAX_UDP_FLOWS_PER_ASSOCIATION) continue
-                            val resolved = try {
-                                udpResolver.resolve(message.destination.host, message.destination.port)
-                            } catch (_: Exception) {
-                                continue
-                            }
-                            val created = MutableUdpFlow(resolved, previewLimitBytes)
-                            val resolvedFlow: MutableUdpFlow = flows.putIfAbsent(flowKey, created) ?: created
-                            pendingFlow = resolvedFlow
-                            byRemoteEndpoint[endpointKey(resolved.ip, resolved.port)] = resolvedFlow
-                        }
-                        val flow = pendingFlow ?: continue
-                        flow.addUpload(message.payload)
-                        try {
-                            val targetAddress = IpValidator.parseNumeric(flow.target.ip)
-                            relay.send(DatagramPacket(
+                    val message = try {
+                        Socks5Codec.parseUdpPacket(packet.data, packet.length)
+                    } catch (_: IOException) {
+                        continue
+                    }
+                    val resolved = try {
+                        udpResolver.resolve(message.destination.host, message.destination.port)
+                    } catch (error: Exception) {
+                        reportServerError(error)
+                        continue
+                    }
+                    val numericAddress = try {
+                        IpValidator.parseNumeric(resolved.ip)
+                    } catch (error: Exception) {
+                        reportServerError(error)
+                        continue
+                    }
+                    val key = endpointKey(numericAddress.hostAddress, resolved.port)
+                    var flow = flowsByEndpoint[key]
+                    if (flow == null) {
+                        if (flowsByEndpoint.size >= MAX_UDP_FLOWS_PER_ASSOCIATION) continue
+                        val created = MutableUdpFlow(resolved, previewLimitBytes)
+                        flow = flowsByEndpoint.putIfAbsent(key, created) ?: created
+                    }
+                    val selectedFlow = flow ?: continue
+
+                    try {
+                        upstream.send(
+                            DatagramPacket(
                                 message.payload,
                                 message.payload.size,
-                                targetAddress,
-                                flow.target.port,
-                            ))
-                        } catch (error: Exception) {
-                            flow.setError(error.message ?: error.javaClass.simpleName)
-                        }
-                    } else {
-                        val key = endpointKey(packetAddress.hostAddress, packet.port)
-                        val flow = byRemoteEndpoint[key] ?: continue
-                        val payload = packet.data.copyOfRange(packet.offset, packet.offset + packet.length)
-                        flow.addDownload(payload)
-                        val destination = clientEndpoint.get() ?: continue
-                        val framed = Socks5Codec.encodeUdpPacket(
-                            packetAddress.hostAddress.substringBefore('%'),
-                            packet.port,
-                            payload,
+                                numericAddress,
+                                resolved.port,
+                            ),
                         )
-                        runCatching { relay.send(DatagramPacket(framed, framed.size, destination)) }
+                        selectedFlow.addUpload(message.payload)
+                    } catch (error: Exception) {
+                        selectedFlow.setError(error.message ?: error.javaClass.simpleName)
                     }
                 }
-            }, "KNI-SOCKS5-UDP-Relay").apply {
+            }, "KNI-SOCKS5-UDP-Local").apply {
+                isDaemon = true
+                start()
+            }
+
+            remoteReceiver = Thread({
+                val buffer = ByteArray(MAX_UDP_PACKET_BYTES)
+                while (associationRunning.get()) {
+                    val packet = DatagramPacket(buffer, buffer.size)
+                    try {
+                        upstream.receive(packet)
+                    } catch (_: SocketTimeoutException) {
+                        continue
+                    } catch (_: SocketException) {
+                        break
+                    } catch (error: IOException) {
+                        if (associationRunning.get()) reportServerError(error)
+                        break
+                    }
+
+                    val sourceAddress = packet.address ?: continue
+                    val key = endpointKey(sourceAddress.hostAddress, packet.port)
+                    val flow = flowsByEndpoint[key] ?: continue
+                    val payload = packet.data.copyOfRange(packet.offset, packet.offset + packet.length)
+                    flow.addDownload(payload)
+                    val destination = clientEndpoint.get() ?: continue
+                    val framed = Socks5Codec.encodeUdpPacket(
+                        sourceAddress.hostAddress.substringBefore('%'),
+                        packet.port,
+                        payload,
+                    )
+                    runCatching {
+                        relay.send(DatagramPacket(framed, framed.size, destination))
+                    }.onFailure {
+                        flow.setError(it.message ?: it.javaClass.simpleName)
+                    }
+                }
+            }, "KNI-SOCKS5-UDP-Remote").apply {
                 isDaemon = true
                 start()
             }
@@ -414,14 +453,16 @@ class Socks5CaptureServer(
                     // Application data is invalid on the UDP ASSOCIATE control channel.
                     break
                 } catch (_: SocketTimeoutException) {
-                    // Poll so the relay can observe service shutdown.
+                    // Poll so the relay can observe association closure.
                 }
             }
         } finally {
             associationRunning.set(false)
             runCatching { relay.close() }
-            receiver?.join(1_000)
-            flows.values.forEach { flow -> recordFlow(flow.toCapturedFlow()) }
+            runCatching { upstream.close() }
+            localReceiver?.let { runCatching { it.join(1_000) } }
+            remoteReceiver?.let { runCatching { it.join(1_000) } }
+            flowsByEndpoint.values.forEach { recordFlow(it.toCapturedFlow()) }
         }
     }
 

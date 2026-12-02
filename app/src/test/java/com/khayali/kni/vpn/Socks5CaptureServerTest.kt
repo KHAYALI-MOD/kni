@@ -143,6 +143,11 @@ class Socks5CaptureServerTest {
             val buffer = ByteArray(2_048)
             val request = DatagramPacket(buffer, buffer.size)
             udpEcho.receive(request)
+            // Send a forged reply from the wrong source port before the real peer.
+            DatagramSocket(loopback).use { spoof ->
+                val forged = "forged-source".toByteArray()
+                spoof.send(DatagramPacket(forged, forged.size, request.address, request.port))
+            }
             udpEcho.send(
                 DatagramPacket(request.data, request.length, request.address, request.port),
             )
