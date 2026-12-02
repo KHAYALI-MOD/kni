@@ -385,12 +385,29 @@ class ProxyHostOverrideIntegrationTest {
     private class FakeTrafficDao : TrafficDao {
         val inserted = CopyOnWriteArrayList<TrafficEntity>()
         val insertedLatch = CountDownLatch(1)
+
         override fun insert(entity: TrafficEntity): Long {
-            inserted += entity
+            val id = entity.id.takeIf { it > 0L } ?: (inserted.size + 1L)
+            inserted += entity.copy(id = id)
             insertedLatch.countDown()
-            return inserted.size.toLong()
+            return id
         }
+
         override fun latest(limit: Int): List<TrafficEntity> = inserted.take(limit)
+
+        override fun favorites(limit: Int): List<TrafficEntity> =
+            inserted.filter { it.favorite }.take(limit)
+
+        override fun setFavorite(id: Long, favorite: Boolean) {
+            val index = inserted.indexOfFirst { it.id == id }
+            if (index >= 0) inserted[index] = inserted[index].copy(favorite = favorite)
+        }
+
+        override fun setRemark(id: Long, remark: String?) {
+            val index = inserted.indexOfFirst { it.id == id }
+            if (index >= 0) inserted[index] = inserted[index].copy(remark = remark)
+        }
+
         override fun trimTo(maxRows: Int) {
             while (inserted.size > maxRows) inserted.removeAt(0)
         }
