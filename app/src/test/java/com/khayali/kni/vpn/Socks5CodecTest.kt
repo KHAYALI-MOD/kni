@@ -37,7 +37,7 @@ class Socks5CodecTest {
 
     @Test
     fun acceptsZeroPortForUdpAssociateOnly() {
-        val bytes = byteArrayOf(0, 0, 0, 0, 0)
+        val bytes = byteArrayOf(0, 0, 0, 0, 0, 0)
         val destination = Socks5Codec.readDestination(
             DataInputStream(ByteArrayInputStream(bytes)),
             1,
