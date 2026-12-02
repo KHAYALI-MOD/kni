@@ -15,7 +15,7 @@ import org.junit.Test
 
 class DnsWireTransportTest {
     @Test
-    fun sendsAndReceivesUdpDnsDatagram() {
+    fun sendsAndReceivesUdpDnsDatagramRejectingUnexpectedPeer() {
         val loopback = InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
         val server = DatagramSocket(0, loopback)
         val done = CountDownLatch(1)
@@ -27,6 +27,16 @@ class DnsWireTransportTest {
                 val response = packet.data.copyOfRange(packet.offset, packet.offset + packet.length)
                 response[2] = 0x81.toByte()
                 response[3] = 0x80.toByte()
+
+                // Send a forged DNS response from a different UDP source port first.
+                DatagramSocket().use { spoofSocket ->
+                    val spoofed = response.copyOf()
+                    spoofed[0] = (spoofed[0].toInt() xor 0x01).toByte()
+                    spoofSocket.send(DatagramPacket(spoofed, spoofed.size, packet.socketAddress))
+                    Thread.sleep(50)
+                }
+
+                // The connected DNS socket must ignore the forged source and accept this peer.
                 server.send(DatagramPacket(response, response.size, packet.socketAddress))
             } finally {
                 done.countDown()
