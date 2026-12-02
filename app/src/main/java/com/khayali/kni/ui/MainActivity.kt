@@ -121,7 +121,7 @@ class MainActivity : Activity() {
         databaseActions.addView(button("IMPORT BACKUP") { confirmDatabaseImport() }, weighted())
         root.addView(databaseActions)
         root.addView(text(
-            "ZIP backups include the SQLite database and any pending WAL data. Import supports Phase 1A database v1 and applies the Room v1 → v2 migration.",
+            "ZIP backups include the SQLite database and any pending WAL data. Import supports Phase 1A Room v1 and Phase 2 Room v2, then migrates the database through Room v3.",
             12f, MUTED,
         ))
 
