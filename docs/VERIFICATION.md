@@ -4,7 +4,7 @@ Verification date: 2026-12-02
 
 ## Android build and CI result
 
-GitHub Actions run: [Build Debug APK — Phase 3](https://github.com/KHAYALI-MOD/kni/actions/runs/46981781140)
+GitHub Actions run: [Build Debug APK — Phase 3](https://github.com/KHAYALI-MOD/kni/actions/runs/46982839425)
 
 Toolchain:
 - JDK 17
@@ -27,8 +27,8 @@ Distribution package:
 - Application ID: com.khayali.kni
 - VersionCode: 3
 - VersionName: 0.3.0-phase3-dns-engine
-- APK size: 2,916,202 bytes
-- APK SHA-256: 120e7a5dceb3db9b69aa7749d280b58a017cf967abb376ee8a436c7f070f9670
+- APK size: 2,916,186 bytes
+- APK SHA-256: 03d0df0883d99bc80c38f1f194e7817ccb9a3c42c7850ba754d03143d7e9a93e
 - Build/signing type: GitHub Actions Debug APK; the hosted debug certificate is ephemeral.
 
 ## Test inventory
