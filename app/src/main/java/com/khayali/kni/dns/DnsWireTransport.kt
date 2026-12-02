@@ -53,7 +53,9 @@ class DnsWireTransport : DnsTransport {
         val destination = resolveServerAddresses(profile, profile.serverAddress, profile.strictMode).first()
         DatagramSocket().use { socket ->
             socket.soTimeout = profile.timeoutMs
-            socket.send(DatagramPacket(query, query.size, InetSocketAddress(destination, profile.port)))
+            // Connected UDP filters packets from any source other than the selected resolver.
+            socket.connect(InetSocketAddress(destination, profile.port))
+            socket.send(DatagramPacket(query, query.size))
             val buffer = ByteArray(65_535)
             val packet = DatagramPacket(buffer, buffer.size)
             socket.receive(packet)
