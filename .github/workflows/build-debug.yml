@@ -90,7 +90,7 @@ jobs:
             echo "## KNI Debug APK"
             echo
             echo "- Application ID: com.khayali.kni"
-            echo "- Version: 0.2.0-phase2-host-override"
+            echo "- Version: 0.3.0-phase3-dns-engine"
             echo "- SHA-256: $SHA256"
             echo "- Size: $SIZE bytes"
           } >> "$GITHUB_STEP_SUMMARY"
