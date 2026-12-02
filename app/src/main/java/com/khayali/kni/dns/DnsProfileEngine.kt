@@ -18,7 +18,8 @@ class DnsProfileEngine(private val dao: DnsProfileDao) {
                     name = "System DNS",
                     protocol = DnsProfileProtocol.SYSTEM.name,
                     enabled = true,
-                    isPrimary = true,
+                    // Preserve an already selected user primary when built-ins are first initialized.
+                    isPrimary = dao.getAll().none { it.isPrimary },
                     builtIn = true,
                     notes = "Uses Android's configured system resolver for KNI queries.",
                 ),
