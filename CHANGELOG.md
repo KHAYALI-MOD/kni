@@ -1,3 +1,36 @@
+## 0.3.0-phase3-dns-engine
+
+- Added Room v3 DNS Profiles, DNS History and DNS Cache tables with an explicit non-destructive Room v2→v3 migration.
+- Wired the DNS Resolver Engine into ResolutionPipeline so Proxy outbound connections use the selected KNI DNS profile after numeric-IP and Host Override checks.
+- Added System DNS, UDP, TCP, DoT and RFC 8484 DoH transports.
+- Added DoT TLS hostname/SNI and certificate validation, and DoH HTTPS endpoint/content-type validation.
+- Added numeric bootstrap IP lists, timeout/retry/failover, strict mode and primary/backup profile ordering.
+- Added A/AAAA address resolution, DNS response-code metadata, TTL cache, expiry, flush and bounded query history.
+- Added DNS Configuration Center profile editor, profile tests, active lookups, cache/history views and primary/backup selection.
+- Added disabled-by-default KHAYALI CLOUDFARE GATEWAY DoT profile using 5sxvnrkmg5.cloudflare-gateway.com:853.
+- Added a derived DoH candidate ending in /dns-query; it remains disabled because the master prompt's DoH endpoint is truncated.
+- Fixed DNS built-in profile seeding so System DNS does not override an already selected custom primary.
+- Connected UDP DNS sockets to the configured resolver peer and added forged-source rejection coverage.
+- Updated CI to require all 48 JUnit tests and upload the Debug APK plus HTML test report.
+
+### Verification
+
+- Android Gradle build: passed on GitHub Actions.
+- JUnit: 48 tests, 0 failures, 0 errors, 0 skipped.
+- APK: com.khayali.kni, versionCode 3, versionName 0.3.0-phase3-dns-engine.
+- User-confirmed Phase 1A phone test: HTTP 200/chunked and opaque HTTPS CONNECT/TLS 1.3 with certificate verification and ALPN h2 inside the tunnel.
+- Phase 3 phone install, v1→v3 database restore, real Gateway DoT test and VPNIFY egress remain pending device validation.
+
+### Known limitations
+
+- DoQ and DNSCrypt are not implemented or exposed as usable transport choices.
+- DNSSEC DO can be requested and AD observed, but cryptographic DNSSEC chain validation is not implemented.
+- Per-app Host Override is not available in explicit Proxy Mode without trustworthy source-app identity.
+- DNS Profiles apply to KNI-controlled lookups; they do not change Android Private DNS or DNS for every app.
+- The exact DoH URL in the master prompt is truncated; the derived Gateway DoH candidate remains disabled until the endpoint is verified.
+- TLS MITM, HTTP/2 parsing, WebSocket frame parsing, VpnService capture, QUIC/HTTP/3, per-app UID attribution, PCAP/HAR export, advanced traffic actions and Network Diagnostics remain future work.
+- Hosted CI Debug signing is ephemeral; use the documented persistent local re-sign path for phone updates.
+
 # Changelog
 
 ## 0.2.0-phase2-host-override
