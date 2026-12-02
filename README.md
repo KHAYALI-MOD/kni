@@ -1,8 +1,8 @@
 # Khayali Network Inspector (KNI)
 
 **Application ID:** `com.khayali.kni`  
-**Current implementation branch:** `feature/kni-phase2-host-override`  
-**Current version:** `0.2.0-phase2-host-override`  
+**Current implementation branch:** `feature/kni-phase3-dns-engine`  
+**Current version:** `0.3.0-phase3-dns-engine`  
 **Minimum Android:** API 26; validated build target: Android SDK 34  
 **Primary device target:** Samsung Galaxy S21 FE / Android 13 / API 33
 
@@ -13,9 +13,11 @@ KNI is a real Android networking application, not a mock UI. Features are consid
 - Phase 1A Proxy Engine: implemented and built.
 - Phase 1A HTTP/HTTPS phone smoke test: user-confirmed on Android 13.
 - Phase 2 Host Override Engine: implemented and built.
-- Phase 2 database ZIP backup/restore and Room v1→v2 migration path: implemented and compiled; real import of a user's Phase 1A database still requires a physical-device migration test.
+- Phase 2 database ZIP backup/restore and Room v1→v2 migration: implemented.
+- Phase 3 DNS Engine: implemented and built; 48 JUnit tests passed.
+- Room v1→v2→v3 migrations and database restore path: implemented; real import of the user's Phase 1A database still requires a physical-device migration test.
 - VPNIFY egress path: not yet verified with a controlled external endpoint.
-- DNS Profiles, DoT/DoH/DoQ Engine, VPN Capture, TLS MITM, HTTP/2 parsing, WebSocket frame parsing and advanced rule actions: later phases, not part of this build.
+- VpnService/TUN capture, TLS MITM, HTTP/2 parsing, WebSocket frame parsing, DoQ/QUIC and advanced rule actions are later phases.
 
 ## Phase 1A — Proxy Mode
 
@@ -64,16 +66,38 @@ Implemented rule controls:
 
 The original hostname remains the request identity. The socket connects to the selected numeric IP while HTTP Host, CONNECT authority and the client's TLS SNI/certificate hostname remain the original hostname. The Phase 2 integration tests demonstrate real loopback TCP failover and exact/wildcard resolution decisions. Full TLS SNI and public endpoint behavior should still be checked on the phone using the smoke test below.
 
-**Not implemented yet:** per-app Host Override (the explicit proxy path has no reliable source-app identity), custom DNS resolver precedence, DNS cache integration, automatic discovery of a correct IP, and individual CSV/JSON import/export for mappings. The complete Room database can be exported/imported as a ZIP.
+**Not implemented yet:** per-app Host Override (the explicit proxy path has no reliable source-app identity), automatic IP discovery, and individual CSV/JSON import/export for mappings. The complete Room database can be exported/imported as a ZIP.
+
+
+## Phase 3 — DNS Engine
+
+The DNS Engine is wired into the real Proxy outbound path, not just a standalone lookup screen.
+
+Actual path:
+
+ProxyServer → DefaultOutboundConnectionManager → ResolutionPipeline → numeric IP or Host Override → DnsResolverEngine → selected DNS profile → numeric IP candidate → outbound socket.
+
+Supported DNS transports:
+- Android System DNS.
+- DNS over UDP.
+- DNS over TCP.
+- DNS over TLS (DoT).
+- DNS over HTTPS using RFC 8484 and application/dns-message POST.
+
+Profile controls include primary/backup order, enable/disable, timeout, retry, failover, strict mode, TLS hostname/SNI, numeric bootstrap IPs and DNSSEC DO request. Query history, response metadata, TTL cache, cache expiry and flush are included.
+
+The KHAYALI CLOUDFARE GATEWAY DoT profile is seeded disabled and uses 5sxvnrkmg5.cloudflare-gateway.com on port 853. The master prompt's DoH URL is truncated after https://5sxvnrkmg5.cl…; code seeds a derived /dns-query candidate, marks it unverified and leaves it disabled. Do not treat it as the confirmed Gateway URL.
+
+DoQ and DNSCrypt are not implemented and are not exposed as active choices. DNSSEC DO/AD metadata is available, but cryptographic DNSSEC chain validation is not implemented. DNS Profiles apply only to KNI-controlled lookups, including Proxy outbound requests. They do not change Android Private DNS, Wi-Fi DNS, VPNIFY DNS or every application's private DNS behavior.
 
 ## Database backup and restore
 
-The Phase 2 UI exposes **EXPORT BACKUP** and **IMPORT BACKUP**.
+The Phase 3 UI exposes **EXPORT BACKUP** and **IMPORT BACKUP**.
 
 - Export checkpoints the SQLite WAL, closes Room, and packages `kni.db` plus a remaining WAL file.
 - Import validates the archive entries and SQLite database header.
-- Import accepts Phase 1A Room v1 and Phase 2 Room v2 databases.
-- Opening a v1 database runs the explicit Room `MIGRATION_1_2`.
+- Import accepts Phase 1A Room v1, Phase 2 Room v2 and Phase 3 Room v3 databases.
+- Opening a v1 database runs the explicit Room v1→v2→v3 migrations.
 - Before replacement, the existing local database files are copied to a rollback directory. If opening or migrating the imported database fails, the previous files are restored.
 - The app requires the proxy to be stopped before starting export/import.
 
@@ -81,17 +105,17 @@ The app-side backup/restore code passed the Android build and all current unit t
 
 ## Critical installation/signing note
 
-The Phase 1A APK previously delivered and the current Phase 2 APK have different signing certificates:
+The Phase 1A APK previously delivered and the current Phase 3 APK have different signing certificates:
 
-The delivered Phase 1A APK and a hosted Phase 2 CI APK were verified to have different signing certificates. Hosted CI Debug certificates are ephemeral and can change between runs. Android will reject Phase 2 as an in-place update over that Phase 1A installation. Do not uninstall Phase 1A until the database backup ZIP has been created and checked.
+The delivered Phase 1A APK and a hosted Phase 2 CI APK were verified to have different signing certificates. Hosted CI Debug certificates are ephemeral and can change between runs. Android will reject Phase 3 as an in-place update over that Phase 1A installation. Do not uninstall Phase 1A until the database backup ZIP has been created and checked.
 
-The CI runner's default debug signing key is not a stable release key. For the phone-only transition, create a persistent private keystore locally, re-sign the Phase 2 APK with it, perform the one-time backup/uninstall/install/import sequence, and keep the keystore private. Re-sign future CI APKs with the same keystore before installing them as updates. Do not commit or upload the private keystore or its password to this public repository.
+The CI runner's default debug signing key is not a stable release key. For the phone-only transition, create a persistent private keystore locally, re-sign the Phase 3 APK with it, perform the one-time backup/uninstall/install/import sequence, and keep the keystore private. Re-sign future CI APKs with the same keystore before installing them as updates. Do not commit or upload the private keystore or its password to this public repository.
 
 The signing helper is `tools/sign-apk-with-keystore.sh`.
 
 ## CI build and verification
 
-Phase 2 build workflow and downloadable artifacts:
+Phase 3 build workflow and downloadable artifacts:
 [Build Debug APK — GitHub Actions](https://github.com/KHAYALI-MOD/kni/actions/workflows/build-debug.yml)
 
 - JDK 17
@@ -99,8 +123,9 @@ Phase 2 build workflow and downloadable artifacts:
 - Android SDK platform 34 / Build Tools 34.0.0
 - Android Gradle Plugin 8.2.2
 - Application ID: `com.khayali.kni`
-- Version: `0.2.0-phase2-host-override`
-- JUnit: 26 tests, 0 failures, 0 errors, 0 skipped.
+- VersionCode: `3`
+- Version: `0.3.0-phase3-dns-engine`
+- JUnit: 48 tests, 0 failures, 0 errors, 0 skipped.
 
 Each hosted CI Debug APK is signed with the runner's ephemeral debug certificate, so its APK SHA-256 and certificate fingerprint can change between workflow runs. Use the SHA-256 shown in the exact workflow run for the downloaded artifact, then re-sign with the persistent local key described above.
 
@@ -108,13 +133,12 @@ See `docs/VERIFICATION.md` and `docs/DEVICE-SMOKE-TEST.md` for the exact evidenc
 
 ## Remaining roadmap
 
-1. Phase 3 — DNS Engine: UDP/TCP DNS, DoT, DoH (RFC 8484), resolver profiles, bootstrap IP, TLS hostname validation, timeout/retry/failover, cache/TTL/history, and Cloudflare Gateway profile. The DoH URL in the master specification is truncated; do not fill the missing endpoint by guesswork.
-2. Phase 4 — optional Android VpnService/TUN Capture. Android permits only one active VPN service per user/profile in normal operation; it may replace VPNIFY. This mode must remain opt-in and must not claim simultaneous operation without a real integration.
+1. Phase 4 — optional Android VpnService/TUN Capture. Android permits only one active VPN service per user/profile in normal operation; it may replace VPNIFY. This mode must remain opt-in and must not claim simultaneous operation without a real integration.
 3. Phase 5 — TLS metadata, supported MITM cases and HTTP/2 parsing. TLS interception is not implied by CONNECT tunneling.
 4. Phase 6 — WebSocket frame/message parser.
 5. Phase 7 — Compose, Repeat/Repeat+, Rewrite, Block/Allow and rules engine.
 6. Phase 8 — QUIC/HTTP/3, DoQ and protocol dissector plugins.
-7. Phase 9 — performance, resource measurements and release signing.
+7. Phase 9 — Network Diagnostics, performance/resource measurements and release signing.
 
 ## Security and privacy
 
