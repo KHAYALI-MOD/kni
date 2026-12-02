@@ -67,6 +67,10 @@ class DnsResolverEngineTest {
         val backupId = addProfile(profileEngine, "Backup", retries = 0)
         profileEngine.setPrimary(primaryId)
         profileEngine.setBackup(backupId)
+        assertEquals(
+            listOf("Primary", "Backup", "System DNS"),
+            profileEngine.activeProfiles().map { it.name },
+        )
         val transport = FakeDnsTransport(failNames = setOf("Primary"))
         val engine = DnsResolverEngine(
             profileEngine, profiles, FakeDnsHistoryDao(), FakeDnsCacheDao(), transport,
