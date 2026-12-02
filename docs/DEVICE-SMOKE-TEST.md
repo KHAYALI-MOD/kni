@@ -1,10 +1,10 @@
-# KNI Phase 3 — Device Smoke Test and Upgrade
+# KNI — Device Smoke Test and Upgrade
 
 Target: Samsung Galaxy S21 FE / Android 13 / API 33.
 
 ## A. Preserve the Phase 1A database before changing APK signature
 
-The Phase 1A and Phase 3 CI APKs are not guaranteed to share a signing certificate. Hosted CI debug certificates are ephemeral. Android rejects an in-place update when the signing certificates differ.
+The Phase 1A and Phase 4A CI APKs are not guaranteed to share a signing certificate. Hosted CI debug certificates are ephemeral. Android rejects an in-place update when the signing certificates differ.
 
 Do not uninstall the installed Phase 1A app until its local database ZIP backup has been created and checked.
 
@@ -35,7 +35,7 @@ keytool -genkeypair -v   -keystore "$HOME/KNI-signing/kni-upload.p12"   -storety
 
 Keep the keystore and password private and safely backed up. Do not send them in chat or commit them to Git.
 
-Download the Phase 3 Debug APK from the Build Debug APK artifact or the APK link supplied with this report. Download tools/sign-apk-with-keystore.sh from the same branch. Run:
+Download the Phase 4A Debug APK from the Build Debug APK artifact or the APK link supplied with this report. Download tools/sign-apk-with-keystore.sh from the same branch. Run:
 
 ~~~bash
 bash tools/sign-apk-with-keystore.sh   ~/storage/downloads/KNI-Phase3-debug.apk   ~/storage/downloads/KNI-Phase3-signed.apk   "$HOME/KNI-signing/kni-upload.p12"   kni
@@ -43,7 +43,7 @@ bash tools/sign-apk-with-keystore.sh   ~/storage/downloads/KNI-Phase3-debug.apk 
 
 The helper prompts for the keystore password, verifies the APK signature and prints the SHA-256. It requires Termux apksigner.
 
-## C. One-time migration from Phase 1A to Phase 3
+## C. One-time migration from Phase 1A to Phase 4A
 
 Only after verifying the database ZIP and re-signed APK:
 
@@ -52,7 +52,8 @@ Only after verifying the database ZIP and re-signed APK:
 3. Open KNI.
 4. Press IMPORT BACKUP and select the Phase 1A ZIP.
 5. Confirm that old traffic rows and Host Override mappings appear.
-6. Room should run the explicit v1→v2→v3 migrations.
+6. Room should run the explicit v1→v2→v3→v4 migrations.
+7. Open a traffic record, mark it Favorite, add a Remark, restart the app, and verify both values persist. Toggle favorites-only and verify the list is filtered.
 
 For every future update, re-sign the CI APK with this same keystore before installing it. Do not use a different key.
 
@@ -68,7 +69,7 @@ Expected:
 - HTTP returns 200 and a response body; chunked response framing is forwarded.
 - HTTPS CONNECT returns 200 Connection Established.
 - curl completes TLS validation and can negotiate h2 inside the opaque tunnel.
-- KNI does not decrypt TLS or parse HTTP/2 frames in Phase 3.
+- KNI does not decrypt TLS or parse HTTP/2 frames in Phase 4A.
 
 The user's earlier Phase 1A phone test already passed these two baseline requests.
 

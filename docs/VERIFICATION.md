@@ -137,7 +137,7 @@ Never commit or upload the private keystore or passwords.
 
 ## Phase 4A implementation status
 
-The branch `feature/kni-phase4-vpn-capture` contains the initial VPN Capture implementation, but its NDK build and CI run have not yet been verified at the time this record was edited.
+The Phase 4A implementation on baseline commit `e5cb9eeb54b285371464fbb5e260965c99aaf029` completed native build and CI run #43 successfully. The follow-up source changes in the current commit add Room v4 traffic metadata and must pass their own CI run before they are considered verified.
 
 - Native engine pinned: HevSocks5Tunnel 2.20.0, commit `75dbc1e9ace6c70d3d1b94df7c283efe1de7effc`.
 - New tests: SOCKS5 IPv4/domain/IPv6 and UDP frame tests, TCP loopback relay, UDP loopback relay.
@@ -146,7 +146,7 @@ The branch `feature/kni-phase4-vpn-capture` contains the initial VPN Capture imp
 - Not implemented in this milestone: raw packet PCAP export, per-flow originating UID attribution, TLS decryption, HTTP/2 parsing and QUIC/WebSocket decoding.
 - Device test is pending. VPN Capture is opt-in and normally replaces the active VPN, including VPNIFY. Captured traffic exits through the non-VPN physical underlay and does not use VPNIFY during this mode; the UI requires explicit acknowledgement. Use Proxy Mode when VPNIFY egress is required. Do not infer simultaneous VPN operation.
 
-The Phase 3 evidence above remains the last verified build evidence; replace it only after the Phase 4A workflow completes successfully and its APK/report are inspected.
+The Phase 4A baseline now supersedes the Phase 3 build evidence. Run #43 passed all 59 JUnit tests and uploaded the Debug APK and report. The Room v4 Follow-up commit is not yet covered by that earlier run; use the GitHub Actions result for the exact current commit.
 
 ## Remaining roadmap
 
@@ -156,3 +156,22 @@ The Phase 3 evidence above remains the last verified build evidence; replace it 
 - Phase 7: Compose, Repeat/Repeat+, Rewrite, Block/Allow and rule engine.
 - Phase 8: QUIC/HTTP/3, DoQ and protocol dissector plugins.
 - Phase 9: Network Diagnostics, performance/resource measurements, persistent signing and release hardening.
+
+
+## Phase 4A CI baseline — 2026-12-02
+
+- GitHub Actions run: [#43 — Build Debug APK](https://github.com/KHAYALI-MOD/kni/actions/runs/46991980527)
+- Baseline commit: `e5cb9eeb54b285371464fbb5e260965c99aaf029`
+- Result: `BUILD SUCCESSFUL`; `assembleDebug`, `testDebugUnitTest`, JUnit gate, APK verification and both artifact uploads succeeded.
+- JUnit: **59 tests, 0 failures, 0 errors, 0 skipped**.
+- Application ID: `com.khayali.kni`; versionCode `4`; versionName `0.4.0-phase4a-vpn-capture`.
+- APK binary SHA-256: `06d4294ceb5d6946906da136b10e83758f5fa033b1208957707f8f074e33a51f` (the artifact ZIP digest is a different value).
+- Uploaded artifacts: [Debug APK](https://api.github.com/repos/KHAYALI-MOD/kni/actions/artifacts/15663569794/zip) and [JUnit report](https://api.github.com/repos/KHAYALI-MOD/kni/actions/artifacts/15665530895/zip).
+- The APK is a hosted **Debug** build with ephemeral debug signing, not a stable release-signed package.
+
+## Follow-up database/UI change in current branch
+
+- Room schema is advanced from v3 to v4 with a non-destructive `traffic.favorite` and `traffic.remark` migration.
+- Traffic UI adds Favorite/Unfavorite, local Remark save/clear, and a favorites-only view.
+- The current commit must pass its own GitHub Actions run; run #43 predates these follow-up changes.
+- A physical S21 FE Android 13 migration and UI smoke test remains required.

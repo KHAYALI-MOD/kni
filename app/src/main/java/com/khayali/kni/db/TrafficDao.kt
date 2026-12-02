@@ -13,6 +13,15 @@ interface TrafficDao {
     @Query("SELECT * FROM traffic ORDER BY createdAt DESC LIMIT :limit")
     fun latest(limit: Int): List<TrafficEntity>
 
+    @Query("SELECT * FROM traffic WHERE favorite = 1 ORDER BY createdAt DESC LIMIT :limit")
+    fun favorites(limit: Int): List<TrafficEntity>
+
+    @Query("UPDATE traffic SET favorite = :favorite WHERE id = :id")
+    fun setFavorite(id: Long, favorite: Boolean)
+
+    @Query("UPDATE traffic SET remark = :remark WHERE id = :id")
+    fun setRemark(id: Long, remark: String?)
+
     @Query("DELETE FROM traffic WHERE id NOT IN (SELECT id FROM traffic ORDER BY createdAt DESC LIMIT :maxRows)")
     fun trimTo(maxRows: Int)
 }

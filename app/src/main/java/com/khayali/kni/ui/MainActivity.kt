@@ -29,6 +29,8 @@ import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
     private val worker = Executors.newSingleThreadExecutor()
+    private var favoritesOnly = false
+    private lateinit var trafficFilterButton: Button
     private lateinit var root: LinearLayout
     private lateinit var statusText: TextView
     private lateinit var hostList: LinearLayout
@@ -126,13 +128,21 @@ class MainActivity : Activity() {
         databaseActions.addView(button("IMPORT BACKUP") { confirmDatabaseImport() }, weighted())
         root.addView(databaseActions)
         root.addView(text(
-            "ZIP backups include the SQLite database and any pending WAL data. Import supports Phase 1A Room v1 and Phase 2 Room v2, then migrates the database through Room v3.",
+            "ZIP backups include the SQLite database and any pending WAL data. Import supports Phase 1A Room v1 and Phase 2 Room v2, then migrates the database through Room v4.",
             12f, MUTED,
         ))
 
         root.addView(spacer(18))
         section("CAPTURED TRAFFIC")
-        root.addView(button("REFRESH") { refreshData() })
+        val trafficControls = row()
+        trafficControls.addView(button("REFRESH") { refreshData() }, weighted())
+        trafficFilterButton = button("SHOW FAVORITES ONLY") {
+            favoritesOnly = !favoritesOnly
+            trafficFilterButton.text = if (favoritesOnly) "SHOW ALL TRAFFIC" else "SHOW FAVORITES ONLY"
+            refreshData()
+        }
+        trafficControls.addView(trafficFilterButton, weighted())
+        root.addView(trafficControls)
         trafficList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(trafficList)
 
@@ -195,7 +205,7 @@ class MainActivity : Activity() {
             .setTitle("Replace KNI database?")
             .setMessage(
                 "The selected ZIP will replace current traffic and Host Override records. " +
-                    "Phase 1A database v1 and Phase 2 database v2 are supported and will be migrated to Room v3. " +
+                    "Phase 1A database v1 and Phase 2 database v2 are supported and will be migrated to Room v4. " +
                     "Export a backup of the current database first if it contains data you need.",
             )
             .setNegativeButton("CANCEL", null)
@@ -301,7 +311,10 @@ class MainActivity : Activity() {
         worker.execute {
             val app = application as KniApplication
             val mappings = runCatching { app.hostOverrideEngine.list() }.getOrDefault(emptyList())
-            val traffic = runCatching { app.database.trafficDao().latest(100) }.getOrDefault(emptyList())
+            val traffic = runCatching {
+                if (favoritesOnly) app.database.trafficDao().favorites(100)
+                else app.database.trafficDao().latest(100)
+            }.getOrDefault(emptyList())
             val prefs = getSharedPreferences(ProxyForegroundService.PREFS, MODE_PRIVATE)
             val isRunning = prefs.getBoolean(ProxyForegroundService.KEY_RUNNING, false)
             val error = prefs.getString(ProxyForegroundService.KEY_ERROR, null)
@@ -389,24 +402,89 @@ class MainActivity : Activity() {
     private fun showTraffic(items: List<TrafficEntity>) {
         trafficList.removeAllViews()
         if (items.isEmpty()) {
-            trafficList.addView(text("No traffic captured yet. Configure a client to use 127.0.0.1:8080.", 12f, MUTED))
+            val emptyMessage = if (favoritesOnly) {
+                "No favorite traffic records yet."
+            } else {
+                "No traffic captured yet. Configure a client to use 127.0.0.1:8080."
+            }
+            trafficList.addView(text(emptyMessage, 12f, MUTED))
             return
         }
         items.forEach { item ->
             val label = buildString {
+                if (item.favorite) append("★  ")
                 append(item.method).append("  ").append(item.hostname.ifBlank { "Unknown host" })
                 append(":").append(item.port)
                 append("\nIP: ").append(item.connectedIp ?: "not connected")
                 append("  ·  ").append(item.statusCode ?: "ERR")
                 if (!item.error.isNullOrBlank()) append("\n").append(item.error)
                 else append("  ·  ").append(item.durationMs).append(" ms")
+                item.remark?.takeIf { it.isNotBlank() }?.let { append("\nRemark: ").append(it) }
             }
             val card = text(label, 13f, WHITE).apply {
                 setPadding(dp(8), dp(10), dp(8), dp(10))
                 setOnClickListener { showTrafficDetails(item) }
             }
             trafficList.addView(card)
+            val actions = row()
+            actions.addView(button(if (item.favorite) "UNFAVORITE" else "FAVORITE") {
+                setTrafficFavorite(item)
+            }, weighted())
+            actions.addView(button("REMARK") {
+                editTrafficRemark(item)
+            }, weighted())
+            trafficList.addView(actions)
             trafficList.addView(divider())
+        }
+    }
+
+    private fun setTrafficFavorite(item: TrafficEntity) {
+        worker.execute {
+            val result = runCatching {
+                (application as KniApplication).database.trafficDao()
+                    .setFavorite(item.id, !item.favorite)
+            }
+            runOnUiThread {
+                result.onSuccess { refreshData() }
+                    .onFailure { toast(it.message ?: "Could not update Favorite") }
+            }
+        }
+    }
+
+    private fun editTrafficRemark(item: TrafficEntity) {
+        val editor = EditText(this).apply {
+            setText(item.remark.orEmpty())
+            setTextColor(WHITE)
+            setHintTextColor(MUTED)
+            hint = "Enter a local note for this traffic record"
+            minLines = 2
+            maxLines = 5
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Traffic #${item.id} Remark")
+            .setView(editor)
+            .setNegativeButton("CANCEL", null)
+            .setNeutralButton("CLEAR") { _, _ -> saveTrafficRemark(item, null) }
+            .setPositiveButton("SAVE") { _, _ ->
+                saveTrafficRemark(item, editor.text.toString().trim().takeIf { it.isNotEmpty() })
+            }
+            .show()
+    }
+
+    private fun saveTrafficRemark(item: TrafficEntity, remark: String?) {
+        worker.execute {
+            val result = runCatching {
+                (application as KniApplication).database.trafficDao()
+                    .setRemark(item.id, remark)
+            }
+            runOnUiThread {
+                result.onSuccess {
+                    toast(if (remark == null) "Remark cleared" else "Remark saved locally")
+                    refreshData()
+                }.onFailure {
+                    toast(it.message ?: "Could not save Remark")
+                }
+            }
         }
     }
 
@@ -419,6 +497,8 @@ class MainActivity : Activity() {
             append("Connected IP: ").append(item.connectedIp).append("\n")
             append("Resolution: ").append(item.resolutionSource).append("\n")
             append("Status: ").append(item.statusCode).append("\n")
+            append("Favorite: ").append(if (item.favorite) "YES" else "NO").append("\n")
+            append("Remark: ").append(item.remark.orEmpty()).append("\n")
             append("Duration: ").append(item.durationMs).append(" ms\n\n")
             append("--- REQUEST ---\n").append(req)
             append("\n\n--- RESPONSE ---\n").append(res)

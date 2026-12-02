@@ -2,7 +2,7 @@
 
 **Application ID:** `com.khayali.kni`  
 **Current implementation branch:** `feature/kni-phase4-vpn-capture`  
-**Next build target:** `0.4.0-phase4a-vpn-capture` (CI pending)  
+**Current build milestone:** `0.4.0-phase4a-vpn-capture` (Phase 4A baseline CI passed; latest follow-up commit requires its own CI/device checks)  
 **Minimum Android:** API 26; validated build target: Android SDK 34  
 **Primary device target:** Samsung Galaxy S21 FE / Android 13 / API 33
 
@@ -15,9 +15,9 @@ KNI is a real Android networking application, not a mock UI. Features are consid
 - Phase 2 Host Override Engine: implemented and built.
 - Phase 2 database ZIP backup/restore and Room v1→v2 migration: implemented.
 - Phase 3 DNS Engine: implemented and built; 48 JUnit tests passed.
-- Room v1→v2→v3 migrations and database restore path: implemented; real import of the user's Phase 1A database still requires a physical-device migration test.
+- Room v1→v2→v3→v4 migrations and database restore path: implemented in source; real import of the user's Phase 1A database still requires a physical-device migration test.
 - VPNIFY egress path: not yet verified with a controlled external endpoint.
-- Phase 4A VPN Capture TUN-to-SOCKS5 bridge is being implemented on `feature/kni-phase4-vpn-capture`; native build and CI verification are pending.
+- Phase 4A VPN Capture TUN-to-SOCKS5 bridge is implemented; baseline native build and CI passed in run #43 (59/59 JUnit). This does not establish physical-device or VPNIFY egress success.
 - Raw packet PCAP, per-flow originating-app attribution, TLS MITM, HTTP/2 parsing, WebSocket frame parsing, DoQ/QUIC and advanced rule actions remain incomplete.
 
 ## Phase 1A — Proxy Mode
@@ -97,8 +97,8 @@ The Phase 3 UI exposes **EXPORT BACKUP** and **IMPORT BACKUP**.
 
 - Export checkpoints the SQLite WAL, closes Room, and packages `kni.db` plus a remaining WAL file.
 - Import validates the archive entries and SQLite database header.
-- Import accepts Phase 1A Room v1, Phase 2 Room v2 and Phase 3 Room v3 databases.
-- Opening a v1 database runs the explicit Room v1→v2→v3 migrations.
+- Import accepts Phase 1A Room v1, Phase 2 Room v2 and Phase 3 Room v3 databases; the current schema migrates through Room v4.
+- Opening a v1 database runs explicit Room v1→v2→v3→v4 migrations.
 - Before replacement, the existing local database files are copied to a rollback directory. If opening or migrating the imported database fails, the previous files are restored.
 - The app requires the proxy to be stopped before starting export/import.
 
@@ -106,11 +106,11 @@ The app-side backup/restore code passed the Android build and all current unit t
 
 ## Critical installation/signing note
 
-The Phase 1A APK previously delivered and the current Phase 3 APK have different signing certificates:
+The Phase 1A APK previously delivered and the current Phase 4A Debug APK have different/ephemeral signing certificates:
 
 The delivered Phase 1A APK and a hosted Phase 2 CI APK were verified to have different signing certificates. Hosted CI Debug certificates are ephemeral and can change between runs. Android will reject Phase 3 as an in-place update over that Phase 1A installation. Do not uninstall Phase 1A until the database backup ZIP has been created and checked.
 
-The CI runner's default debug signing key is not a stable release key. For the phone-only transition, create a persistent private keystore locally, re-sign the Phase 3 APK with it, perform the one-time backup/uninstall/install/import sequence, and keep the keystore private. Re-sign future CI APKs with the same keystore before installing them as updates. Do not commit or upload the private keystore or its password to this public repository.
+The CI runner's default debug signing key is not a stable release key. For the phone-only transition, create a persistent private keystore locally, re-sign the Phase 4A APK with it, perform the one-time backup/uninstall/install/import sequence, and keep the keystore private. Re-sign future CI APKs with the same keystore before installing them as updates. Do not commit or upload the private keystore or its password to this public repository.
 
 The signing helper is `tools/sign-apk-with-keystore.sh`.
 
@@ -134,7 +134,7 @@ See `docs/VERIFICATION.md` and `docs/DEVICE-SMOKE-TEST.md` for the exact evidenc
 
 ## Phase 4A — Optional VPN Capture / L4 flow bridge
 
-**Status: implementation in progress on `feature/kni-phase4-vpn-capture`; do not treat this branch as a verified phone build until its CI run passes.**
+**Status: Phase 4A source and native CI baseline are verified (run #43, 59 tests passed). Physical-device validation remains pending; CI success is not proof of VPN packet routing on the S21 FE.**
 
 Planned execution path:
 

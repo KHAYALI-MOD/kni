@@ -1,12 +1,13 @@
 package com.khayali.kni.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
 @Entity(
     tableName = "traffic",
-    indices = [Index(value = ["createdAt"]), Index(value = ["hostname"])],
+    indices = [Index(value = ["createdAt"]), Index(value = ["hostname"]), Index(value = ["favorite", "createdAt"])],
 )
 data class TrafficEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -29,4 +30,6 @@ data class TrafficEntity(
     val bytesDownloaded: Long,
     val durationMs: Long,
     val error: String? = null,
+    @ColumnInfo(defaultValue = "0") val favorite: Boolean = false,
+    val remark: String? = null,
 )

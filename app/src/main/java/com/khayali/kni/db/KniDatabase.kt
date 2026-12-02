@@ -13,7 +13,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         DnsHistoryEntity::class,
         DnsCacheEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = false,
 )
 abstract class KniDatabase : RoomDatabase() {
@@ -112,6 +112,17 @@ abstract class KniDatabase : RoomDatabase() {
                     )""",
                 )
                 database.execSQL("CREATE INDEX IF NOT EXISTS index_dns_cache_expiresAt ON dns_cache(expiresAt)")
+            }
+        }
+
+        /** Adds local traffic Favorite/Remark metadata without deleting existing records. */
+        val MIGRATION_3_4: Migration = object : Migration(3, 4) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE traffic ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0")
+                database.execSQL("ALTER TABLE traffic ADD COLUMN remark TEXT")
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_traffic_favorite_createdAt ON traffic(favorite, createdAt)",
+                )
             }
         }
     }

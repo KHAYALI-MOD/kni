@@ -33,7 +33,7 @@ class KniApplication : Application() {
                 KniDatabase::class.java,
                 "kni.db",
             )
-                .addMigrations(KniDatabase.MIGRATION_1_2, KniDatabase.MIGRATION_2_3)
+                .addMigrations(KniDatabase.MIGRATION_1_2, KniDatabase.MIGRATION_2_3, KniDatabase.MIGRATION_3_4)
                 .build()
                 .also { databaseInstance = it }
         }

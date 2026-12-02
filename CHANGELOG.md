@@ -1,6 +1,6 @@
 ## Unreleased — Phase 4A VPN Capture bridge
 
-Implementation added on `feature/kni-phase4-vpn-capture`; native build and CI verification are pending.
+Phase 4A source and native build were verified in GitHub Actions run #43 (59 tests passed). Physical-device validation remains pending.
 
 - Added a separate, manually started Android `VpnService` and foreground service lifecycle.
 - Added the HevSocks5Tunnel 2.20.0 native TUN-to-SOCKS5 engine, pinned by submodule commit.
@@ -8,7 +8,8 @@ Implementation added on `feature/kni-phase4-vpn-capture`; native build and CI ve
 - Routed captured SOCKS destinations through the existing KNI ResolutionPipeline and Host Override/DNS profiles.
 - Added explicit physical-underlay binding for KNI-owned DNS and outbound sockets to prevent resolver recursion and TUN loops.
 - Added an app-selection screen and explicit Android VPN consent flow.
-- Added protocol codec, TCP loopback and UDP loopback tests; CI now requires at least 59 tests.
+- Added protocol codec, TCP loopback and UDP loopback tests; CI requires at least 59 tests.
+- Follow-up in this commit: traffic Favorite/Remark actions, favorites-only filtering, and non-destructive Room v3→v4 migration.
 
 ### Phase 4A boundaries
 
