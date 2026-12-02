@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -107,14 +108,39 @@ class VpnCaptureActivity : Activity() {
         } else {
             "${selectedPackages.size} selected application(s)"
         }
-        AlertDialog.Builder(this)
+        val warning = text(
+            "$mode will be routed into KNI's VPN interface. Android will replace the active VPN service, including VPNIFY, if one is running. Because KNI must protect and bind its own upstream sockets to the non-VPN physical network to avoid a TUN loop, captured traffic will leave through that physical network and will NOT pass through VPNIFY. VPNIFY settings are not edited, but its tunnel will no longer protect this KNI capture session. Use Proxy Mode instead when you need KNI traffic to remain routed through VPNIFY.",
+            14f,
+            false,
+        )
+        val acknowledgment = CheckBox(this).apply {
+            text = "I understand that starting KNI Capture replaces the active VPN and uses the physical network for upstream traffic."
+            isChecked = false
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+            addView(warning)
+            addView(acknowledgment)
+        }
+        val dialog = AlertDialog.Builder(this)
             .setTitle("Start KNI VPN Capture?")
-            .setMessage(
-                "$mode will be routed into KNI's VPN interface. Android will replace the active VPN service if one is running. Continue to the Android VPN consent screen?",
-            )
+            .setView(content)
             .setNegativeButton("CANCEL", null)
-            .setPositiveButton("CONTINUE") { _, _ -> authorizeAndStart() }
-            .show()
+            .setPositiveButton("I UNDERSTAND — CONTINUE", null)
+            .create()
+        dialog.setOnShowListener {
+            val continueButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            continueButton.isEnabled = false
+            acknowledgment.setOnCheckedChangeListener { _, checked ->
+                continueButton.isEnabled = checked
+            }
+            continueButton.setOnClickListener {
+                dialog.dismiss()
+                authorizeAndStart()
+            }
+        }
+        dialog.show()
     }
 
     private fun authorizeAndStart() {

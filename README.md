@@ -153,9 +153,9 @@ The Phase 4A implementation adds:
 
 **Boundaries:** this is L4 stream/datagram flow capture. It is not raw per-packet PCAP, does not identify the originating UID for each flow, does not decrypt TLS, and does not parse HTTP/2, QUIC or WebSocket frames. Fragmentation and TCP/IP processing are handled by the pinned userspace engine, not by KNI's Kotlin SOCKS relay.
 
-Starting this mode establishes a new Android VPN and normally replaces the currently active VPN, including VPNIFY. It is never started automatically, and KNI does not edit VPNIFY settings or promise simultaneous operation. Stopping KNI does not guarantee Android will reconnect the previous VPN.
+Starting this mode establishes a new Android VPN and normally replaces the currently active VPN, including VPNIFY. The VPN Capture relay protects and binds its own upstream sockets to a non-VPN physical network to prevent a TUN loop; therefore captured traffic exits through that physical network and does **not** pass through VPNIFY during this mode. The start screen requires explicit acknowledgement of this direct-underlay behavior. KNI does not edit VPNIFY settings or promise simultaneous operation. Stopping KNI does not guarantee Android will reconnect the previous VPN.
 
-Proxy Mode remains a separate explicit-proxy path and is the mode intended for continued operation with VPNIFY.
+Proxy Mode remains a separate explicit-proxy path and is the mode intended for continued operation with VPNIFY: its default outbound sockets are not protected or forced onto a physical underlay, so Android's normal VPNIFY routing can apply when KNI is included by VPNIFY's app-routing rules.
 
 ## Remaining roadmap
 

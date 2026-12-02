@@ -142,9 +142,9 @@ The branch `feature/kni-phase4-vpn-capture` contains the initial VPN Capture imp
 - Native engine pinned: HevSocks5Tunnel 2.20.0, commit `75dbc1e9ace6c70d3d1b94df7c283efe1de7effc`.
 - New tests: SOCKS5 IPv4/domain/IPv6 and UDP frame tests, TCP loopback relay, UDP loopback relay.
 - Expected minimum CI test count: 59.
-- Runtime model: TUN-to-SOCKS5 L4 flow capture with TCP/UDP counters and bounded previews.
+- Runtime model: TUN-to-SOCKS5 L4 flow capture with TCP/UDP counters and bounded previews; upstream sockets bind to the non-VPN physical network to avoid TUN loops.
 - Not implemented in this milestone: raw packet PCAP export, per-flow originating UID attribution, TLS decryption, HTTP/2 parsing and QUIC/WebSocket decoding.
-- Device test is pending. VPN Capture is opt-in and normally replaces the active VPN, including VPNIFY. Do not infer simultaneous VPN operation.
+- Device test is pending. VPN Capture is opt-in and normally replaces the active VPN, including VPNIFY. Captured traffic exits through the non-VPN physical underlay and does not use VPNIFY during this mode; the UI requires explicit acknowledgement. Use Proxy Mode when VPNIFY egress is required. Do not infer simultaneous VPN operation.
 
 The Phase 3 evidence above remains the last verified build evidence; replace it only after the Phase 4A workflow completes successfully and its APK/report are inspected.
 

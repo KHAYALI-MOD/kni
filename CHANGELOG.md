@@ -14,7 +14,7 @@ Implementation added on `feature/kni-phase4-vpn-capture`; native build and CI ve
 
 - This is L4 flow capture, not raw packet PCAP.
 - Originating UID attribution, TLS decryption, HTTP/2/WebSocket/QUIC parsing and PCAP export remain unimplemented.
-- Starting VPN Capture replaces the active Android VPN in normal configurations; VPNIFY settings are not changed and concurrent operation is not claimed.
+- Starting VPN Capture replaces the active Android VPN in normal configurations; captured traffic exits through the non-VPN physical underlay instead of VPNIFY. The UI requires explicit acknowledgement. VPNIFY settings are not changed and concurrent operation is not claimed.
 - Do not install or test this build until the native CI build succeeds. Physical-device validation is still required.
 
 ## 0.3.0-phase3-dns-engine
