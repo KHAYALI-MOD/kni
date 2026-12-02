@@ -69,7 +69,7 @@ class MainActivity : Activity() {
         setContentView(scroll)
 
         root.addView(text("⚜  KHAYALI NETWORK INSPECTOR", 22f, GOLD, true))
-        root.addView(text("Phase 3 · Proxy + Host Override + DNS Engine", 13f, MUTED))
+        root.addView(text("Phase 4A · Proxy + Host Override + DNS + VPN Capture", 13f, MUTED))
         root.addView(spacer(16))
 
         section("PROXY STATUS")
@@ -87,6 +87,11 @@ class MainActivity : Activity() {
         root.addView(spacer(8))
         root.addView(button("OPEN DNS CONFIGURATION CENTER") {
             startActivity(Intent(this, DnsConfigurationActivity::class.java))
+        })
+
+        root.addView(spacer(8))
+        root.addView(button("OPEN VPN CAPTURE MODE (SEPARATE VPN)") {
+            startActivity(Intent(this, VpnCaptureActivity::class.java))
         })
 
         root.addView(spacer(18))
@@ -133,7 +138,7 @@ class MainActivity : Activity() {
 
         root.addView(spacer(18))
         root.addView(text(
-            "Current limits: HTTP/1.1 forwarding and CONNECT tunneling only. CONNECT contents remain encrypted; TLS MITM, HTTP/2 parsing, UDP/QUIC capture, and device-wide capture are not part of this build.",
+            "Proxy Mode supports HTTP/1.x and opaque CONNECT only; it does not decrypt TLS or parse HTTP/2/WebSocket frames. Separate VPN Capture mode records TCP/UDP L4 flows, but does not export raw packet PCAP or decrypt TLS.",
             12f, MUTED,
         ))
     }

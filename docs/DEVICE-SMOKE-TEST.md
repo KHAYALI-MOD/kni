@@ -138,3 +138,17 @@ Compare the observed egress addresses with the intended VPNIFY route. Do not use
 ## H. Stop and preserve
 
 Press STOP in KNI and confirm the listener on 127.0.0.1:8080 is closed. Keep the database backup ZIP and persistent signing keystore safe.
+
+## I. Phase 4A VPN Capture — separate, opt-in validation
+
+Run this only with the Phase 4A APK after its native CI build has passed, and only when you are ready for KNI to take the Android VPN slot.
+
+1. Keep the Phase 1A/3 database backup and persistent signing key safe.
+2. Do not start this mode while relying on VPNIFY for the current network session. Android normally replaces the active VPN when KNI establishes its TUN. KNI does not change VPNIFY settings, and Android may not automatically reconnect it after KNI stops.
+3. Open **VPN CAPTURE MODE**. First choose one non-critical test application rather than all apps.
+4. Press **START VPN CAPTURE**, review the warning, and approve Android's VPN consent dialog.
+5. Confirm the foreground notification and KNI status say RUNNING.
+6. Generate one TCP request and one UDP request from the selected app. Confirm the KNI traffic list shows records marked `VPN/TCP` and `VPN/UDP`, with byte counts and connected IP values where available.
+7. Confirm that stopping KNI VPN Capture closes the TUN and relay. Reconnect the previous VPN manually if Android does not restore it.
+
+Phase 4A stores L4 flow records and bounded byte previews. It does not export raw packet PCAP, identify a UID for every flow, decrypt TLS or parse HTTP/2/QUIC/WebSocket payloads. A successful unit test is not a substitute for this device test.

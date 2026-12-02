@@ -3,7 +3,9 @@ package com.khayali.kni
 import android.app.Application
 import androidx.room.Room
 import com.khayali.kni.db.KniDatabase
+import com.khayali.kni.dns.DnsNetworkBinding
 import com.khayali.kni.dns.DnsProfileEngine
+import com.khayali.kni.dns.DnsWireTransport
 import com.khayali.kni.dns.DnsResolverEngine
 import com.khayali.kni.net.DefaultOutboundConnectionManager
 import com.khayali.kni.net.HostOverrideEngine
@@ -39,6 +41,9 @@ class KniApplication : Application() {
     val hostOverrideEngine: HostOverrideEngine
         get() = HostOverrideEngine(database.hostOverrideDao())
 
+    /** Physical underlay binding installed only while the optional VPN Capture mode is active. */
+    val dnsNetworkBinding = DnsNetworkBinding()
+
     // Construction is side-effect free: Room reads/seeding occur only inside a worker/query path.
     val dnsProfileEngine: DnsProfileEngine by lazy {
         DnsProfileEngine(database.dnsProfileDao())
@@ -50,6 +55,8 @@ class KniApplication : Application() {
             profileDao = database.dnsProfileDao(),
             historyDao = database.dnsHistoryDao(),
             cacheDao = database.dnsCacheDao(),
+            transport = DnsWireTransport(dnsNetworkBinding),
+            networkBinding = dnsNetworkBinding,
         )
     }
 

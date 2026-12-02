@@ -7,13 +7,15 @@ plugins {
 android {
     namespace = "com.khayali.kni"
     compileSdk = 34
+    ndkVersion = "27.2.12479018"
 
     defaultConfig {
         applicationId = "com.khayali.kni"
         minSdk = 26
         targetSdk = 33
-        versionCode = 3
-        versionName = "0.3.0-phase3-dns-engine"
+        versionCode = 4
+        versionName = "0.4.0-phase4a-vpn-capture"
+        ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64") }
     }
 
     buildTypes {
@@ -29,6 +31,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    externalNativeBuild {
+        ndkBuild { path = file("src/main/jni/Android.mk") }
+    }
+
     packaging {
         resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" }
     }

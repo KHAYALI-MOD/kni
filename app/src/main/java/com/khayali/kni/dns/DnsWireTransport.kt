@@ -33,7 +33,9 @@ interface DnsTransport {
     fun query(profile: DnsProfileEntity, query: ByteArray): ByteArray
 }
 
-class DnsWireTransport : DnsTransport {
+class DnsWireTransport(
+    private val networkBinding: DnsNetworkBinding? = null,
+) : DnsTransport {
     private val dohClients = ConcurrentHashMap<String, OkHttpClient>()
 
     override fun query(profile: DnsProfileEntity, query: ByteArray): ByteArray {
@@ -51,7 +53,9 @@ class DnsWireTransport : DnsTransport {
 
     private fun queryUdp(profile: DnsProfileEntity, query: ByteArray): ByteArray {
         val destination = resolveServerAddresses(profile, profile.serverAddress, profile.strictMode).first()
-        DatagramSocket().use { socket ->
+        DatagramSocket(null).use { socket ->
+            networkBinding?.bind(socket)
+            socket.bind(null)
             socket.soTimeout = profile.timeoutMs
             // Connected UDP filters packets from any source other than the selected resolver.
             socket.connect(InetSocketAddress(destination, profile.port))
@@ -67,6 +71,7 @@ class DnsWireTransport : DnsTransport {
     private fun queryTcp(profile: DnsProfileEntity, query: ByteArray): ByteArray {
         val destination = resolveServerAddresses(profile, profile.serverAddress, profile.strictMode).first()
         Socket().use { socket ->
+            networkBinding?.bind(socket)
             socket.tcpNoDelay = true
             socket.connect(InetSocketAddress(destination, profile.port), profile.timeoutMs)
             socket.soTimeout = profile.timeoutMs
@@ -91,6 +96,7 @@ class DnsWireTransport : DnsTransport {
         }
         val destination = resolveServerAddresses(profile, profile.serverAddress ?: tlsHost, profile.strictMode).first()
         val raw = Socket()
+        networkBinding?.bind(raw)
         raw.connect(InetSocketAddress(destination, profile.port), profile.timeoutMs)
         raw.soTimeout = profile.timeoutMs
 
@@ -143,7 +149,14 @@ class DnsWireTransport : DnsTransport {
             throw DnsProtocolException("Strict DoH requires at least one numeric bootstrap IP")
         }
 
-        val cacheKey = listOf(url.toString(), profile.bootstrapIps, profile.timeoutMs, profile.strictMode).joinToString("|")
+        val network = networkBinding?.currentNetwork()
+        val cacheKey = listOf(
+            url.toString(),
+            profile.bootstrapIps,
+            profile.timeoutMs,
+            profile.strictMode,
+            network?.networkHandle?.toString().orEmpty(),
+        ).joinToString("|")
         val client = dohClients.getOrPut(cacheKey) {
             OkHttpClient.Builder()
                 .dns(object : Dns {
@@ -156,13 +169,17 @@ class DnsWireTransport : DnsTransport {
                                 "Strict DoH profile has no bootstrap IP for ${url.host}",
                             )
                         }
-                        return Dns.SYSTEM.lookup(hostname)
+                        return network?.getAllByName(hostname)?.toList()
+                            ?: Dns.SYSTEM.lookup(hostname)
                     }
                 })
                 .connectTimeout(profile.timeoutMs.toLong(), TimeUnit.MILLISECONDS)
                 .readTimeout(profile.timeoutMs.toLong(), TimeUnit.MILLISECONDS)
                 .writeTimeout(profile.timeoutMs.toLong(), TimeUnit.MILLISECONDS)
                 .callTimeout((profile.timeoutMs.toLong() * 2L).coerceAtMost(120_000L), TimeUnit.MILLISECONDS)
+                .apply {
+                    if (network != null) socketFactory(network.socketFactory)
+                }
                 .build()
         }
 
@@ -200,7 +217,9 @@ class DnsWireTransport : DnsTransport {
         if (IpValidator.isValidIp(host)) return listOf(IpValidator.parseNumeric(host))
         if (strict) throw DnsProtocolException("Strict DNS profile requires a numeric bootstrap IP")
         return try {
-            InetAddress.getAllByName(host).distinctBy { it.hostAddress }
+            val network = networkBinding?.currentNetwork()
+            (network?.getAllByName(host)?.toList() ?: InetAddress.getAllByName(host))
+                .distinctBy { it.hostAddress }
         } catch (error: Exception) {
             throw DnsProtocolException("System bootstrap lookup failed for $host", error)
         }

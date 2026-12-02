@@ -1,8 +1,8 @@
 # Khayali Network Inspector (KNI)
 
 **Application ID:** `com.khayali.kni`  
-**Current implementation branch:** `feature/kni-phase3-dns-engine`  
-**Current version:** `0.3.0-phase3-dns-engine`  
+**Current implementation branch:** `feature/kni-phase4-vpn-capture`  
+**Next build target:** `0.4.0-phase4a-vpn-capture` (CI pending)  
 **Minimum Android:** API 26; validated build target: Android SDK 34  
 **Primary device target:** Samsung Galaxy S21 FE / Android 13 / API 33
 
@@ -17,7 +17,8 @@ KNI is a real Android networking application, not a mock UI. Features are consid
 - Phase 3 DNS Engine: implemented and built; 48 JUnit tests passed.
 - Room v1→v2→v3 migrations and database restore path: implemented; real import of the user's Phase 1A database still requires a physical-device migration test.
 - VPNIFY egress path: not yet verified with a controlled external endpoint.
-- VpnService/TUN capture, TLS MITM, HTTP/2 parsing, WebSocket frame parsing, DoQ/QUIC and advanced rule actions are later phases.
+- Phase 4A VPN Capture TUN-to-SOCKS5 bridge is being implemented on `feature/kni-phase4-vpn-capture`; native build and CI verification are pending.
+- Raw packet PCAP, per-flow originating-app attribution, TLS MITM, HTTP/2 parsing, WebSocket frame parsing, DoQ/QUIC and advanced rule actions remain incomplete.
 
 ## Phase 1A — Proxy Mode
 
@@ -131,9 +132,34 @@ Each hosted CI Debug APK is signed with the runner's ephemeral debug certificate
 
 See `docs/VERIFICATION.md` and `docs/DEVICE-SMOKE-TEST.md` for the exact evidence and remaining device checks.
 
+## Phase 4A — Optional VPN Capture / L4 flow bridge
+
+**Status: implementation in progress on `feature/kni-phase4-vpn-capture`; do not treat this branch as a verified phone build until its CI run passes.**
+
+Planned execution path:
+
+`Android VpnService TUN → HevSocks5Tunnel 2.20.0 → local SOCKS5 TCP/UDP relay → KNI ResolutionPipeline → protected and underlay-bound outbound sockets`.
+
+The Phase 4A implementation adds:
+
+- Separate, user-started `VpnCaptureService` with Android's VPN consent flow and foreground notification.
+- IPv4 and IPv6 default TUN routes.
+- HevSocks5Tunnel userspace TUN-to-SOCKS5 engine, pinned to upstream tag `2.20.0`.
+- SOCKS5 CONNECT and UDP ASSOCIATE relay.
+- KNI DNS and Host Override path for SOCKS destinations when the destination hostname is available.
+- Explicit binding of KNI-owned DNS and upstream sockets to a non-VPN underlay to avoid DNS recursion and TUN loops.
+- Selected-app capture or all-app capture excluding KNI itself.
+- TCP/UDP flow metadata, byte counters, bounded raw payload previews and Room traffic records.
+
+**Boundaries:** this is L4 stream/datagram flow capture. It is not raw per-packet PCAP, does not identify the originating UID for each flow, does not decrypt TLS, and does not parse HTTP/2, QUIC or WebSocket frames. Fragmentation and TCP/IP processing are handled by the pinned userspace engine, not by KNI's Kotlin SOCKS relay.
+
+Starting this mode establishes a new Android VPN and normally replaces the currently active VPN, including VPNIFY. It is never started automatically, and KNI does not edit VPNIFY settings or promise simultaneous operation. Stopping KNI does not guarantee Android will reconnect the previous VPN.
+
+Proxy Mode remains a separate explicit-proxy path and is the mode intended for continued operation with VPNIFY.
+
 ## Remaining roadmap
 
-1. Phase 4 — optional Android VpnService/TUN Capture. Android permits only one active VPN service per user/profile in normal operation; it may replace VPNIFY. This mode must remain opt-in and must not claim simultaneous operation without a real integration.
+1. Phase 4B — raw packet PCAP export, packet-level DNS capture, app/flow attribution, session management and additional TUN diagnostics beyond Phase 4A.
 3. Phase 5 — TLS metadata, supported MITM cases and HTTP/2 parsing. TLS interception is not implied by CONNECT tunneling.
 4. Phase 6 — WebSocket frame/message parser.
 5. Phase 7 — Compose, Repeat/Repeat+, Rewrite, Block/Allow and rules engine.
@@ -143,6 +169,7 @@ See `docs/VERIFICATION.md` and `docs/DEVICE-SMOKE-TEST.md` for the exact evidenc
 ## Security and privacy
 
 - No KNI CA private key is created by the current phases.
+- HevSocks5Tunnel 2.20.0 and its pinned submodule notices are bundled and documented in `THIRD_PARTY_NOTICES.md`.
 - Traffic and database records are local by default.
 - No secrets, signing keys, tokens or keystores belong in Git.
 - Listener binds to loopback, not `0.0.0.0`.

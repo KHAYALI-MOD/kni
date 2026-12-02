@@ -30,6 +30,7 @@ class DnsResolverEngine(
     private val historyDao: DnsHistoryDao,
     private val cacheDao: DnsCacheDao,
     private val transport: DnsTransport = DnsWireTransport(),
+    private val networkBinding: DnsNetworkBinding? = null,
 ) {
     fun query(
         queryName: String,
@@ -201,8 +202,9 @@ class DnsResolverEngine(
             val callbackExecutor = Executor { command ->
                 Thread(command, "KNI-SystemDnsCallback").apply { isDaemon = true }.start()
             }
+            val queryNetwork = networkBinding?.currentNetwork()
             DnsResolver.getInstance().rawQuery(
-                null,
+                queryNetwork,
                 query.bytes,
                 DnsResolver.FLAG_NO_CACHE_LOOKUP or DnsResolver.FLAG_NO_CACHE_STORE,
                 callbackExecutor,
@@ -234,7 +236,8 @@ class DnsResolverEngine(
             throw DnsProtocolException("Generic System DNS queries require Android 10/API 29 or later")
         }
         val addresses = try {
-            InetAddress.getAllByName(name).toList()
+            val network = networkBinding?.currentNetwork()
+            network?.getAllByName(name)?.toList() ?: InetAddress.getAllByName(name).toList()
         } catch (error: Exception) {
             throw DnsProtocolException("Android system resolver could not resolve $name", error)
         }

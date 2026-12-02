@@ -134,9 +134,23 @@ One-time transition:
 
 Never commit or upload the private keystore or passwords.
 
+
+## Phase 4A implementation status
+
+The branch `feature/kni-phase4-vpn-capture` contains the initial VPN Capture implementation, but its NDK build and CI run have not yet been verified at the time this record was edited.
+
+- Native engine pinned: HevSocks5Tunnel 2.20.0, commit `75dbc1e9ace6c70d3d1b94df7c283efe1de7effc`.
+- New tests: SOCKS5 IPv4/domain/IPv6 and UDP frame tests, TCP loopback relay, UDP loopback relay.
+- Expected minimum CI test count: 59.
+- Runtime model: TUN-to-SOCKS5 L4 flow capture with TCP/UDP counters and bounded previews.
+- Not implemented in this milestone: raw packet PCAP export, per-flow originating UID attribution, TLS decryption, HTTP/2 parsing and QUIC/WebSocket decoding.
+- Device test is pending. VPN Capture is opt-in and normally replaces the active VPN, including VPNIFY. Do not infer simultaneous VPN operation.
+
+The Phase 3 evidence above remains the last verified build evidence; replace it only after the Phase 4A workflow completes successfully and its APK/report are inspected.
+
 ## Remaining roadmap
 
-- Phase 4: optional VpnService/TUN capture. Android normally allows one active VPN service per user/profile; this may replace VPNIFY. Keep it opt-in.
+- Phase 4B: packet-level PCAP export, per-flow UID attribution and packet metadata beyond the Phase 4A L4 bridge.
 - Phase 5: TLS metadata, supported MITM cases and actual HTTP/2 parser.
 - Phase 6: WebSocket frame/message parser.
 - Phase 7: Compose, Repeat/Repeat+, Rewrite, Block/Allow and rule engine.

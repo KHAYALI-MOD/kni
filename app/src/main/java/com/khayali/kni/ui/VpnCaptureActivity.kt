@@ -1,0 +1,258 @@
+package com.khayali.kni.ui
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.VpnService
+import android.os.Build
+import android.os.Bundle
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+import androidx.core.content.ContextCompat
+import com.khayali.kni.service.VpnCaptureService
+
+class VpnCaptureActivity : Activity() {
+    private data class LaunchableApp(val label: String, val packageName: String)
+
+    private val selectedPackages = linkedSetOf<String>()
+    private var apps: List<LaunchableApp> = emptyList()
+    private lateinit var root: LinearLayout
+    private lateinit var statusText: TextView
+    private lateinit var selectionText: TextView
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        selectedPackages += getSharedPreferences(VpnCaptureService.PREFS, MODE_PRIVATE)
+            .getStringSet(KEY_SELECTED_APPS, emptySet())
+            .orEmpty()
+        apps = loadLaunchableApps()
+        buildUi()
+        refreshStatus()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::statusText.isInitialized) refreshStatus()
+    }
+
+    private fun buildUi() {
+        val scroll = ScrollView(this)
+        root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(18), dp(18), dp(24))
+        }
+        scroll.addView(root)
+        setContentView(scroll)
+
+        root.addView(text("VPN CAPTURE MODE", 23f, true))
+        root.addView(text("Separate Android VPN mode · Phase 4A", 14f, false))
+        root.addView(spacer(14))
+        root.addView(text(
+            "IMPORTANT: Android normally allows one active VPN per user/profile. Starting KNI VPN Capture replaces the active VPN service, including VPNIFY. KNI does not modify VPNIFY settings and cannot promise simultaneous operation. Stopping KNI does not guarantee that Android automatically reconnects the previous VPN.",
+            14f,
+            false,
+        ))
+        root.addView(spacer(12))
+        root.addView(text(
+            "This milestone captures TCP streams and UDP datagram flows through a TUN-to-SOCKS5 bridge. It records flow metadata and bounded payload previews. Raw packet PCAP export, per-flow app attribution, TLS decryption and HTTP parsing are not included yet.",
+            13f,
+            false,
+        ))
+        root.addView(spacer(18))
+
+        statusText = text("Checking capture state…", 15f, true)
+        root.addView(statusText)
+
+        selectionText = text("", 13f, false)
+        root.addView(selectionText)
+        root.addView(button("CHOOSE APPS") { chooseApps() })
+        root.addView(spacer(8))
+        root.addView(button("START VPN CAPTURE") { confirmStart() })
+        root.addView(button("STOP KNI VPN CAPTURE") { stopCapture() })
+        root.addView(button("REFRESH STATUS") { refreshStatus() })
+    }
+
+    private fun chooseApps() {
+        if (apps.isEmpty()) {
+            toast("No launchable applications were found")
+            return
+        }
+        val labels = apps.map { "${it.label}  ·  ${it.packageName}" }.toTypedArray()
+        val checked = apps.map { it.packageName in selectedPackages }.toBooleanArray()
+        AlertDialog.Builder(this)
+            .setTitle("Capture only selected apps")
+            .setMultiChoiceItems(labels, checked) { _, which, isChecked ->
+                val selectedPackage = apps[which].packageName
+                if (isChecked) selectedPackages.add(selectedPackage) else selectedPackages.remove(selectedPackage)
+                persistSelection()
+                updateSelectionText()
+            }
+            .setPositiveButton("DONE", null)
+            .setNeutralButton("CLEAR — ALL APPS") { _, _ ->
+                selectedPackages.clear()
+                persistSelection()
+                updateSelectionText()
+            }
+            .show()
+    }
+
+    private fun confirmStart() {
+        val mode = if (selectedPackages.isEmpty()) {
+            "All applications except KNI"
+        } else {
+            "${selectedPackages.size} selected application(s)"
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Start KNI VPN Capture?")
+            .setMessage(
+                "$mode will be routed into KNI's VPN interface. Android will replace the active VPN service if one is running. Continue to the Android VPN consent screen?",
+            )
+            .setNegativeButton("CANCEL", null)
+            .setPositiveButton("CONTINUE") { _, _ -> authorizeAndStart() }
+            .show()
+    }
+
+    private fun authorizeAndStart() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
+            toast("Grant notifications, then tap START VPN CAPTURE again")
+            return
+        }
+
+        val permissionIntent = VpnService.prepare(this)
+        if (permissionIntent != null) {
+            startActivityForResult(permissionIntent, REQUEST_VPN_PERMISSION)
+        } else {
+            startVpnService()
+        }
+    }
+
+    private fun startVpnService() {
+        val intent = Intent(this, VpnCaptureService::class.java).apply {
+            putStringArrayListExtra(
+                VpnCaptureService.EXTRA_ALLOWED_PACKAGES,
+                ArrayList(selectedPackages),
+            )
+        }
+        try {
+            ContextCompat.startForegroundService(this, intent)
+            toast("KNI VPN Capture is starting")
+        } catch (error: Exception) {
+            toast(error.message ?: "Could not start KNI VPN Capture")
+        }
+    }
+
+    private fun stopCapture() {
+        startService(
+            Intent(this, VpnCaptureService::class.java)
+                .setAction(VpnCaptureService.ACTION_STOP),
+        )
+        toast("Stop requested")
+        statusText.postDelayed({ refreshStatus() }, 500)
+    }
+
+    private fun refreshStatus() {
+        if (!::statusText.isInitialized) return
+        val prefs = getSharedPreferences(VpnCaptureService.PREFS, MODE_PRIVATE)
+        val running = prefs.getBoolean(VpnCaptureService.KEY_RUNNING, false)
+        val error = prefs.getString(VpnCaptureService.KEY_ERROR, null)
+        val mode = prefs.getString(VpnCaptureService.KEY_MODE, null)
+        statusText.text = when {
+            running -> "STATUS: RUNNING · ${mode ?: "VPN capture"}\nKNI currently owns the Android VPN slot."
+            !error.isNullOrBlank() -> "STATUS: STOPPED\nLast error: $error"
+            else -> "STATUS: STOPPED"
+        }
+        updateSelectionText()
+    }
+
+    private fun updateSelectionText() {
+        selectionText.text = if (selectedPackages.isEmpty()) {
+            "Application filter: all apps except KNI"
+        } else {
+            "Application filter: ${selectedPackages.size} selected app(s)"
+        }
+    }
+
+    private fun persistSelection() {
+        getSharedPreferences(VpnCaptureService.PREFS, MODE_PRIVATE).edit()
+            .putStringSet(KEY_SELECTED_APPS, selectedPackages.toSet())
+            .apply()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun loadLaunchableApps(): List<LaunchableApp> {
+        val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        return packageManager.queryIntentActivities(launcher, 0)
+            .mapNotNull { info ->
+                val selectedPackage = info.activityInfo?.packageName ?: return@mapNotNull null
+                if (selectedPackage == this@VpnCaptureActivity.packageName) return@mapNotNull null
+                LaunchableApp(
+                    label = info.loadLabel(packageManager).toString(),
+                    packageName = selectedPackage,
+                )
+            }
+            .distinctBy { it.packageName }
+            .sortedBy { it.label.lowercase() }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_VPN_PERMISSION) {
+            if (resultCode == RESULT_OK) {
+                startVpnService()
+            } else {
+                toast("VPN authorization was not granted")
+            }
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_NOTIFICATIONS && grantResults.firstOrNull() != PackageManager.PERMISSION_GRANTED) {
+            toast("Notifications are disabled; foreground capture may be harder to monitor")
+        }
+    }
+
+    private fun text(value: String, size: Float, bold: Boolean) = TextView(this).apply {
+        text = value
+        textSize = size
+        if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
+        setPadding(dp(4), dp(8), dp(4), dp(8))
+    }
+
+    private fun button(value: String, action: () -> Unit) = Button(this).apply {
+        text = value
+        isAllCaps = false
+        setOnClickListener { action() }
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+        ).apply { topMargin = dp(6) }
+    }
+
+    private fun spacer(height: Int) = TextView(this).apply {
+        layoutParams = LinearLayout.LayoutParams(1, dp(height))
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+
+    companion object {
+        private const val REQUEST_VPN_PERMISSION = 4_100
+        private const val REQUEST_NOTIFICATIONS = 4_101
+        private const val KEY_SELECTED_APPS = "vpn_selected_app_packages"
+    }
+}

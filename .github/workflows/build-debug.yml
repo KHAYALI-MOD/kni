@@ -8,6 +8,7 @@ on:
       - feature/kni-phase1a
       - feature/kni-phase2-host-override
       - feature/kni-phase3-dns-engine
+      - feature/kni-phase4-vpn-capture
   pull_request:
   workflow_dispatch:
 
@@ -25,6 +26,8 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v7.0.1
+        with:
+          submodules: recursive
 
       - name: Set up JDK 17
         uses: actions/setup-java@v6.3.0
@@ -36,7 +39,7 @@ jobs:
         uses: android-actions/setup-android@v4.0.4
 
       - name: Install Android SDK components
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools" "ndk;27.2.12479018"
 
       - name: Set up Gradle 8.5
         uses: gradle/actions/setup-gradle@v6.4.1
@@ -69,8 +72,8 @@ jobs:
               for key in totals:
                   totals[key] += int(root.attrib.get(key, "0"))
           print("JUnit results:", totals)
-          if totals["tests"] < 48:
-              raise SystemExit(f"Expected at least 48 executed tests, found {totals['tests']}")
+          if totals["tests"] < 59:
+              raise SystemExit(f"Expected at least 59 executed tests, found {totals['tests']}")
           if totals["failures"] or totals["errors"]:
               raise SystemExit("JUnit reports contain failures or errors")
           PY
@@ -90,7 +93,7 @@ jobs:
             echo "## KNI Debug APK"
             echo
             echo "- Application ID: com.khayali.kni"
-            echo "- Version: 0.3.0-phase3-dns-engine"
+            echo "- Version: 0.4.0-phase4a-vpn-capture"
             echo "- SHA-256: $SHA256"
             echo "- Size: $SIZE bytes"
           } >> "$GITHUB_STEP_SUMMARY"
