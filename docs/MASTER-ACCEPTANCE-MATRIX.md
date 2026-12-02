@@ -28,9 +28,9 @@ This document maps the original `MASTER_ENGINEERING_PROMPT.txt` to observable so
 | HTTPS CONNECT | Opaque TCP tunnel; TLS payload is not decrypted or parsed |
 | Host Override | Exact and leading-label wildcard rules, optional port, preferred/backup IPs, failover, enable/disable, favorite, remark, expiry; integrated into the outbound resolution path |
 | DNS | System DNS, UDP, TCP, DoT and RFC 8484 DoH code paths; profiles, timeout/retry/failover, cache and history |
-| Database | Room traffic/Host/DNS storage, ZIP backup/restore, explicit migrations; this follow-up adds traffic Favorite/Remark in Room v4 |
+| Database | Room traffic/Host/DNS storage, ZIP backup/restore, explicit v1→v4 migrations; Favorite records are retained when normal history is trimmed |
 | Phase 4A VPN Capture | Optional Android VpnService + TUN-to-SOCKS5 native bridge; TCP/UDP L4 flow records, byte counters and bounded previews |
-| Local traffic actions | Favorite/Unfavorite, Remark save/clear, favorites-only list, Copy menu and local Delete are implemented in source; current Copy/Delete change awaits CI and device smoke test |
+| Local traffic actions | Favorite/Unfavorite, Remark save/clear, database-backed search, favorites-only filter, Copy menu and local Delete are implemented in source; 0.4.2 search/retention awaits CI and device smoke test |
 
 ## Partially implemented or awaiting device proof
 

@@ -54,7 +54,7 @@ Target package: `com.khayali.kni`
 3. Phase 3 — DNS profiles, UDP/TCP DNS, DoT/DoH transports, resolver cache/history and integration with outbound resolution. These are KNI-controlled resolution paths, not Android-wide DNS.
 4. Phase 4A — optional Android VPN capture using HEV TUN-to-SOCKS5; TCP/UDP L4 flows and bounded previews.
 5. Room schema — v1→v2→v3→v4. Room v4 adds traffic Favorite/Remark columns non-destructively.
-6. Traffic UI — Favorite/Unfavorite, Remark save/clear, favorites-only filtering. The 0.4.1 source also adds Copy and local Delete actions.
+6. Traffic UI — Favorite/Unfavorite, Remark save/clear, favorites-only filtering, Copy and local Delete. The 0.4.2 source adds database-backed traffic search and Favorite-preserving history retention.
 
 ## CI evidence and current source state
 
@@ -63,6 +63,8 @@ Target package: `com.khayali.kni`
 - Run #45 on commit `6bc8b2a7d2de144f19bc5d892ef54e14bd110041`: **success**, 59 tests / 0 failures / 0 ignored. It produced versionCode 4 / versionName `0.4.0-phase4a-vpn-capture`; APK SHA-256 `273612a8a386588ec8742b96e02ce10736f467a778950347a270c929270f203a`.
 - The next source commit carries versionCode 5 / versionName `0.4.1-phase4a-traffic-actions`. Its own GitHub Actions run must pass before its APK is distributed.
 - The CI APK is a Debug build, signed with the runner's ephemeral debug key. It is not a stable release-signed APK and may not update an installation signed by another certificate.
+- Run #46 verified versionCode 5 / 0.4.1, 59 tests, APK v2 signature and artifact upload. SHA-256: `bfe5406ed1d9484fbf45f3cdaa8f9084bd28918404942b251140d6b7494e3976`.
+- Current follow-up source bumps versionCode 6 / 0.4.2 with database search and Favorite-preserving retention; it must pass its own CI run.
 
 ## Remaining requirements — do not mark complete without evidence
 
@@ -90,3 +92,7 @@ The KNI repository currently pins HEV as a Git submodule at commit `75dbc1e9ace6
 6. Continue WebSocket, request actions/rules, QUIC/HTTP/3, diagnostics and release signing in that order.
 
 Never label a feature complete because a screen or button exists. Require source path + tests + device evidence appropriate to the feature.
+
+## Favorite-preserving retention and database search
+
+The Room DAO deletes only non-favorite traffic rows outside the newest configured window. Favorite rows are retained regardless of age. The UI search query is executed in SQLite and searches hostname, URL, connected IP, method and protocol; it can be combined with favorites-only filtering. CI extracts and runs the exact query strings from `TrafficDao.kt` against an in-memory SQLite database to test these semantics.

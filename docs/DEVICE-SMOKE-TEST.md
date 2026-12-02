@@ -155,3 +155,12 @@ Run this only with the Phase 4A APK after its native CI build has passed, and on
 7. Confirm that stopping KNI VPN Capture closes the TUN and relay. Reconnect the previous VPN manually if Android does not restore it.
 
 Phase 4A stores L4 flow records and bounded byte previews. It does not export raw packet PCAP, identify a UID for every flow, decrypt TLS or parse HTTP/2/QUIC/WebSocket payloads. A successful unit test is not a substitute for this device test.
+
+
+## Traffic search and retention — 0.4.2
+
+1. Search for a known Hostname, URL fragment, connected IP, HTTP method and protocol. Confirm results are drawn from the database, not just currently visible rows.
+2. Enable favorites-only, search for a known favorite and a known non-favorite; only the favorite should remain.
+3. Favorite several older records, then generate more than the normal retention window of new traffic records.
+4. Confirm the Favorite records remain available while older non-favorite history is trimmed.
+5. Clear the search field and turn off favorites-only; confirm the normal recent history appears.

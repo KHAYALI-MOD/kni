@@ -2,7 +2,7 @@
 
 **Application ID:** `com.khayali.kni`  
 **Current implementation branch:** `feature/kni-phase4-vpn-capture`  
-**Current build target:** `0.4.1-phase4a-traffic-actions` (Copy/Delete and versionCode 5; current CI run must pass before distribution)  
+**Current build target:** `0.4.2-traffic-search-retention` (database search, favorites-preserving retention; current CI run must pass before distribution)  
 **Minimum Android:** API 26; validated build target: Android SDK 34  
 **Primary device target:** Samsung Galaxy S21 FE / Android 13 / API 33
 
@@ -15,10 +15,10 @@ KNI is a real Android networking application, not a mock UI. Features are consid
 - Phase 2 Host Override Engine: implemented and built.
 - Phase 2 database ZIP backup/restore and Room v1→v2 migration: implemented.
 - Phase 3 DNS Engine: implemented and built; 48 JUnit tests passed.
-- Room v1→v2→v3→v4 migrations and database restore path: implemented in source; real import of the user's Phase 1A database still requires a physical-device migration test.
+- Room v1→v2→v3→v4 migrations and database restore path: implemented in source; traffic Favorite records are excluded from normal history trimming; real import of the user's Phase 1A database still requires a physical-device migration test.
 - VPNIFY egress path: not yet verified with a controlled external endpoint.
 - Phase 4A VPN Capture TUN-to-SOCKS5 bridge is implemented; baseline native build and CI passed in run #43, and Room v4/Favorite/Remark passed run #45 (59/59 JUnit). Physical-device and VPNIFY egress verification remain pending.
-- Raw packet PCAP, per-flow originating-app attribution, TLS MITM, HTTP/2 parsing, WebSocket frame parsing, DoQ/QUIC and advanced rule actions remain incomplete.
+- Search across stored traffic, Favorite-preserving retention, Favorite/Remark, Copy and local Delete are implemented in source. Raw packet PCAP, per-flow originating-app attribution, TLS MITM, HTTP/2 parsing, WebSocket frame parsing, DoQ/QUIC and advanced rule actions remain incomplete.
 
 ## Phase 1A — Proxy Mode
 
@@ -181,3 +181,5 @@ Proxy Mode remains a separate explicit-proxy path and is the mode intended for c
 - Original specification: [MASTER_ENGINEERING_PROMPT.txt](MASTER_ENGINEERING_PROMPT.txt).
 - Project state and handoff notes: [docs/PROJECT-CONTINUITY.md](docs/PROJECT-CONTINUITY.md).
 - Requirement-by-requirement status: [docs/MASTER-ACCEPTANCE-MATRIX.md](docs/MASTER-ACCEPTANCE-MATRIX.md).
+
+- Traffic DAO search and retention SQL are exercised against SQLite in CI by `tools/test-traffic-dao-sql.py`.

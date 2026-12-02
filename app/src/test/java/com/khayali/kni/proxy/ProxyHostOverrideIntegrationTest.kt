@@ -398,6 +398,14 @@ class ProxyHostOverrideIntegrationTest {
         override fun favorites(limit: Int): List<TrafficEntity> =
             inserted.filter { it.favorite }.take(limit)
 
+        override fun search(query: String, favoritesOnly: Boolean, limit: Int): List<TrafficEntity> =
+            inserted.filter { item ->
+                (!favoritesOnly || item.favorite) &&
+                    (query.isBlank() || listOf(
+                        item.hostname, item.url, item.connectedIp.orEmpty(), item.method, item.protocol,
+                    ).any { it.contains(query, ignoreCase = true) })
+            }.take(limit)
+
         override fun setFavorite(id: Long, favorite: Boolean) {
             val index = inserted.indexOfFirst { it.id == id }
             if (index >= 0) inserted[index] = inserted[index].copy(favorite = favorite)
@@ -413,7 +421,10 @@ class ProxyHostOverrideIntegrationTest {
         }
 
         override fun trimTo(maxRows: Int) {
-            while (inserted.size > maxRows) inserted.removeAt(0)
+            val recentNonFavorites = inserted.filterNot { it.favorite }
+                .takeLast(maxRows.coerceAtLeast(0))
+                .toSet()
+            inserted.removeIf { !it.favorite && it !in recentNonFavorites }
         }
     }
 }

@@ -39,6 +39,7 @@ class MainActivity : Activity() {
     private lateinit var statusText: TextView
     private lateinit var hostList: LinearLayout
     private lateinit var trafficList: LinearLayout
+    private lateinit var trafficSearchInput: EditText
     private lateinit var hostnameInput: EditText
     private lateinit var ipInput: EditText
     private lateinit var backupIpsInput: EditText
@@ -138,8 +139,14 @@ class MainActivity : Activity() {
 
         root.addView(spacer(18))
         section("CAPTURED TRAFFIC")
+        trafficSearchInput = edit("URL, Host, IP, Method, Protocol", "Search stored traffic")
+        root.addView(trafficSearchInput)
         val trafficControls = row()
-        trafficControls.addView(button("REFRESH") { refreshData() }, weighted())
+        trafficControls.addView(button("SEARCH") { refreshData() }, weighted())
+        trafficControls.addView(button("CLEAR") {
+            trafficSearchInput.setText("")
+            refreshData()
+        }, weighted())
         trafficFilterButton = button("SHOW FAVORITES ONLY") {
             favoritesOnly = !favoritesOnly
             trafficFilterButton.text = if (favoritesOnly) "SHOW ALL TRAFFIC" else "SHOW FAVORITES ONLY"
@@ -312,12 +319,13 @@ class MainActivity : Activity() {
 
     private fun refreshData() {
         if (!::statusText.isInitialized) return
+        val searchQuery = trafficSearchInput.text.toString().trim()
+        val showFavorites = favoritesOnly
         worker.execute {
             val app = application as KniApplication
             val mappings = runCatching { app.hostOverrideEngine.list() }.getOrDefault(emptyList())
             val traffic = runCatching {
-                if (favoritesOnly) app.database.trafficDao().favorites(100)
-                else app.database.trafficDao().latest(100)
+                app.database.trafficDao().search(searchQuery, showFavorites, 100)
             }.getOrDefault(emptyList())
             val prefs = getSharedPreferences(ProxyForegroundService.PREFS, MODE_PRIVATE)
             val isRunning = prefs.getBoolean(ProxyForegroundService.KEY_RUNNING, false)
@@ -494,14 +502,14 @@ class MainActivity : Activity() {
                 else -> {
                     label = "KNI Traffic Metadata"
                     value = buildString {
-                        append("URL: ").append(item.url).append("\\n")
-                        append("Host: ").append(item.hostname).append("\\n")
-                        append("Connected IP: ").append(item.connectedIp.orEmpty()).append("\\n")
-                        append("Resolution: ").append(item.resolutionSource.orEmpty()).append("\\n")
-                        append("Protocol: ").append(item.protocol).append("\\n")
-                        append("Status: ").append(item.statusCode ?: "unknown").append("\\n")
-                        append("Bytes uploaded: ").append(item.bytesUploaded).append("\\n")
-                        append("Bytes downloaded: ").append(item.bytesDownloaded).append("\\n")
+                        append("URL: ").append(item.url).append("\n")
+                        append("Host: ").append(item.hostname).append("\n")
+                        append("Connected IP: ").append(item.connectedIp.orEmpty()).append("\n")
+                        append("Resolution: ").append(item.resolutionSource.orEmpty()).append("\n")
+                        append("Protocol: ").append(item.protocol).append("\n")
+                        append("Status: ").append(item.statusCode ?: "unknown").append("\n")
+                        append("Bytes uploaded: ").append(item.bytesUploaded).append("\n")
+                        append("Bytes downloaded: ").append(item.bytesDownloaded).append("\n")
                         append("Duration: ").append(item.durationMs).append(" ms")
                     }
                 }

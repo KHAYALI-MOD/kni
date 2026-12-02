@@ -191,3 +191,22 @@ The Phase 4A baseline now supersedes the Phase 3 build evidence. Run #43 passed 
 ## Current 0.4.1 follow-up
 
 The source tip adds local traffic Copy and Delete actions and bumps versionCode to 5. These changes post-date run #45 and are **not verified until the workflow run for the current commit succeeds**. Do not use the run #45 APK as the 0.4.1 package.
+
+
+## 0.4.1 CI verification — run #46 (2026-12-02)
+
+- GitHub Actions: [Run #46 — Build Debug APK](https://github.com/KHAYALI-MOD/kni/actions/runs/46997853882).
+- Commit: `4d817bc2f853f147f7370190ebc18988aaa7be81`.
+- Result: **success** — separate Assemble Debug APK, Run unit tests, JUnit gate, APK signature verification, SHA-256 and both artifact uploads succeeded.
+- JUnit: **59 tests, 0 failures, 0 errors, 0 skipped**, 0.290 seconds.
+- APK version: versionCode `5`, versionName `0.4.1-phase4a-traffic-actions`.
+- APK binary size: `4,323,056` bytes.
+- Independently downloaded APK SHA-256: `bfe5406ed1d9484fbf45f3cdaa8f9084bd28918404942b251140d6b7494e3976`.
+- `apksigner verify`: passed; APK Signature Scheme v2 verified; one signer.
+- Debug signer certificate SHA-256: `a13198f05288b7e4ba4d5fc14ae9f6f06fdd8916d7161960d671b8e8b501a0d4`.
+- Artifact IDs: Debug APK `15667742467`; test report `15668797087`.
+- This is still a hosted Debug APK signed by an ephemeral Android Debug certificate, not a stable user-release signature.
+
+## Current 0.4.2 follow-up
+
+The source adds database-backed traffic search, Favorite-preserving history retention, and a Python SQLite contract test that executes the exact SQL in `TrafficDao.kt`. These changes post-date run #46 and require their own CI run before distribution.

@@ -1,3 +1,13 @@
+## 0.4.2-traffic-search-retention — CI pending
+
+- Added database-backed traffic search over hostname, URL, IP, method and protocol.
+- Search can be combined with favorites-only filtering.
+- Updated history retention so normal trimming preserves every Favorite and trims only the newest bounded non-favorite rows.
+- Corrected copied metadata line breaks.
+- Added a CI SQLite contract test that extracts and executes the exact search/retention SQL from `TrafficDao.kt`.
+- Bumps app version to versionCode 6 / versionName `0.4.2-traffic-search-retention`.
+- Run #46 verified the 0.4.1 Copy/Delete source (59 tests, 0 failures) and signature verification; this 0.4.2 update must pass its own CI run.
+
 ## 0.4.1-phase4a-traffic-actions — CI pending
 
 Phase 4A source and native build were verified in GitHub Actions run #43 (59 tests passed). Physical-device validation remains pending.

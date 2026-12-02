@@ -80,6 +80,9 @@ jobs:
               raise SystemExit("JUnit reports contain failures or errors")
           PY
 
+      - name: Verify Traffic DAO SQLite query semantics
+        run: python3 tools/test-traffic-dao-sql.py
+
       - name: Verify APK and calculate SHA-256
         id: apk
         shell: bash

@@ -16,6 +16,22 @@ interface TrafficDao {
     @Query("SELECT * FROM traffic WHERE favorite = 1 ORDER BY createdAt DESC LIMIT :limit")
     fun favorites(limit: Int): List<TrafficEntity>
 
+    @Query("""
+        SELECT * FROM traffic
+        WHERE (:favoritesOnly = 0 OR favorite = 1)
+          AND (
+              :query = ''
+              OR hostname LIKE '%' || :query || '%'
+              OR url LIKE '%' || :query || '%'
+              OR connectedIp LIKE '%' || :query || '%'
+              OR method LIKE '%' || :query || '%'
+              OR protocol LIKE '%' || :query || '%'
+          )
+        ORDER BY createdAt DESC
+        LIMIT :limit
+    """)
+    fun search(query: String, favoritesOnly: Boolean, limit: Int): List<TrafficEntity>
+
     @Query("UPDATE traffic SET favorite = :favorite WHERE id = :id")
     fun setFavorite(id: Long, favorite: Boolean)
 
@@ -25,6 +41,6 @@ interface TrafficDao {
     @Query("DELETE FROM traffic WHERE id = :id")
     fun deleteById(id: Long)
 
-    @Query("DELETE FROM traffic WHERE id NOT IN (SELECT id FROM traffic ORDER BY createdAt DESC LIMIT :maxRows)")
+    @Query("DELETE FROM traffic WHERE favorite = 0 AND id NOT IN (SELECT id FROM traffic WHERE favorite = 0 ORDER BY createdAt DESC LIMIT :maxRows)")
     fun trimTo(maxRows: Int)
 }
