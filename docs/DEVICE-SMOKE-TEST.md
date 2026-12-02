@@ -1,126 +1,140 @@
-# KNI Phase 2 — Device Smoke Test and Upgrade
+# KNI Phase 3 — Device Smoke Test and Upgrade
 
 Target: Samsung Galaxy S21 FE / Android 13 / API 33.
 
-## A. Preserve the Phase 1A database before switching APK signature
+## A. Preserve the Phase 1A database before changing APK signature
 
-The delivered Phase 1A and Phase 2 APKs have different signing certificates, so Android will reject Phase 2 as a direct update. Do not uninstall the old app before backing up its database.
+The Phase 1A and Phase 3 CI APKs are not guaranteed to share a signing certificate. Hosted CI debug certificates are ephemeral. Android rejects an in-place update when the signing certificates differ.
 
-1. Keep VPNIFY connected; this script does not change its settings.
+Do not uninstall the installed Phase 1A app until its local database ZIP backup has been created and checked.
+
+1. Keep VPNIFY connected; this procedure does not change its settings.
 2. Stop KNI if it is running.
-3. In Termux, run `termux-setup-storage` once if shared Downloads access has not been granted.
-4. Download `tools/backup-phase1a-db.sh` from this repository and run:
+3. In Termux, run termux-setup-storage once if shared Downloads access is not configured.
+4. Download tools/backup-phase1a-db.sh from the KNI repository and save it under Downloads.
+5. Run:
 
-```bash
+~~~bash
 bash ~/storage/downloads/backup-phase1a-db.sh
-```
+~~~
 
-The script uses Shizuku `rish` and Android `run-as` to copy the debuggable Phase 1A app's `databases/kni.db` and optional WAL/SHM files, validates the SQLite header and creates a ZIP in Downloads. It does not require Root. It has not been executed on the user's device yet.
+The script uses Shizuku rish and Android run-as to copy the debuggable Phase 1A app's databases/kni.db and optional WAL/SHM files, validates the SQLite header and creates a ZIP in Downloads. It does not require Root. It has not yet been executed on the phone.
 
-If `rish` fails or times out, do not turn off VPNIFY to work around it. Run the same Shizuku-authorized shell commands through an available MT Manager/Shizuku terminal, or use an already-paired Termux ADB shell.
+Check that the ZIP exists, is non-zero in size and stays outside the app before uninstalling anything. Keep a second copy.
 
-Check that the generated ZIP exists and has non-zero size before uninstalling anything. Keep a second copy outside the app.
+If rish fails or times out, do not disable VPNIFY to work around it. Use another already-authorized Shizuku terminal or paired ADB shell.
 
-## B. Create a persistent local signing key and re-sign Phase 2
+## B. Create a persistent local signing key
 
-The delivered Phase 1A and Phase 2 CI APKs were verified to have different signing certificates. Hosted CI Debug signing is ephemeral and can change between runs. Because the certificates do not match, one uninstall is needed for the initial transition. For subsequent updates, use one persistent private key.
+Create the private keystore once in Termux:
 
-In Termux, create a private PKCS#12 keystore once:
-
-```bash
+~~~bash
 mkdir -p "$HOME/KNI-signing"
-keytool -genkeypair -v \
-  -keystore "$HOME/KNI-signing/kni-upload.p12" \
-  -storetype PKCS12 \
-  -alias kni \
-  -keyalg RSA -keysize 3072 -validity 10000
-```
+keytool -genkeypair -v   -keystore "$HOME/KNI-signing/kni-upload.p12"   -storetype PKCS12   -alias kni   -keyalg RSA -keysize 3072 -validity 10000
+~~~
 
-Keep the keystore and password private and backed up safely. Do not send them in chat or commit them to Git.
+Keep the keystore and password private and safely backed up. Do not send them in chat or commit them to Git.
 
-Download the latest `kni-debug-apk` artifact from the successful Phase 2 workflow. Extract the inner `app-debug.apk`, then run the checked-in signing helper:
+Download the Phase 3 Debug APK from the Build Debug APK artifact or the APK link supplied with this report. Download tools/sign-apk-with-keystore.sh from the same branch. Run:
 
-```bash
-bash tools/sign-apk-with-keystore.sh \
-  app-debug.apk \
-  KNI-Phase2-signed.apk \
-  "$HOME/KNI-signing/kni-upload.p12" \
-  kni
-```
+~~~bash
+bash tools/sign-apk-with-keystore.sh   ~/storage/downloads/KNI-Phase3-debug.apk   ~/storage/downloads/KNI-Phase3-signed.apk   "$HOME/KNI-signing/kni-upload.p12"   kni
+~~~
 
-The helper prompts for the keystore password, verifies the APK signature and prints the final SHA-256. It requires Termux `apksigner`.
+The helper prompts for the keystore password, verifies the APK signature and prints the SHA-256. It requires Termux apksigner.
 
-After verifying the database ZIP and signed APK:
-1. Uninstall the old Phase 1A app once.
-2. Install `KNI-Phase2-signed.apk` using Android's package installer.
+## C. One-time migration from Phase 1A to Phase 3
+
+Only after verifying the database ZIP and re-signed APK:
+
+1. Uninstall the existing Phase 1A APK once.
+2. Install KNI-Phase3-signed.apk.
 3. Open KNI.
-4. Press IMPORT BACKUP and choose the Phase 1A ZIP.
-5. Confirm the old traffic rows and Host Override rule appear.
-6. Re-sign all future CI APKs with the same keystore before installing them as updates. Never use a different key.
+4. Press IMPORT BACKUP and select the Phase 1A ZIP.
+5. Confirm that old traffic rows and Host Override mappings appear.
+6. Room should run the explicit v1→v2→v3 migrations.
 
-## C. Verify Phase 2 Host Override
+For every future update, re-sign the CI APK with this same keystore before installing it. Do not use a different key.
 
-1. Open KNI and add an exact rule for `example.com`.
-2. Set preferred IP to `127.0.0.2` and backup IP to a reachable IPv4 address obtained from the current resolver:
+## D. Re-run the known Proxy baseline
 
-```bash
-dig +short A example.com | head -n 1
-```
+~~~bash
+curl -v --max-time 25   -x http://127.0.0.1:8080   http://example.com/
 
-3. Set port `443`, enable failover, and save.
-4. Run:
-
-```bash
-curl -v --max-time 30 \
-  -x http://127.0.0.1:8080 \
-  https://example.com/
-```
+curl -v --max-time 25   -x http://127.0.0.1:8080   https://example.com/
+~~~
 
 Expected:
-- KNI Traffic Details shows Original Hostname `example.com`.
-- Resolution Source is `MANUAL_EXACT`.
-- Connected IP is the backup address, not `127.0.0.2`.
-- TLS certificate validation succeeds in curl. That is evidence that the hostname identity/SNI is still used while the TCP destination IP is the selected backup.
+- HTTP returns 200 and a response body; chunked response framing is forwarded.
+- HTTPS CONNECT returns 200 Connection Established.
+- curl completes TLS validation and can negotiate h2 inside the opaque tunnel.
+- KNI does not decrypt TLS or parse HTTP/2 frames in Phase 3.
 
-Restore the preferred IP to a reachable address when finished.
+The user's earlier Phase 1A phone test already passed these two baseline requests.
 
-## D. Verify wildcard and expiry
+## E. Verify Host Override precedence and backup failover
 
-- Add `*.example.com` with a test IP and port.
-- Use a reachable subdomain under that suffix and verify `MANUAL_WILDCARD`.
-- Confirm `example.com` apex is not matched by the wildcard rule.
-- Set a short expiry and confirm the rule is ignored after expiration.
-- Disable a rule and confirm resolution falls through to the next configured resolver.
-- Set failover off and confirm only the preferred IP is attempted.
+1. In KNI, add an exact rule for example.com.
+2. Set Preferred IP to 127.0.0.2.
+3. Obtain a current reachable IPv4 address for the test hostname:
 
-## E. Re-test the phone's known Proxy baseline
+~~~bash
+dig +short A example.com | head -n 1
+~~~
 
-```bash
-curl -v --max-time 25 \
-  -x http://127.0.0.1:8080 \
-  http://example.com/
+4. Set that reachable address as the Backup IP, port 443, and enable failover.
+5. Run:
 
-curl -v --max-time 25 \
-  -x http://127.0.0.1:8080 \
-  https://example.com/
-```
+~~~bash
+curl -v --max-time 30   -x http://127.0.0.1:8080   https://example.com/
+~~~
 
-The Phase 1A phone run already returned HTTP 200 with chunked HTML and HTTPS CONNECT 200 with TLS 1.3, certificate validation and ALPN h2. Re-run after Phase 2 installation to verify no regression.
+Expected in Traffic Details:
+- Original Hostname: example.com.
+- Resolution Source: MANUAL_EXACT.
+- Connected IP: the reachable backup, not 127.0.0.2.
+- TLS certificate verification still succeeds for example.com.
 
-## F. VPNIFY egress validation
+This verifies selected IP and hostname identity/SNI. Restore a reachable preferred IP after the test.
 
-A successful local proxy request does not alone prove KNI's upstream sockets pass through VPNIFY.
+Also test a wildcard such as *.example.com; it must match subdomains but not the apex example.com. Check expiry and disable/failover settings.
 
-- Keep VPNIFY connected.
-- Verify in VPNIFY app-routing that `com.khayali.kni` is included and not excluded.
-- Compare a controlled external egress endpoint accessed directly and through KNI.
-- Do not use `ip route get` alone as proof.
-- Do not change VPNIFY, Android Private DNS, Wi-Fi DNS or global proxy settings as part of this test.
+## F. Verify DNS Configuration Center
 
-## G. Database backup in Phase 2
+Do not change Android Private DNS, Wi-Fi DNS or VPNIFY configuration.
 
-In the Phase 2 UI:
-- Stop the proxy.
-- Press EXPORT BACKUP and save the ZIP.
-- For restore, keep proxy stopped, press IMPORT BACKUP and confirm.
-- After import, verify both traffic history and Host Override rules.
+1. Open DNS Configuration Center from the KNI main screen.
+2. Confirm System DNS is enabled as the initial primary.
+3. Add a temporary UDP profile using a resolver IP and port 53, then test the profile.
+4. Add a temporary TCP profile using a resolver IP and port 53, then test it.
+5. Add a DoT profile:
+   - Server hostname: 5sxvnrkmg5.cloudflare-gateway.com
+   - Port: 853
+   - TLS hostname: 5sxvnrkmg5.cloudflare-gateway.com
+   - Strict mode: off only if using Android System DNS for bootstrap; otherwise supply numeric bootstrap IPs.
+6. Test the DoT profile before selecting it as primary.
+7. Query example.com using A, then AAAA.
+8. Confirm profile name, transport, response code, answer, TTL and elapsed time in the result/history.
+9. Query the same name again and confirm a cache hit when the answer is cacheable.
+10. Use FLUSH CACHE and confirm the next query is not a cache hit.
+11. Keep the built-in Cloudflare Gateway DoT profile disabled until you are ready to test it.
+12. Do not activate the seeded DoH Gateway candidate yet. The master prompt's DoH URL is truncated after https://5sxvnrkmg5.cl…; obtain the exact DoH URL from the Cloudflare Gateway configuration first.
+
+DNS Profiles apply to KNI-controlled Proxy outbound resolution. They do not configure DNS for every Android application.
+
+## G. Verify VPNIFY egress
+
+Keep VPNIFY connected throughout. Check that com.khayali.kni is included by VPNIFY app-routing and not excluded.
+
+Compare a direct request with a request routed through KNI:
+
+~~~bash
+curl -4 https://api.ipify.org
+curl -4 -x http://127.0.0.1:8080 https://api.ipify.org
+~~~
+
+Compare the observed egress addresses with the intended VPNIFY route. Do not use ip route get alone as proof. Do not alter VPNIFY, Private DNS, Wi-Fi DNS or global proxy settings for this test.
+
+## H. Stop and preserve
+
+Press STOP in KNI and confirm the listener on 127.0.0.1:8080 is closed. Keep the database backup ZIP and persistent signing keystore safe.
