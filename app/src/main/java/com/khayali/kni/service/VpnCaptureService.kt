@@ -90,6 +90,7 @@ class VpnCaptureService : VpnService() {
         startForeground(NOTIFICATION_ID, buildNotification())
         if (!starting.compareAndSet(false, true)) return START_NOT_STICKY
 
+        val capturePcap = intent?.getBooleanExtra(EXTRA_CAPTURE_PCAP, false) ?: false
         val requestedPackages = intent
             ?.getStringArrayListExtra(EXTRA_ALLOWED_PACKAGES)
             .orEmpty()
@@ -98,7 +99,7 @@ class VpnCaptureService : VpnService() {
 
         worker.execute {
             try {
-                startCapture(requestedPackages)
+                startCapture(requestedPackages, capturePcap)
                 updateState(
                     running = true,
                     mode = if (requestedPackages.isEmpty()) "ALL_EXCEPT_KNI" else "SELECTED_APPS",
@@ -117,7 +118,7 @@ class VpnCaptureService : VpnService() {
         return START_NOT_STICKY
     }
 
-    private fun startCapture(requestedPackages: List<String>) = synchronized(engineLock) {
+    private fun startCapture(requestedPackages: List<String>, capturePcap: Boolean) = synchronized(engineLock) {
         if (tunFd != null) return@synchronized
         if (VpnService.prepare(this) != null) {
             throw IllegalStateException(
@@ -226,6 +227,17 @@ class VpnCaptureService : VpnService() {
 
         val tunnelConfig = createTunnelConfig(relay.port)
         configFile = tunnelConfig
+
+        val pcapFile = if (capturePcap) createPcapOutputFile() else null
+        val pcapLimit = if (pcapFile != null) MAX_PCAP_BYTES else 0L
+        if (!TProxyService.TProxyConfigurePcap(pcapFile?.absolutePath, pcapLimit)) {
+            throw IOException("Native PCAP configuration was rejected")
+        }
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+            .putBoolean(KEY_PCAP_ENABLED, capturePcap)
+            .putString(KEY_PCAP_PATH, pcapFile?.absolutePath)
+            .apply()
+
         if (!TProxyService.TProxyStartService(tunnelConfig.absolutePath, tunFd!!.fd)) {
             throw IOException("HevSocks5Tunnel refused to start")
         }
@@ -253,6 +265,14 @@ class VpnCaptureService : VpnService() {
             SystemClock.sleep(NATIVE_START_POLL_MS)
         }
         throw IOException("HevSocks5Tunnel did not remain running during initialization; inspect files/kni-vpn-tunnel.log")
+    }
+
+    private fun createPcapOutputFile(): File {
+        val directory = File(filesDir, "captures")
+        if (!directory.exists() && !directory.mkdirs()) {
+            throw IOException("Could not create the private PCAP directory")
+        }
+        return File.createTempFile("kni-", ".pcap", directory)
     }
 
     private fun createTunnelConfig(socksPort: Int): File {
@@ -436,10 +456,13 @@ class VpnCaptureService : VpnService() {
     companion object {
         const val ACTION_STOP = "com.khayali.kni.action.STOP_VPN_CAPTURE"
         const val EXTRA_ALLOWED_PACKAGES = "allowed_packages"
+        const val EXTRA_CAPTURE_PCAP = "capture_raw_pcap"
         const val PREFS = "kni_vpn_capture_state"
         const val KEY_RUNNING = "vpn_capture_running"
         const val KEY_ERROR = "vpn_capture_error"
         const val KEY_MODE = "vpn_capture_mode"
+        const val KEY_PCAP_ENABLED = "pcap_enabled"
+        const val KEY_PCAP_PATH = "pcap_path"
 
         private const val CHANNEL_ID = "kni_vpn_capture_channel"
         private const val NOTIFICATION_ID = 4102
@@ -451,5 +474,6 @@ class VpnCaptureService : VpnService() {
         private const val NATIVE_START_STABILITY_MS = 500L
         private const val NATIVE_START_POLL_MS = 50L
         private const val MAX_TRAFFIC_ROWS = 20_000
+        private const val MAX_PCAP_BYTES = 128L * 1024L * 1024L
     }
 }
