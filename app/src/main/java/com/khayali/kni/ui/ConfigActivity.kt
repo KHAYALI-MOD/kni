@@ -67,6 +67,10 @@ class ConfigActivity : KniActivity() {
         item("VPN Capture", "Optional separate VPN mode; it replaces the currently active VPN", true) {
             startActivity(Intent(this, VpnCaptureActivity::class.java))
         }
+        group("TLS & CERTIFICATES")
+        item("Local CA Manager", "Create, export and inspect the KNI root CA; TLS interception is a separate feature", true) {
+            startActivity(Intent(this, CertificateAuthorityActivity::class.java))
+        }
         group("DIAGNOSTICS")
         item("Network Diagnostics", "Inspect the active VPN route and verify HTTP / SOCKS5 public egress", true) {
             startActivity(Intent(this, NetworkDiagnosticsActivity::class.java))

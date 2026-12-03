@@ -11,6 +11,10 @@ import com.khayali.kni.net.DefaultOutboundConnectionManager
 import com.khayali.kni.net.HostOverrideEngine
 import com.khayali.kni.net.ResolutionPipeline
 import com.khayali.kni.http.HttpRequestEngine
+import com.khayali.kni.tls.AndroidCaMaterialStore
+import com.khayali.kni.tls.AndroidKeyStoreAesKeyProvider
+import com.khayali.kni.tls.AesGcmPrivateKeyProtector
+import com.khayali.kni.tls.CertificateAuthorityManager
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -41,6 +45,14 @@ class KniApplication : Application() {
 
     val hostOverrideEngine: HostOverrideEngine
         get() = HostOverrideEngine(database.hostOverrideDao())
+
+    /** Local root CA management. The root private key is encrypted before it reaches app storage. */
+    val certificateAuthorityManager: CertificateAuthorityManager by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        CertificateAuthorityManager(
+            store = AndroidCaMaterialStore(applicationContext),
+            privateKeyProtector = AesGcmPrivateKeyProtector(AndroidKeyStoreAesKeyProvider()),
+        )
+    }
 
     /** Physical underlay binding installed only while the optional VPN Capture mode is active. */
     val dnsNetworkBinding = DnsNetworkBinding()
