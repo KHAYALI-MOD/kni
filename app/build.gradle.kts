@@ -13,8 +13,8 @@ android {
         applicationId = "com.khayali.kni"
         minSdk = 26
         targetSdk = 33
-        versionCode = 9
-        versionName = "0.4.5-tls-clienthello-metadata"
+        versionCode = 10
+        versionName = "0.4.6-websocket-frame-inspection"
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64") }
     }
 
