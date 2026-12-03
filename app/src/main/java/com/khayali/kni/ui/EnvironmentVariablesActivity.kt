@@ -107,12 +107,12 @@ class EnvironmentVariablesActivity : KniActivity() {
     }
 
     private fun button(label: String, click: () -> Unit) = android.widget.Button(this).apply {
-        text = KniText.tr(this, label); isAllCaps = false; setTextColor(Color.BLACK); setBackgroundColor(GOLD)
+        text = KniText.tr(this@EnvironmentVariablesActivity, label); isAllCaps = false; setTextColor(Color.BLACK); setBackgroundColor(GOLD)
         setOnClickListener { click() }
     }
 
     private fun text(value: String, size: Float, color: Int, bold: Boolean = false) =
-        TextView(this).apply { text = KniText.tr(this, value); textSize = size; setTextColor(color); if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD) }
+        TextView(this).apply { text = KniText.tr(this@EnvironmentVariablesActivity, value); textSize = size; setTextColor(color); if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD) }
     private fun spacer(height: Int) = View(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(height)) }
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
     private fun toast(value: String) = Toast.makeText(this, value, Toast.LENGTH_SHORT).show()
