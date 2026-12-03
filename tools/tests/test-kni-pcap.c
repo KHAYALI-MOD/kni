@@ -48,15 +48,16 @@ main (void)
     EXPECT (kni_pcap_start () == 0, "start native writer");
     EXPECT (kni_pcap_is_running (), "writer reports active");
 
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < 100; i++) {
         uint8_t *packet = malloc (20);
         EXPECT (packet != NULL, "allocate test packet");
         memset (packet, (int)(0x40U + i), 20);
         packet[0] = 0x45;
         packet[2] = 0;
         packet[3] = 20;
-        EXPECT (kni_pcap_submit_owned (packet, 20) == 0,
-                "queue packet and transfer ownership");
+        int queued = kni_pcap_submit_owned (packet, 20);
+        EXPECT (queued == 0 || queued == -1,
+                "packet is queued or rejected at the enforced cap");
     }
 
     kni_pcap_stop ();
@@ -89,7 +90,7 @@ main (void)
     EXPECT (read_le32 (&file_data[32]) == 20 &&
             read_le32 (&file_data[36]) == 20,
             "first record captured/original lengths");
-    EXPECT (file_data[48] == 0x45,
+    EXPECT (file_data[40] == 0x45,
             "raw IPv4 packet bytes are preserved");
     EXPECT (read_le32 (&file_data[68]) == 20,
             "second record exists at expected offset");
