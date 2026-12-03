@@ -57,7 +57,7 @@ class SettingsActivity : KniActivity() {
             12f, MUTED,
         ))
         root.addView(text(
-            "To preserve VPNIFY's U.S. exit route, VPNIFY must route the KNI application itself through its tunnel. KNI does not change VPNIFY, Android global proxy, Private DNS or Wi-Fi DNS. Verify the public egress IP while Proxy Mode is running.",
+            "To keep the VPNIFY U.S. exit route, VPNIFY must route the KNI application itself through its tunnel. KNI does not change VPNIFY, Android global proxy, Private DNS or Wi-Fi DNS. Verify the public egress IP while Proxy Mode is running.",
             12f, MUTED,
         ))
         group(root, "VPN CAPTURE")
