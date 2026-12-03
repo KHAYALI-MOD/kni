@@ -180,4 +180,24 @@
     <string name="websocket_raw_bytes">معاينة الإطار الخام</string>
     <string name="websocket_incomplete">الالتقاط غير مكتمل؛ قد تكون بعض الإطارات أو بايتات المحتوى مفقودة.</string>
     <string name="websocket_ws_scope">اتصال ws:// غير مشفّر</string>
+    <string name="websocket_status_parsed">تم التحليل</string>
+    <string name="websocket_status_partial">التقاط جزئي</string>
+    <string name="websocket_status_no_data">لا توجد بيانات إطارات</string>
+    <string name="websocket_status_no_complete">لا توجد إطارات مكتملة</string>
+    <string name="websocket_warn_header">ترويسة الإطار غير مكتملة.</string>
+    <string name="websocket_warn_length16">حقل طول المحتوى 16-bit غير مكتمل.</string>
+    <string name="websocket_warn_length64">حقل طول المحتوى 64-bit غير مكتمل.</string>
+    <string name="websocket_warn_length_invalid">طول المحتوى 64-bit غير صالح لأن البت الأعلى مضبوط.</string>
+    <string name="websocket_warn_frame_bounds">طول الإطار يتجاوز حدود المحلّل.</string>
+    <string name="websocket_warn_mask">مفتاح إخفاء الإطار غير مكتمل.</string>
+    <string name="websocket_warn_payload">محتوى الإطار غير مكتمل ضمن معاينة الالتقاط المحدودة.</string>
+    <string name="websocket_warn_truncated">محتوى الإطار مقتطع أو غير مكتمل.</string>
+    <string name="websocket_warn_reserved_bits">ظهرت أعلام RSV2/RSV3 غير المتوقعة.</string>
+    <string name="websocket_warn_control">إطار تحكم غير صالح: يجب ضبط FIN وألا يتجاوز المحتوى 125 بايتًا.</string>
+    <string name="websocket_warn_opcode">رمز Opcode محجوز أو غير مدعوم.</string>
+    <string name="websocket_warn_continuation">ظهر إطار استكمال دون رسالة مجزّأة سابقة.</string>
+    <string name="websocket_warn_unfinished">وصل إطار بيانات جديد قبل اكتمال الرسالة المجزّأة.</string>
+    <string name="websocket_warn_max_frames">تم بلوغ الحد الأقصى لعدد الإطارات.</string>
+    <string name="websocket_warn_progress">أوقف المحلّل القراءة لتجنّب إطار لا يحقق تقدمًا.</string>
+    <string name="websocket_warn_fragment">الرسالة المجزّأة لا تحتوي على إطار استكمال نهائي.</string>
 </resources>
