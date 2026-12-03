@@ -54,7 +54,7 @@ import javax.xml.transform.dom.DOMSource
 import javax.xml.transform.stream.StreamResult
 import org.xml.sax.InputSource
 
-class UtilityToolsActivity : Activity() {
+class UtilityToolsActivity : KniActivity() {
     private lateinit var mode: String
     private lateinit var operation: Spinner
     private lateinit var inputA: EditText
@@ -158,7 +158,7 @@ class UtilityToolsActivity : Activity() {
     }
 
     private fun updateFieldVisibility() {
-        val selected = operation.selectedItem?.toString().orEmpty()
+        val selected = operationsForMode().getOrElse(operation.selectedItemPosition) { "" }
         val secondVisible = selected.contains("Diff", true) || selected.contains("Regular", true)
         inputBLabel.visibility = if (secondVisible) View.VISIBLE else View.GONE
         inputB.visibility = if (secondVisible) View.VISIBLE else View.GONE
@@ -452,7 +452,7 @@ class UtilityToolsActivity : Activity() {
     }
 
     private fun edit(hint: String) = EditText(this).apply {
-        this.hint = hint; setTextColor(WHITE); setHintTextColor(MUTED); textSize = 14f; setSingleLine(true)
+        this.hint = KniText.tr(this, hint); setTextColor(WHITE); setHintTextColor(MUTED); textSize = 14f; setSingleLine(true)
         setPadding(dp(12), dp(8), dp(12), dp(8))
         background = android.graphics.drawable.GradientDrawable().apply {
             setColor(CARD); cornerRadius = dp(8).toFloat(); setStroke(dp(1), EDGE)
@@ -460,7 +460,7 @@ class UtilityToolsActivity : Activity() {
     }
 
     private fun multiLine(hint: String) = EditText(this).apply {
-        this.hint = hint; setTextColor(WHITE); setHintTextColor(MUTED); textSize = 13f
+        this.hint = KniText.tr(this, hint); setTextColor(WHITE); setHintTextColor(MUTED); textSize = 13f
         minLines = 4; maxLines = 14
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
         setPadding(dp(12), dp(10), dp(12), dp(10))
@@ -470,12 +470,12 @@ class UtilityToolsActivity : Activity() {
     }
 
     private fun button(label: String, action: () -> Unit) = Button(this).apply {
-        text = label; isAllCaps = false; setTextColor(Color.BLACK); setBackgroundColor(GOLD)
+        text = KniText.tr(this, label); isAllCaps = false; setTextColor(Color.BLACK); setBackgroundColor(GOLD)
         setOnClickListener { action() }
     }
 
     private fun text(value: String, size: Float, color: Int, bold: Boolean = false) =
-        TextView(this).apply { text = value; textSize = size; setTextColor(color); if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD) }
+        TextView(this).apply { text = KniText.tr(this, value); textSize = size; setTextColor(color); if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD) }
     private fun spacer(height: Int) = View(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(height)) }
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
