@@ -1,6 +1,6 @@
 # KNI — MASTER_ENGINEERING_PROMPT Acceptance Matrix
 
-Status snapshot: 2026-12-03  
+Status snapshot: 2026-12-04  
 Repository: `KHAYALI-MOD/kni`  
 Implementation branch: `feature/kni-phase4-vpn-capture`  
 Target device: Samsung Galaxy S21 FE (SM-G990U), Android 13 / API 33
@@ -11,12 +11,12 @@ This document maps the original `MASTER_ENGINEERING_PROMPT.txt` to observable so
 
 | Gate | Status | Evidence / remaining proof |
 |---|---|---|
-| Existing source builds | CI verified through run #48 | Exact current commit `b0318b3` built as versionCode 7 / 0.4.3; assemble, signature, artifact upload and SQLite contract gates passed |
+| Existing source builds | 0.4.5 CI verified; 0.4.6 pending | VersionCode 9 / 0.4.5 passed run #169 with 70 tests; 0.4.6 adds WebSocket frames and Room v6 and requires its own exact-commit CI |
 
-| Unit tests | 62 passed on run #48 | 0 failures, 0 errors, 0 skipped; HTML report artifact uploaded |
+| Unit tests | 70 passed on run #169; 0.4.6 pending | New 0.4.6 source adds six frame parser tests and one WebSocket Proxy integration test; require at least 76 passing tests |
 
 | S21 FE Android 13 install | Pending | Install, launch, foreground services and lifecycle smoke test |
-| Phase 1A Room v1 import through current schema | Pending device test | Migration chain is now v1→v2→v3→v4; verify actual old backup on phone |
+| Phase 1A Room v1 import through current schema | Pending device test | Migration chain is now v1→v2→v3→v4→v5→v6; SQLite tests cover additive v4→v5 TLS and v5→v6 WebSocket columns; verify actual old backup on phone |
 | Proxy path through VPNIFY | Previously confirmed on Phase 1A only | Re-run current build with controlled external IP endpoint; do not infer from Internet access |
 | VPN Capture path | Source + CI verified; device pending | Test selected app TCP/UDP, stop/revoke/network changes; VPN Capture takes VPN slot and uses non-VPN underlay |
 | Stable release signing | Pending | Requires user's persistent private keystore; never commit it |
@@ -27,21 +27,21 @@ This document maps the original `MASTER_ENGINEERING_PROMPT.txt` to observable so
 | Requirement group | Current status |
 |---|---|
 | Android app / Proxy service | Loopback HTTP proxy on 127.0.0.1:8080; bounded concurrent clients; HTTP/1.0 and HTTP/1.1 |
-| HTTPS CONNECT | Opaque TCP tunnel; TLS payload is not decrypted or parsed |
+| HTTPS CONNECT | Opaque TCP tunnel; visible ClientHello metadata is parsed/stored (offered versions, visible SNI, ALPN and cipher IDs); TLS content remains encrypted |
 | Host Override | Exact and leading-label wildcard rules, optional port, preferred/backup IPs, failover, enable/disable, favorite, remark, expiry; integrated into the outbound resolution path |
 | DNS | System DNS, UDP, TCP, DoT and RFC 8484 DoH code paths; profiles, timeout/retry/failover, cache and history |
-| Database | Room traffic/Host/DNS storage, ZIP backup/restore, explicit v1→v4 migrations; Favorite records are retained when normal history is trimmed |
-| Phase 4A VPN Capture | Optional Android VpnService + TUN-to-SOCKS5 native bridge; TCP/UDP L4 flow records, byte counters and bounded previews |
-| Local traffic actions | Favorite/Unfavorite, Remark, DB search, favorites-only, Copy/Delete, HTTP/1.1 Compose and supported Repeat/Repeat+ source implemented; exact source CI-verified by run #48 |
+| Database | Room traffic/Host/DNS storage, ZIP backup/restore, explicit v1→v6 migrations; v4→v5 TLS metadata and v5→v6 WebSocket JSON are nullable additive columns |
+| Phase 4A/4B VPN Capture | Optional Android VpnService + TUN-to-SOCKS5 native bridge; native TUN boundary captures raw IPv4/IPv6 PCAP in both directions with bounded export; TCP/UDP L4 records remain separate |
+| Local traffic actions | Favorite/Unfavorite, Remark, DB search, favorites-only, Copy/Delete, HTTP/1.1 Compose and supported Repeat/Repeat+ implemented; 0.4.5 exact source CI-verified in run #169 |
 
 ## Partially implemented or awaiting device proof
 
 | Requirement | Gap / exact limit |
 |---|---|
-| VPNIFY-preserving Proxy mode | Architecture leaves Proxy outbound sockets on Android's normal VPN route, but the Phase 4A build still needs an on-device controlled egress test |
+| VPNIFY-preserving Proxy mode | Network Diagnostics probes both HTTP and SOCKS5 egress; architecture leaves Proxy sockets on Android normal route; actual U.S. IP still needs on-device test with VPNIFY routing KNI |
 | HTTP/2 | HTTPS CONNECT passes encrypted TLS bytes; KNI does not decode HTTP/2 frames |
-| WebSocket | HTTP Upgrade pass-through only; no frame/message parser |
-| TLS | No KNI CA private key or MITM engine; no TLS metadata extraction/Certificate tab |
+| WebSocket | Cleartext ws:// is parsed after confirmed 101 Upgrade; bounded frames/messages and directions are stored; WSS remains encrypted within TLS CONNECT |
+| TLS | ClientHello metadata is parsed from CONNECT bytes and shown in Traffic Details; no CA, MITM, content decryption or server-certificate extraction |
 | DNS over HTTPS Gateway | Prompt's endpoint is truncated; derived candidate is disabled and unverified |
 | Cloudflare Gateway DoT | Profile is seeded disabled; real endpoint test from current APK/device is pending |
 | Per-app capture | VPN builder supports selected package allow-list, but records do not yet carry reliable originating UID/app attribution |
@@ -51,18 +51,18 @@ This document maps the original `MASTER_ENGINEERING_PROMPT.txt` to observable so
 
 ## Not implemented in the current branch
 
-- Raw packet PCAP/PCAPNG export and packet-level DNS history.
+- Packet-level DNS history, PCAPNG export and reliable originating UID/app attribution. Bounded raw PCAP export is implemented and native PCAP writer tests pass.
 - Per-flow originating UID/application attribution and connection-to-app correlation.
 - TCP packet-level sequence tracking, retransmission/fragmentation analysis and user-visible stream reassembly.
-- TLS handshake metadata extraction, local CA management and supported HTTPS MITM.
+- Local CA management, supported HTTPS MITM, certificate extraction and decryption.
 - HTTP/2 frame parsing; HTTP/3/QUIC parser and QUIC decryption.
-- WebSocket frame/message parsing, fragment reassembly, ping/pong and WSS message inspection.
+- WSS frame inspection after TLS decryption; compression/RSV1 decompression is not implemented.
 - DoQ and DNSCrypt transports.
-- Replay and HAR export. Compose and supported Repeat/Repeat+ are implemented in 0.4.3; the Composer is limited to HTTP/1.1 and UTF-8 body up to 1 MiB.
+- Replay/HAR export. HTTP/1.1 Compose and supported Repeat/Repeat+ are implemented; replay task runner uses the same bounded engine.
 - Rewrite, Block/Allow, White/Black Lists and full rule engine.
 - Intent & Deep Link Inspector.
-- Network Diagnostics dashboard and measured CPU/RAM/battery/latency/throughput metrics.
-- Encrypted database/key-management UX, localized Arabic/English UI, and final release signing.
+- Measured CPU/RAM/battery/latency/throughput benchmarks; Network Diagnostics and manually triggered HTTP/SOCKS5 public egress probes are implemented.
+- Encrypted database/key-management UX, physical Arabic/RTL layout validation, and final release signing.
 
 ## Acceptance rules
 
@@ -99,3 +99,23 @@ This document maps the original `MASTER_ENGINEERING_PROMPT.txt` to observable so
 - APK: versionCode 7 / `0.4.3-http-compose-repeat`, 4,351,818 bytes; v2 APK signature verified.
 - APK SHA-256: `aadbafa95f1daad41cc87a3007578989f112dbecb22f5a0fedee4e4aa6ada9b6`.
 - This does not close physical-device, stable signing or unimplemented-feature gates above.
+
+## 0.4.6 WebSocket frame inspection — source implemented, CI pending
+
+| Requirement | Current source implementation | Evidence required |
+|---|---|---|
+| WebSocket activation | Parses only when client request and upstream response both contain Upgrade: websocket and upstream returns HTTP 101 | Proxy integration test must pass in Run # next |
+| Frame directions | Captures client-to-server and server-to-client byte streams separately | Loopback ProxyServer test sends one masked client Text frame and receives one unmasked server Text frame |
+| RFC 6455 framing | FIN, opcode, masking, extended 16/64-bit lengths, RSV1, Text/Binary/Continuation, Ping/Pong/Close | Unit tests for masks, 126-byte extended length, fragmentation, control frames and partial captures |
+| Message assembly | Reassembles Text/Binary continuation fragments; limits to 4 KiB/message preview and 64 messages/128 frames | CI tests and physical-device stress test |
+| Compression | RSV1 is detected; payload stays Base64/HEX and is not falsely displayed as decoded text | Decompression remains future work |
+| Storage | Room v5→v6 adds nullable webSocketDataJson; old rows are preserved | SQLite migration check and actual backup migration on device |
+| WSS | Remains opaque inside HTTPS CONNECT; no frame parsing until TLS interception is separately implemented | CA/MITM design and trust/pinning tests remain open |
+
+### 0.4.6 scope exclusions
+
+- The parser only sees cleartext ws:// frames that pass through KNI's explicit HTTP proxy after a successful Upgrade.
+- It does not capture apps that bypass the configured proxy.
+- It does not decrypt WSS, perform TLS MITM, bypass pinning or inflate permessage-deflate payloads.
+- This does not provide all-device UDP/QUIC/HTTP3 interception or replace the separate VPN Capture mode.
+- The new source must pass its own CI build, all tests, Room v5→v6 SQLite migration, localization parity, signature and APK artifact upload before an APK is distributed.
