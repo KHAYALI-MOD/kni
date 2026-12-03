@@ -136,7 +136,7 @@ class RequestComposerActivity : KniActivity() {
     private fun field(value: String, hintText: String, singleLine: Boolean): EditText =
         EditText(this).apply {
             setText(value)
-            hint = KniText.tr(this, hintText)
+            hint = KniText.tr(this@RequestComposerActivity, hintText)
             setHintTextColor(MUTED)
             setTextColor(WHITE)
             textSize = 14f
@@ -159,7 +159,7 @@ class RequestComposerActivity : KniActivity() {
         }
 
     private fun button(value: String, action: () -> Unit): Button = Button(this).apply {
-        text = KniText.tr(this, value)
+        text = KniText.tr(this@RequestComposerActivity, value)
         setTextColor(Color.BLACK)
         setBackgroundColor(GOLD)
         textSize = 12f
@@ -169,7 +169,7 @@ class RequestComposerActivity : KniActivity() {
 
     private fun text(value: String, size: Float, color: Int, bold: Boolean = false): TextView =
         TextView(this).apply {
-            text = KniText.tr(this, value)
+            text = KniText.tr(this@RequestComposerActivity, value)
             textSize = size
             setTextColor(color)
             if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
