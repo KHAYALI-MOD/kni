@@ -77,4 +77,7 @@
     <string name="cancel">إلغاء</string>
     <string name="continue_ack">أفهم ذلك — متابعة</string>
     <string name="language_saved">تم حفظ تفضيل اللغة.</string>
+    <string name="notification_channel_proxy">بروكسي KNI</string>
+    <string name="notification_title">بروكسي KNI قيد التشغيل</string>
+    <string name="notification_text">يستمع على 127.0.0.1:8080</string>
 </resources>
