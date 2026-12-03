@@ -20,6 +20,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -153,13 +154,19 @@ class ProxyHostOverrideIntegrationTest {
 
         assertTrue("CONNECT upstream did not finish", upstreamDone.await(5, TimeUnit.SECONDS))
         assertTrue("CONNECT traffic row was not stored", trafficDao.insertedLatch.await(5, TimeUnit.SECONDS))
+        val connectRecord = trafficDao.inserted.firstOrNull {
+            it.method == "CONNECT" && it.hostname == "tls-kni-test.invalid"
+        }
         assertTrue(
             "CONNECT record must show the mapped IP and original Hostname",
-            trafficDao.inserted.any {
-                it.method == "CONNECT" && it.hostname == "tls-kni-test.invalid" &&
-                    it.connectedIp == "127.0.0.1" && it.resolutionSource == "MANUAL_EXACT"
-            },
+            connectRecord != null &&
+                connectRecord.connectedIp == "127.0.0.1" &&
+                connectRecord.resolutionSource == "MANUAL_EXACT",
         )
+        assertEquals("hello", String(connectRecord!!.requestBodyPreview!!, StandardCharsets.ISO_8859_1))
+        assertEquals("world", String(connectRecord.responseBodyPreview!!, StandardCharsets.ISO_8859_1))
+        assertFalse(connectRecord.requestBodyTruncated)
+        assertFalse(connectRecord.responseBodyTruncated)
         upstreamThread.join(1_000)
     }
 
