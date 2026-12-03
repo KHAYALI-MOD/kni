@@ -11,7 +11,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 
-class EnvironmentVariablesActivity : Activity() {
+class EnvironmentVariablesActivity : KniActivity() {
     private val preferences by lazy { getSharedPreferences(PREFS, MODE_PRIVATE) }
     private lateinit var list: LinearLayout
     private lateinit var keyInput: EditText
@@ -107,12 +107,12 @@ class EnvironmentVariablesActivity : Activity() {
     }
 
     private fun button(label: String, click: () -> Unit) = android.widget.Button(this).apply {
-        text = label; isAllCaps = false; setTextColor(Color.BLACK); setBackgroundColor(GOLD)
+        text = KniText.tr(this, label); isAllCaps = false; setTextColor(Color.BLACK); setBackgroundColor(GOLD)
         setOnClickListener { click() }
     }
 
     private fun text(value: String, size: Float, color: Int, bold: Boolean = false) =
-        TextView(this).apply { text = value; textSize = size; setTextColor(color); if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD) }
+        TextView(this).apply { text = KniText.tr(this, value); textSize = size; setTextColor(color); if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD) }
     private fun spacer(height: Int) = View(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(height)) }
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
     private fun toast(value: String) = Toast.makeText(this, value, Toast.LENGTH_SHORT).show()
