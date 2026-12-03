@@ -112,19 +112,19 @@ class ProxyForegroundService : Service() {
             // VPNIFY routes this application's UID through its tunnel.
             datagramProtector = Socks5DatagramProtector { true },
             trafficSink = Socks5TrafficSink { flow ->
-                val hostForUrl = if (flow.hostname.contains(':')) "[\${flow.hostname}]" else flow.hostname
+                val hostForUrl = if (flow.hostname.contains(':')) "[${flow.hostname}]" else flow.hostname
                 dao.insert(
                     TrafficEntity(
                         createdAt = flow.startedAt,
                         method = flow.transport,
-                        url = "\${flow.transport.lowercase()}://$hostForUrl:\${flow.port}",
+                        url = "${flow.transport.lowercase()}://$hostForUrl:${flow.port}",
                         hostname = flow.hostname,
                         port = flow.port,
                         connectedIp = flow.connectedIp,
                         resolutionSource = flow.resolutionSource?.let { "SOCKS5:$it" } ?: "SOCKS5",
-                        protocol = "SOCKS5/\${flow.transport}",
+                        protocol = "SOCKS5/${flow.transport}",
                         statusCode = null,
-                        requestHeaders = "SOCKS5 \${flow.transport} $hostForUrl:\${flow.port}\r\n",
+                        requestHeaders = "SOCKS5 ${flow.transport} $hostForUrl:${flow.port}\r\n",
                         responseHeaders = "",
                         requestBodyPreview = flow.requestPreview,
                         responseBodyPreview = flow.responsePreview,
