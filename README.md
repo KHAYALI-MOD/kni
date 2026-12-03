@@ -2,7 +2,7 @@
 
 **Application ID:** `com.khayali.kni`  
 **Current implementation branch:** `feature/kni-phase4-vpn-capture`  
-**Current build target:** `0.4.6-websocket-frame-inspection` (versionCode 10; WebSocket frame parser and Room v6 added; exact-commit CI verification pending; physical-device validation and stable release signing remain pending)  
+**Current build target:** `0.4.6-websocket-frame-inspection` (versionCode 10; GitHub Actions run #203 passed 77 tests and verified the APK signature; physical-device validation and stable release signing remain pending)  
 **Minimum Android:** API 26; validated build target: Android SDK 34  
 **Primary device target:** Samsung Galaxy S21 FE / Android 13 / API 33
 
@@ -17,8 +17,8 @@ KNI is a real Android networking application, not a mock UI. Features are consid
 - Phase 3 DNS Engine: implemented and built; 48 JUnit tests passed.
 - Room v1→v2→v3→v4→v5→v6 migrations and database restore path: implemented in source; v4→v5 adds nullable TLS ClientHello metadata and v5→v6 adds nullable WebSocket capture JSON without deleting older traffic rows; real import of the user's Phase 1A database still requires a physical-device migration test.
 - VPNIFY egress path: Network Diagnostics now tests the public exit IP through both KNI HTTP and SOCKS5 listeners using a manual ipwho.is request; actual VPNIFY U.S. egress still requires a physical-device run while VPNIFY routes KNI.
-- Phase 4A VPN Capture TUN-to-SOCKS5 bridge and Phase 4B native raw-IP PCAP writer/export are implemented. The 0.4.5 source passed Android build, APK signature check and CI run #169 with 70/70 JUnit tests; 0.4.6 adds cleartext WebSocket frame/message parsing and is awaiting its own exact-commit CI. Physical-device VPN Capture and VPNIFY egress verification remain pending.
-- Database traffic search, Favorite-preserving retention, Favorite/Remark, Copy/Delete, HTTP/1.1 Compose and supported Repeat/Repeat+ are implemented. Raw IPv4/IPv6 PCAP capture is wired at the native TUN boundary with bounded file export. TLS ClientHello metadata (offered versions, visible SNI, ALPN and cipher-suite IDs) is parsed from CONNECT streams and stored in Room v6; cleartext ws:// frames/messages are parsed and stored after confirmed Upgrade. TLS MITM/decryption, server-certificate extraction, HTTP/2 parsing, WSS frame inspection, DoQ/QUIC and advanced rule actions remain incomplete.
+- Phase 4A VPN Capture TUN-to-SOCKS5 bridge and Phase 4B native raw-IP PCAP writer/export are implemented. Version 0.4.6 passed exact-commit CI run #203 with 77/77 JUnit tests, Room v5→v6 migration verification, APK signature verification and artifact upload. Physical-device VPN Capture and VPNIFY egress verification remain pending.
+- Database traffic search, Favorite-preserving retention, Favorite/Remark, Copy/Delete, HTTP/1.1 Compose and supported Repeat/Repeat+ are implemented. Raw IPv4/IPv6 PCAP capture is wired at the native TUN boundary with bounded file export. TLS ClientHello metadata (offered versions, visible SNI, ALPN and cipher-suite IDs) and bounded cleartext ws:// frames/messages are stored in Room v6. TLS MITM/decryption, server-certificate extraction, HTTP/2 parsing, WSS frame inspection, DoQ/QUIC, per-flow UID attribution and advanced rule actions remain incomplete.
 
 ## Phase 1A — Proxy Mode
 
@@ -110,7 +110,7 @@ The Phase 1A APK previously delivered and the current Phase 4A Debug APK have di
 
 The delivered Phase 1A APK and hosted CI Debug APKs may have different signing certificates. Hosted Debug certificates are ephemeral and can change between runs. Android rejects an in-place update when signatures differ. Do not uninstall Phase 1A until the database backup ZIP has been created and checked.
 
-The CI runner's default debug signing key is not a stable release key. For the phone-only transition, create a persistent private keystore locally, re-sign the `0.4.3` Debug APK with it, perform the one-time backup/uninstall/install/import sequence, and keep the keystore private. Re-sign future CI APKs with the same keystore before installing them as updates. Do not commit or upload the private keystore or its password to this public repository.
+The CI runner's default debug signing key is not a stable release key. For the phone-only transition, create a persistent private keystore locally, re-sign the current `0.4.6` Debug APK with it, perform the one-time backup/uninstall/install/import sequence, and keep the keystore private. Re-sign future CI APKs with the same keystore before installing them as updates. Do not commit or upload the private keystore or its password to this public repository.
 
 The signing helper is `tools/sign-apk-with-keystore.sh`.
 

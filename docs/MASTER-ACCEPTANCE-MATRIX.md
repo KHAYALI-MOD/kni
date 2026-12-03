@@ -11,9 +11,9 @@ This document maps the original `MASTER_ENGINEERING_PROMPT.txt` to observable so
 
 | Gate | Status | Evidence / remaining proof |
 |---|---|---|
-| Existing source builds | 0.4.5 CI verified; 0.4.6 pending | VersionCode 9 / 0.4.5 passed run #169 with 70 tests; 0.4.6 adds WebSocket frames and Room v6 and requires its own exact-commit CI |
+| Existing source builds | 0.4.6 CI verified | VersionCode 10 / 0.4.6 exact source commit passed run #203; Android build, 77 tests, migrations, APK signature and artifact upload passed |
 
-| Unit tests | 70 passed on run #169; 0.4.6 pending | New 0.4.6 source adds six frame parser tests and one WebSocket Proxy integration test; require at least 76 passing tests |
+| Unit tests | 77 passed on run #203 | 0 failures, 0 errors, 0 skipped; six WebSocket parser tests and one end-to-end Proxy Upgrade test are included |
 
 | S21 FE Android 13 install | Pending | Install, launch, foreground services and lifecycle smoke test |
 | Phase 1A Room v1 import through current schema | Pending device test | Migration chain is now v1→v2→v3→v4→v5→v6; SQLite tests cover additive v4→v5 TLS and v5→v6 WebSocket columns; verify actual old backup on phone |
@@ -100,16 +100,16 @@ This document maps the original `MASTER_ENGINEERING_PROMPT.txt` to observable so
 - APK SHA-256: `aadbafa95f1daad41cc87a3007578989f112dbecb22f5a0fedee4e4aa6ada9b6`.
 - This does not close physical-device, stable signing or unimplemented-feature gates above.
 
-## 0.4.6 WebSocket frame inspection — source implemented, CI pending
+## 0.4.6 WebSocket frame inspection — CI verified (run #203)
 
 | Requirement | Current source implementation | Evidence required |
 |---|---|---|
-| WebSocket activation | Parses only when client request and upstream response both contain Upgrade: websocket and upstream returns HTTP 101 | Proxy integration test must pass in Run # next |
+| WebSocket activation | Parses only when client request and upstream response both contain Upgrade: websocket and upstream returns HTTP 101 | Loopback Proxy integration test passed in run #203 |
 | Frame directions | Captures client-to-server and server-to-client byte streams separately | Loopback ProxyServer test sends one masked client Text frame and receives one unmasked server Text frame |
 | RFC 6455 framing | FIN, opcode, masking, extended 16/64-bit lengths, RSV1, Text/Binary/Continuation, Ping/Pong/Close | Unit tests for masks, 126-byte extended length, fragmentation, control frames and partial captures |
 | Message assembly | Reassembles Text/Binary continuation fragments; limits to 4 KiB/message preview and 64 messages/128 frames | CI tests and physical-device stress test |
 | Compression | RSV1 is detected; payload stays Base64/HEX and is not falsely displayed as decoded text | Decompression remains future work |
-| Storage | Room v5→v6 adds nullable webSocketDataJson; old rows are preserved | SQLite migration check and actual backup migration on device |
+| Storage | Room v5→v6 adds nullable webSocketDataJson; old rows are preserved | SQLite migration check passed in run #203; actual Phase 1A backup migration on the phone remains pending |
 | WSS | Remains opaque inside HTTPS CONNECT; no frame parsing until TLS interception is separately implemented | CA/MITM design and trust/pinning tests remain open |
 
 ### 0.4.6 scope exclusions
@@ -118,4 +118,18 @@ This document maps the original `MASTER_ENGINEERING_PROMPT.txt` to observable so
 - It does not capture apps that bypass the configured proxy.
 - It does not decrypt WSS, perform TLS MITM, bypass pinning or inflate permessage-deflate payloads.
 - This does not provide all-device UDP/QUIC/HTTP3 interception or replace the separate VPN Capture mode.
-- The new source must pass its own CI build, all tests, Room v5→v6 SQLite migration, localization parity, signature and APK artifact upload before an APK is distributed.
+- Run #203 passed the build, 77 JUnit tests, Room v5→v6 SQLite migration, localization parity, signature verification and APK artifact upload. Physical device validation remains required.
+
+## 0.4.6 exact-commit CI evidence
+
+- Commit: `07747dfc95031076ee187c46336b5779c6b4dc0f`.
+- Run: [#203 — Build Debug APK](https://github.com/KHAYALI-MOD/kni/actions/runs/47227634821), completed successfully.
+- Tests: 77 executed, 0 failures, 0 errors, 0 skipped.
+- Room migrations: v4→v5 TLS metadata and v5→v6 WebSocket JSON SQLite checks passed; existing traffic rows were preserved.
+- Native PCAP writer and Arabic/English resource parity checks passed.
+- APK: versionCode 10 / `0.4.6-websocket-frame-inspection`, 4,953,053 bytes; APK v2 signature verified.
+- APK SHA-256: `5a4c7707f4e4b252831ad5c800c7822fe7ef7d841aabd0e8fe3be8eb07dad503`.
+- Hosted Debug certificate SHA-256: `43a7a6ff2fec4b893a6371cbe44d147bc923d5580a1988455b055f180f7bc3c1` (ephemeral).
+- Artifacts: Debug APK `15783693726`; test report `15785761398`.
+- CI does not prove physical VPNIFY egress, Room import from the user's actual Phase 1A backup, foreground-service lifecycle, real-device ws:///wss:// behaviour or performance.
+

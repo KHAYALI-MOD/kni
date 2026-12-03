@@ -1,6 +1,6 @@
 # KNI — Project Continuity / Handoff
 
-Snapshot: 2026-12-03  
+Snapshot: 2026-12-04  
 Repository: `KHAYALI-MOD/kni`  
 Working branch: `feature/kni-phase4-vpn-capture`  
 Target package: `com.khayali.kni`
@@ -27,7 +27,7 @@ Target package: `com.khayali.kni`
 ### Proxy Mode — primary mode
 
 - Local HTTP proxy currently listens at `127.0.0.1:8080`.
-- Supports HTTP/1.0 and HTTP/1.1; HTTPS CONNECT is an opaque TCP tunnel.
+- Supports HTTP/1.0 and HTTP/1.1; HTTPS CONNECT remains an opaque TLS tunnel apart from visible ClientHello metadata. Cleartext ws:// is parsed after a confirmed WebSocket 101 Upgrade.
 - Outbound sockets use Android's normal network routing. They are not protected or bound to a physical underlay by KNI in Proxy Mode.
 - VPNIFY should remain active; whether KNI is included by VPNIFY app routing must be checked on the device with a controlled egress endpoint.
 - Do not add `VpnService.protect()` or physical-network binding to Proxy Mode. That would defeat the VPNIFY-preserving design.
@@ -39,7 +39,7 @@ Target package: `com.khayali.kni`
 - Android normally permits one active VPN per user/profile. Starting KNI VPN Capture replaces the active VPN, including VPNIFY.
 - Its own upstream sockets are protected and bound to a non-VPN physical underlay to avoid a TUN loop. Captured traffic therefore does not traverse VPNIFY in this mode.
 - Keep it opt-in, show the acknowledgement, and do not claim simultaneous VPNIFY operation.
-- Current capture records TCP/UDP L4 flow metadata, byte counters and bounded payload previews. This is not raw packet PCAP and does not provide originating UID attribution.
+- Current capture records TCP/UDP L4 flow metadata and raw IPv4/IPv6 packets at the native TUN boundary; bounded PCAP export is implemented. Reliable per-flow originating UID attribution and packet-level DNS history remain incomplete.
 
 ### System settings
 
@@ -53,8 +53,11 @@ Target package: `com.khayali.kni`
 2. Phase 2 — Host Override engine in the outbound resolution path, exact and leading-label wildcard matching, preferred/backup IP failover, expiry and rule controls.
 3. Phase 3 — DNS profiles, UDP/TCP DNS, DoT/DoH transports, resolver cache/history and integration with outbound resolution. These are KNI-controlled resolution paths, not Android-wide DNS.
 4. Phase 4A — optional Android VPN capture using HEV TUN-to-SOCKS5; TCP/UDP L4 flows and bounded previews.
-5. Room schema — v1→v2→v3→v4. Room v4 adds traffic Favorite/Remark columns non-destructively.
-6. Traffic UI — Favorite/Unfavorite, Remark save/clear, favorites-only filtering, Copy/Delete, database-backed search and Favorite-preserving retention. Version 0.4.3 adds HTTP/1.1 Compose and supported Repeat/Repeat+ through the real KNI resolution path.
+5. Phase 4B — native PCAP writer records raw IPv4/IPv6 packets at the HEV TUN boundary and exports bounded PCAP files via SAF.
+6. Phase 4C — TLS ClientHello metadata (offered TLS versions, visible SNI, ALPN and cipher-suite IDs) is extracted from CONNECT streams.
+7. Phase 4D — cleartext RFC6455 WebSocket frames/messages are parsed only after a successful HTTP/1.1 Upgrade and stored with direction/control metadata.
+8. Room schema — v1→v2→v3→v4→v5→v6. Room v4 adds Favorite/Remark, v5 TLS metadata and v6 WebSocket JSON through additive migrations.
+9. Traffic UI — Favorite/Unfavorite, Remark, search, Copy/Delete, HTTP/1.1 Compose/Repeat and the WebSocket Detail tab.
 
 ## CI evidence and current source state
 
@@ -66,33 +69,34 @@ Target package: `com.khayali.kni`
 - Run #46 verified versionCode 5 / 0.4.1, 59 tests, APK v2 signature and artifact upload. SHA-256: `bfe5406ed1d9484fbf45f3cdaa8f9084bd28918404942b251140d6b7494e3976`.
 - Run #47 verified versionCode 6 / `0.4.2-traffic-search-retention` successfully.
 - Current source commit `b0318b386c12323f1bea0572067bec63ce5d6a09` adds HTTP/1.1 Compose and supported Repeat/Repeat+, versionCode 7 / `0.4.3-http-compose-repeat`; exact-commit CI run #48 passed 62/62 tests and all build/signature/artifact gates. APK SHA-256: `aadbafa95f1daad41cc87a3007578989f112dbecb22f5a0fedee4e4aa6ada9b6`.
-- The current APK is a hosted Debug build signed with ephemeral certificate SHA-256 `fd14c19d14c90cf4faa96ea2377ee7626c45243fc7eb66ee8a1c4e049671ad1d`; stable release signing is still pending.
+- The 0.4.5 APK was a hosted Debug build signed with ephemeral certificate SHA-256 `31a8f10066318ee3a744a152586810e3ba52403bca9495c57d8c23521862905a`; stable release signing remains pending.
+- Current version 0.4.6 / versionCode 10 commit `07747dfc95031076ee187c46336b5779c6b4dc0f` passed GitHub Actions run #203 with 77 tests and all build/signature/artifact gates. APK SHA-256: `5a4c7707f4e4b252831ad5c800c7822fe7ef7d841aabd0e8fe3be8eb07dad503`; hosted Debug certificate SHA-256: `43a7a6ff2fec4b893a6371cbe44d147bc923d5580a1988455b055f180f7bc3c1` (ephemeral).
 
 ## Remaining requirements — do not mark complete without evidence
 
-- Phase 4B: raw packet PCAP/PCAPNG, packet-level DNS capture, packet/session lifecycle and reliable per-flow UID/app attribution.
-- Phase 5: TLS ClientHello/handshake metadata, CA management and supported MITM, HTTP/2 parser.
-- Phase 6: WebSocket frame/message parser, direction, fragmentation and WSS handling when decryption is available.
-- Phase 7: Compose and supported Repeat/Repeat+ are implemented in 0.4.3 through `HttpRequestEngine`; Replay, Rewrite, Block/Allow, white/black lists and the full rules engine remain unimplemented.
-- Phase 8: QUIC/HTTP/3, DoQ and protocol dissectors.
-- Phase 9: Network Diagnostics, measured CPU/RAM/battery/latency/throughput, retention/session management and stable release signing.
-- Device proof: S21 FE install, Room v1→v4 restore, current Proxy egress through VPNIFY, controlled Host Override IP/SNI validation, DNS/DoT test, foreground-service lifecycle and separate VPN Capture TCP/UDP test.
+- Remaining Phase 4B: packet-level DNS history, reliable per-flow UID/app attribution, packet/session lifecycle and deeper TUN diagnostics. Bounded raw IPv4/IPv6 PCAP export is implemented.
+- Remaining Phase 5: local CA lifecycle, supported HTTPS MITM/decryption, server-certificate extraction and HTTP/2 frame/HPACK parsing. TLS ClientHello metadata is implemented.
+- Remaining Phase 6: WSS frames after TLS interception and permessage-deflate decompression. Cleartext ws:// frame/message parsing, masking, directions, fragments and control frames are implemented in 0.4.6.
+- Phase 7: Compose and supported Repeat/Repeat+ are implemented. Replay Tasks exist; Request Rewrite, Block/Allow, white/black lists, Breakpoints and a complete rule engine remain incomplete.
+- Phase 8: QUIC/HTTP/3, DoQ and deeper protocol dissectors.
+- Phase 9: measured CPU/RAM/battery/latency/throughput, retention/session improvements, stable release signing and release hardening.
+- Device proof: S21 FE install, Room v1→v6 restore from actual Phase 1A backup, Proxy egress through VPNIFY, controlled Host Override IP/SNI validation, DNS/DoT test, foreground-service lifecycle, real ws:// / wss:// sessions and separate VPN Capture TCP/UDP/PCAP test.
 
-## Correct PCAP extension point
+## Native PCAP extension point — implemented
 
-HEV reads packets from the TUN descriptor inside its native tunnel loop before passing them into the userspace network stack. A true PCAP implementation must hook that raw-packet path and write bounded packet records with timestamps/link/IP metadata. The downstream SOCKS5 relay sees reconstructed TCP streams / UDP datagrams, not the original IP packets. Adding a UI export button or serializing relay previews as PCAP would be misleading.
+HEV reads raw IP packets from the TUN descriptor before passing them into the userspace network stack. KNI's native PCAP writer is integrated at the HEV TUN ingress/egress boundaries for raw IPv4/IPv6 packets, writes bounded timestamped records, enforces a file-size cap and exports the capture through Android's document picker. The SOCKS5 relay remains a separate reconstructed L4 stream/datagram path.
 
-The KNI repository currently pins HEV as a Git submodule at commit `75dbc1e9ace6c70d3d1b94df7c283efe1de7effc`. A native raw-packet hook requires an updated maintained HEV fork/submodule or a properly vendored native source integration; do not fake PCAP from L4 flow previews.
+Remaining packet work: packet-level DNS history, reliable originating UID/app mapping, session indexing and performance/long-capture measurements.
 
 ## Next execution order
 
-1. Complete the 0.4.3 Android 13 physical-device smoke test after creating and checking the pre-upgrade database backup and signing the APK with the user's persistent local keystore.
-2. Verify Proxy Mode egress through VPNIFY with a controlled external endpoint; do not change VPNIFY, Private DNS, Wi-Fi DNS or global proxy settings.
-3. Exercise the Room v1→v4 import/rollback path against the actual Phase 1A backup on the S21 FE.
-4. Verify DNS UDP/TCP/DoT/DoH profiles and exact/wildcard Host Override using controlled reachable endpoints.
-5. Validate VPN Capture separately with a non-critical selected test app, knowing it replaces the active VPN and uses the physical underlay.
-6. Implement Phase 4B raw PCAP at the HEV raw TUN packet loop, then add packet-level tests and PCAPNG reader validation.
-7. Implement TLS ClientHello metadata and parser fixtures before certificate authority/MITM and HTTP/2 work; follow with WebSocket parsing, Replay/Rewrite/Block/Allow, QUIC/HTTP/3, diagnostics and performance measurements.
+1. Back up the existing KNI Room database on the S21 FE before replacing an installed APK with a different signing certificate.
+2. Re-sign the 0.4.6 Debug APK with the user's persistent local keystore before phone installation; never publish that key.
+3. Install on Android 13 and test foreground-service start/stop, proxy lifecycle and Room v1→v6 import/rollback against the actual Phase 1A backup.
+4. Verify HTTP and SOCKS5 Proxy Mode public egress while VPNIFY is active and routes KNI; record country/IP from controlled endpoints. Do not change system VPN/DNS/proxy settings.
+5. Test real cleartext ws:// sessions, large/fragmented messages, capture bounds and long-lived connection behaviour. WSS remains opaque until CA/MITM is implemented.
+6. Validate VPN Capture separately: selected app TCP/UDP, raw PCAP file open in a packet analyzer, stop/revoke/network-change lifecycle and resource usage. It replaces the active VPN and uses the physical underlay.
+7. Implement CA lifecycle + supported TLS MITM, HTTP/2/HPACK, WSS and certificate details. Then continue Replay/Rewrite/Block/Allow, QUIC/HTTP/3 and remaining Toolbox/Config rule engines.
 
 Never label a feature complete because a screen or button exists. Require source path + tests + device evidence appropriate to the feature.
 

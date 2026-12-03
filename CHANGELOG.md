@@ -80,7 +80,7 @@ Phase 4A source and native build were verified in GitHub Actions run #43 (59 tes
 - TLS MITM, HTTP/2 parsing, WebSocket frame parsing, VpnService capture, QUIC/HTTP/3, per-app UID attribution, PCAP/HAR export, advanced traffic actions and Network Diagnostics remain future work.
 - Hosted CI Debug signing is ephemeral; use the documented persistent local re-sign path for phone updates.
 
-## 0.4.6-websocket-frame-inspection — pending CI verification
+## 0.4.6-websocket-frame-inspection — CI verified (run #203)
 
 - Added a bounded RFC 6455 WebSocket frame parser to the HTTP Upgrade relay path; it is activated only after the request and upstream response both confirm `Upgrade: websocket` and HTTP 101.
 - Captures client-to-server and server-to-client frames separately, including FIN, opcode, mask, RSV1, payload length, and bounded payload previews.
@@ -93,6 +93,12 @@ Phase 4A source and native build were verified in GitHub Actions run #43 (59 tes
 - Added six parser tests and a loopback ProxyServer HTTP Upgrade end-to-end test; CI JUnit minimum raised to 76.
 - Added SQLite verification for Room v5→v6 migration and preservation of existing traffic rows.
 - Bumps app version to versionCode 10 / versionName `0.4.6-websocket-frame-inspection`.
+- GitHub Actions run #203 passed for exact source commit `07747dfc95031076ee187c46336b5779c6b4dc0f`: Android Debug APK assembly, 77 JUnit tests (0 failures/errors/skips), localization parity, native PCAP writer, Room v4→v5 and v5→v6 SQLite migrations, APK signature verification and artifact uploads all succeeded.
+- APK SHA-256: `5a4c7707f4e4b252831ad5c800c7822fe7ef7d841aabd0e8fe3be8eb07dad503` (4,953,053 bytes).
+- Hosted Debug signer certificate SHA-256: `43a7a6ff2fec4b893a6371cbe44d147bc923d5580a1988455b055f180f7bc3c1`; it is ephemeral and is not the user's persistent release key.
+- Debug APK artifact ID: `15783693726`; JUnit report artifact ID: `15785761398`.
+- GitHub Actions record: https://github.com/KHAYALI-MOD/kni/actions/runs/47227634821
+
 
 ### Boundaries
 

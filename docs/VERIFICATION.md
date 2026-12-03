@@ -2,7 +2,7 @@
 
 Historical Phase 3 evidence follows. Latest source/build evidence is recorded at the end.
 
-Verification date: 2026-12-03
+Verification date: 2026-12-04
 
 ## Android build and CI result
 
@@ -247,3 +247,22 @@ Loopback tests verify method/path, Host, user headers, content length, body byte
 - Measure CPU, RAM, battery, throughput, latency and long-session stability on the target phone.
 
 The APK linked with this record is a CI-verified **Debug** build, not a feature-complete or stable release-signed package. Raw PCAP/PCAPNG, reliable originating-app attribution, TLS metadata/MITM, HTTP/2, WebSocket parsing, QUIC/HTTP/3, DoQ, Replay/Rewrite/Block/Allow, Deep Link Inspector, diagnostics and release hardening remain open against the master acceptance matrix.
+
+## 0.4.6 WebSocket Frame Inspection — exact-commit CI verification (2026-12-04)
+
+- GitHub Actions: [Run #203 — Build Debug APK](https://github.com/KHAYALI-MOD/kni/actions/runs/47227634821).
+- Branch/commit: `feature/kni-phase4-vpn-capture` / `07747dfc95031076ee187c46336b5779c6b4dc0f`.
+- Result: **success**. `:app:assembleDebug`, `:app:testDebugUnitTest`, JUnit count/failure gate, SQLite Room migration contract, localization parity, native PCAP test, APK v2 signature verification and APK/report artifact uploads passed.
+- JUnit: **77 tests, 0 failures, 0 errors, 0 skipped**.
+- WebSocket unit coverage: masked client Text, unmasked server Text, fragmented continuation reassembly, Ping/Pong/Close, extended length/Binary, incomplete capture and RSV1 handling. Loopback integration test verifies real HTTP 101 Upgrade, both traffic directions and stored message JSON.
+- Room: v4→v5 TLS metadata migration and v5→v6 WebSocket JSON migration passed SQLite execution; existing traffic rows were preserved and new nullable fields were not populated with invented values.
+- Application ID: `com.khayali.kni`; versionCode `10`; versionName `0.4.6-websocket-frame-inspection`.
+- APK size: **4,953,053 bytes**.
+- APK binary SHA-256 independently calculated after artifact download: `5a4c7707f4e4b252831ad5c800c7822fe7ef7d841aabd0e8fe3be8eb07dad503`.
+- APK v2 signature: verified by `apksigner` in CI; one signer.
+- Hosted Debug certificate SHA-256: `43a7a6ff2fec4b893a6371cbe44d147bc923d5580a1988455b055f180f7bc3c1`; this is ephemeral, not a persistent release signing key.
+- Artifact IDs: Debug APK `15783693726`; JUnit report `15785761398`.
+- Debug APK artifact ZIP SHA-256: `97491568f0f8853f8e53e6251f2a1be48ebbe99beae3630beec472071a856134`; `unzip -t` passed and archive contains `app-debug.apk`.
+- Source boundaries: cleartext ws:// only after confirmed HTTP 101; WSS in opaque CONNECT remains encrypted. The parser is bounded (128 frames, 64 messages, 4 KiB/message preview) and saves the record at connection close; live incremental message updates are not implemented.
+- Physical-device tests still required: Android 13 install/upgrade and DB restore, VPNIFY U.S. egress, long-lived ws:// / WSS, VPN Capture PCAP, app lifecycle and CPU/RAM/battery/throughput.
+
