@@ -20,7 +20,7 @@ import java.io.FileInputStream
 import androidx.core.content.ContextCompat
 import com.khayali.kni.service.VpnCaptureService
 
-class VpnCaptureActivity : Activity() {
+class VpnCaptureActivity : KniActivity() {
     private data class LaunchableApp(val label: String, val packageName: String)
 
     private val selectedPackages = linkedSetOf<String>()
@@ -47,13 +47,20 @@ class VpnCaptureActivity : Activity() {
     }
 
     private fun buildUi() {
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(0xFF101010.toInt())
+        }
         val scroll = ScrollView(this)
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            layoutDirection = ViewGroup.LAYOUT_DIRECTION_LOCALE
             setPadding(dp(18), dp(18), dp(18), dp(24))
         }
         scroll.addView(root)
-        setContentView(scroll)
+        page.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        page.addView(KniNavigation.create(this, "config"))
+        setContentView(page)
 
         root.addView(text("VPN CAPTURE MODE", 23f, true))
         root.addView(text("Separate Android VPN mode · Phase 4B PCAP", 14f, false))
@@ -81,7 +88,7 @@ class VpnCaptureActivity : Activity() {
 
         val preferences = getSharedPreferences(VpnCaptureService.PREFS, MODE_PRIVATE)
         pcapCheckBox = CheckBox(this).apply {
-            text = "Record raw IPv4/IPv6 packets to PCAP (maximum 128 MiB)"
+            text = KniText.tr(this@VpnCaptureActivity, "Record raw IPv4/IPv6 packets to PCAP (maximum 128 MiB)")
             isChecked = preferences.getBoolean(VpnCaptureService.KEY_PCAP_ENABLED, false)
             setOnCheckedChangeListener { _, checked ->
                 preferences.edit().putBoolean(VpnCaptureService.KEY_PCAP_ENABLED, checked).apply()
@@ -109,15 +116,15 @@ class VpnCaptureActivity : Activity() {
         val labels = apps.map { "${it.label}  ·  ${it.packageName}" }.toTypedArray()
         val checked = apps.map { it.packageName in selectedPackages }.toBooleanArray()
         AlertDialog.Builder(this)
-            .setTitle("Capture only selected apps")
+            .setTitle(KniText.tr(this, "Capture only selected apps"))
             .setMultiChoiceItems(labels, checked) { _, which, isChecked ->
                 val selectedPackage = apps[which].packageName
                 if (isChecked) selectedPackages.add(selectedPackage) else selectedPackages.remove(selectedPackage)
                 persistSelection()
                 updateSelectionText()
             }
-            .setPositiveButton("DONE", null)
-            .setNeutralButton("CLEAR — ALL APPS") { _, _ ->
+            .setPositiveButton(KniText.tr(this, "DONE"), null)
+            .setNeutralButton(KniText.tr(this, "CLEAR — ALL APPS")) { _, _ ->
                 selectedPackages.clear()
                 persistSelection()
                 updateSelectionText()
@@ -147,10 +154,10 @@ class VpnCaptureActivity : Activity() {
             addView(acknowledgment)
         }
         val dialog = AlertDialog.Builder(this)
-            .setTitle("Start KNI VPN Capture?")
+            .setTitle(KniText.tr(this, "Start KNI VPN Capture?"))
             .setView(content)
-            .setNegativeButton("CANCEL", null)
-            .setPositiveButton("I UNDERSTAND — CONTINUE", null)
+            .setNegativeButton(KniText.tr(this, "CANCEL"), null)
+            .setPositiveButton(KniText.tr(this, "I UNDERSTAND — CONTINUE"), null)
             .create()
         dialog.setOnShowListener {
             val continueButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
@@ -324,14 +331,14 @@ class VpnCaptureActivity : Activity() {
     }
 
     private fun text(value: String, size: Float, bold: Boolean) = TextView(this).apply {
-        text = value
+        text = KniText.tr(this@VpnCaptureActivity, value)
         textSize = size
         if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
         setPadding(dp(4), dp(8), dp(4), dp(8))
     }
 
     private fun button(value: String, action: () -> Unit) = Button(this).apply {
-        text = value
+        text = KniText.tr(this@VpnCaptureActivity, value)
         isAllCaps = false
         setOnClickListener { action() }
         layoutParams = LinearLayout.LayoutParams(
@@ -346,7 +353,7 @@ class VpnCaptureActivity : Activity() {
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
-    private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    private fun toast(message: String) = Toast.makeText(this, KniText.tr(this, message), Toast.LENGTH_LONG).show()
 
     companion object {
         private const val REQUEST_VPN_PERMISSION = 4_100
