@@ -152,10 +152,16 @@ class ProxyServer(
     ) {
         val opened = outbound.openSocket(authority.host, authority.port)
         activeSockets += opened.socket
+        val tunnelUploadCapture = CaptureBuffer()
+        val tunnelDownloadCapture = CaptureBuffer()
         try {
             clientOutput.write("HTTP/1.1 200 Connection Established\r\nProxy-Agent: KNI\r\n\r\n".toByteArray(StandardCharsets.ISO_8859_1))
             clientOutput.flush()
-            val counts = relayBidirectional(client, clientInput, clientOutput, opened.socket)
+            val counts = relayBidirectional(
+                client, clientInput, clientOutput, opened.socket,
+                uploadCapture = tunnelUploadCapture,
+                downloadCapture = tunnelDownloadCapture,
+            )
             saveTraffic(
                 method = "CONNECT",
                 url = "https://${formatHostForUrl(authority.host)}:${authority.port}",
@@ -166,10 +172,10 @@ class ProxyServer(
                 statusCode = 200,
                 requestHeaders = head.serialized(),
                 responseHeaders = "HTTP/1.1 200 Connection Established\r\nProxy-Agent: KNI\r\n",
-                requestBody = null,
-                responseBody = null,
-                requestTruncated = false,
-                responseTruncated = false,
+                requestBody = tunnelUploadCapture.bytes().takeIf { it.isNotEmpty() },
+                responseBody = tunnelDownloadCapture.bytes().takeIf { it.isNotEmpty() },
+                requestTruncated = tunnelUploadCapture.truncated,
+                responseTruncated = tunnelDownloadCapture.truncated,
                 bytesUploaded = counts.first,
                 bytesDownloaded = counts.second,
                 durationMs = elapsedMs(startedAt),
@@ -252,7 +258,11 @@ class ProxyServer(
             clientOutput.flush()
 
             if (responseIsUpgrade) {
-                val counts = relayBidirectional(client, clientInput, clientOutput, opened.socket, upstreamInput, upstreamOutput)
+                val counts = relayBidirectional(
+                    client, clientInput, clientOutput, opened.socket, upstreamInput, upstreamOutput,
+                    uploadCapture = requestBodyCapture,
+                    downloadCapture = responseBodyCapture,
+                )
                 saveTraffic(
                     method = info.method, url = info.url, hostname = info.hostname, port = info.port,
                     connectedIp = opened.connectedIp, source = opened.target.source.name, statusCode = statusCode,
@@ -378,6 +388,8 @@ class ProxyServer(
         upstream: Socket,
         upstreamInput: BufferedInputStream = BufferedInputStream(upstream.getInputStream()),
         upstreamOutput: BufferedOutputStream = BufferedOutputStream(upstream.getOutputStream()),
+        uploadCapture: CaptureBuffer? = null,
+        downloadCapture: CaptureBuffer? = null,
     ): Pair<Long, Long> {
         val upload = AtomicLong(0)
         val download = AtomicLong(0)
@@ -385,7 +397,7 @@ class ProxyServer(
 
         workers.execute {
             try {
-                upload.set(copyTunnel(clientInput, upstreamOutput))
+                upload.set(copyTunnel(clientInput, upstreamOutput, uploadCapture))
             } catch (_: Exception) {
             } finally {
                 runCatching { upstream.shutdownOutput() }
@@ -394,7 +406,7 @@ class ProxyServer(
         }
         workers.execute {
             try {
-                download.set(copyTunnel(upstreamInput, clientOutput))
+                download.set(copyTunnel(upstreamInput, clientOutput, downloadCapture))
             } catch (_: Exception) {
             } finally {
                 runCatching { client.shutdownOutput() }
@@ -405,7 +417,11 @@ class ProxyServer(
         return upload.get() to download.get()
     }
 
-    private fun copyTunnel(input: BufferedInputStream, output: BufferedOutputStream): Long {
+    private fun copyTunnel(
+        input: BufferedInputStream,
+        output: BufferedOutputStream,
+        capture: CaptureBuffer? = null,
+    ): Long {
         val buffer = ByteArray(16 * 1024)
         var total = 0L
         while (true) {
@@ -414,6 +430,7 @@ class ProxyServer(
             if (count == 0) continue
             output.write(buffer, 0, count)
             output.flush()
+            capture?.capture(buffer, 0, count)
             total += count
         }
         return total
