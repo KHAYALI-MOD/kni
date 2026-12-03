@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application
+        android:name=".KniApplication"
+        android:localeConfig="@xml/locale_config"
+        android:allowBackup="false"
+        android:icon="@android:drawable/sym_def_app_icon"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Kni"
+>
+        <activity
+            android:name=".ui.NetworkDiagnosticsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.DnsConfigurationActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.VpnCaptureActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.RequestComposerActivity"
+            android:exported="false" />
+        <activity android:name=".ui.ToolboxActivity" android:exported="false" />
+        <activity android:name=".ui.ConfigActivity" android:exported="false" />
+        <activity android:name=".ui.SettingsActivity" android:exported="false" />
+        <activity android:name=".ui.ProxyRoutingActivity" android:exported="false" />
+        <activity android:name=".ui.UtilityToolsActivity" android:exported="false" />
+        <activity android:name=".ui.WebSocketToolActivity" android:exported="false" />
+        <activity android:name=".ui.ReplayTasksActivity" android:exported="false" />
+        <activity android:name=".ui.EnvironmentVariablesActivity" android:exported="false" />
+        <activity android:name=".ui.TrafficDetailActivity" android:exported="false" />
+        <activity
+            android:name=".ui.MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!-- Generic FGS is sufficient for the API 26-33 initial target. -->
+        <service
+            android:name=".service.ProxyForegroundService"
+            android:exported="false" />
+        <service
+            android:name=".service.VpnCaptureService"
+            android:permission="android.permission.BIND_VPN_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+        </service>
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:enabled="true"
+            android:exported="true"
+            android:multiprocess="false"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+    </application>
+</manifest>

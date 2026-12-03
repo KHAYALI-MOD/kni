@@ -1,0 +1,149 @@
+name: Build Debug APK
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - feature/kni-phase1a
+      - feature/kni-phase2-host-override
+      - feature/kni-phase3-dns-engine
+      - feature/kni-phase4-vpn-capture
+      - feature/proxy-global-shizuku
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kni-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7.0.1
+        with:
+          submodules: recursive
+
+      - name: Verify Arabic and English localization
+        run: python3 tools/check-localization.py
+
+      - name: Integrate KNI native PCAP into pinned HEV
+        run: python3 tools/patch-hev-pcap.py
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4.0.4
+
+      - name: Install Android SDK components
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools" "ndk;27.2.12479018"
+
+      - name: Set up Gradle 8.5
+        uses: gradle/actions/setup-gradle@v6.4.1
+        with:
+          gradle-version: '8.5'
+
+      - name: Verify toolchain
+        run: |
+          java -version
+          gradle --version
+          sdkmanager --list_installed
+
+      - name: Test bounded native PCAP writer
+        run: bash tools/test-kni-pcap.sh
+
+      - name: Assemble Debug APK
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Run unit tests
+        run: gradle :app:testDebugUnitTest --no-daemon --stacktrace
+
+      - name: Verify all JUnit tests executed
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import glob
+          import xml.etree.ElementTree as ET
+
+          reports = glob.glob("app/build/test-results/testDebugUnitTest/TEST-*.xml")
+          if not reports:
+              raise SystemExit("No JUnit XML test reports were generated")
+          totals = {"tests": 0, "failures": 0, "errors": 0, "skipped": 0}
+          for report in reports:
+              root = ET.parse(report).getroot()
+              for key in totals:
+                  totals[key] += int(root.attrib.get(key, "0"))
+          print("JUnit results:", totals)
+          if totals["tests"] < 76:
+              raise SystemExit(f"Expected at least 76 executed tests, found {totals['tests']}")
+          if totals["failures"] or totals["errors"]:
+              raise SystemExit("JUnit reports contain failures or errors")
+          PY
+
+      - name: Verify Traffic DAO SQLite query semantics
+        run: python3 tools/test-traffic-dao-sql.py
+
+      - name: Verify APK and calculate SHA-256
+        id: apk
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          APKSIGNER="$SDK_ROOT/build-tools/34.0.0/apksigner"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee apksigner-verification.txt
+
+          VERSION_CODE="$(sed -nE 's/^[[:space:]]*versionCode[[:space:]]*=[[:space:]]*([0-9]+).*/\1/p' app/build.gradle.kts | head -n 1)"
+          VERSION_NAME="$(sed -nE 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' app/build.gradle.kts | head -n 1)"
+          test -n "$VERSION_CODE"
+          test -n "$VERSION_NAME"
+
+          CERT_SHA256="$(sed -nE 's/.*certificate SHA-256 digest: ([[:xdigit:]]+).*/\1/p' apksigner-verification.txt | head -n 1)"
+          SHA256="$(sha256sum "$APK" | awk '{print $1}')"
+          SIZE="$(stat -c '%s' "$APK")"
+          echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
+          echo "size=$SIZE" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "certificate_sha256=$CERT_SHA256" >> "$GITHUB_OUTPUT"
+          {
+            echo "## KNI Debug APK"
+            echo
+            echo "- Application ID: com.khayali.kni"
+            echo "- Version code: $VERSION_CODE"
+            echo "- Version name: $VERSION_NAME"
+            echo "- SHA-256: $SHA256"
+            echo "- Size: $SIZE bytes"
+            echo "- APK signature: verified by apksigner"
+            echo "- Signer certificate SHA-256: $CERT_SHA256"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+
+      - name: Upload JUnit test report
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: kni-unit-test-report
+          path: app/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: kni-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30

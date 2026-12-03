@@ -1,0 +1,1 @@
+Upload the verified KNI-Phase1A-source.zip into this directory. The import workflow validates its SHA-256 and imports the source tree into feature/kni-phase1a.

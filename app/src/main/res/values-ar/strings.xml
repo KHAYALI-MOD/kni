@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">خيالي لمراقبة الشبكة</string><string name="app_title">⚜  خيالي لمراقبة الشبكة</string><string name="phase_subtitle">المرحلة 4B · الطلبات + ربط المضيفين + DNS + البروكسي / VPN</string>
+    <string name="nav_requests">الطلبات</string><string name="nav_toolbox">الأدوات</string><string name="nav_config">الإعدادات</string><string name="nav_settings">الضبط</string>
+    <string name="proxy_status">حالة البروكسي</string><string name="start_proxy">تشغيل البروكسي</string><string name="stop">إيقاف</string>
+    <string name="proxy_listener_description">وكيل HTTP: ‏127.0.0.1:8080
+وكيل SOCKS5: ‏127.0.0.1:1080 (TCP وUDP ASSOCIATE)
+اضبط كل تطبيق أو عميل لاستخدام أحد العنوانين. الاتصالات المباشرة التي تتجاوز الوكيلين لن تظهر في Proxy Mode.</string>
+    <string name="open_dns_center">فتح مركز إعداد DNS</string><string name="open_vpn_capture">فتح وضع التقاط VPN (اتصال VPN مستقل)</string><string name="compose_http_request">إنشاء طلب HTTP</string>
+    <string name="host_override">ربط اسم المضيف بعنوان IP</string><string name="hostname_hint">اسم المضيف أو النمط العام · api.example.com أو *.example.com</string><string name="preferred_ip_hint">عنوان IPv4/IPv6 المفضّل · 192.0.2.10</string><string name="backup_ips_hint">عناوين IP احتياطية (مفصولة بفواصل) · 192.0.2.11, 2001:db8::2</string><string name="port_hint">المنفذ (اختياري؛ فارغ = جميع المنافذ) · 443</string><string name="expiry_hint">مدة الصلاحية بالدقائق (فارغ = دائم) · 60</string><string name="remark_hint">ملاحظة (اختيارية) · اكتب ملاحظة</string><string name="failover_checkbox">جرّب عناوين IP الاحتياطية تلقائيًا عند فشل العنوان المفضّل</string><string name="save_host_mapping">حفظ / تحديث الربط</string>
+    <string name="database_backup">نسخ قاعدة البيانات واستعادتها</string><string name="export_backup">تصدير نسخة احتياطية</string><string name="import_backup">استيراد نسخة احتياطية</string>
+    <string name="captured_traffic">حركة الشبكة المسجّلة</string><string name="traffic_search_hint">URL أو Host أو IP أو Method أو Protocol · ابحث في السجلات</string><string name="search">بحث</string><string name="clear">مسح</string><string name="show_favorites">عرض المفضّلة فقط</string><string name="show_all_traffic">عرض كل الحركة</string><string name="no_favorites">لا توجد سجلات مفضّلة حتى الآن.</string><string name="no_traffic">لم تُسجّل حركة شبكة بعد. اضبط أحد التطبيقات لاستخدام 127.0.0.1:8080.</string>
+    <string name="favorite">إضافة للمفضّلة</string><string name="unfavorite">إزالة من المفضّلة</string><string name="remark">ملاحظة</string><string name="copy">نسخ</string><string name="delete">حذف</string><string name="repeat">إعادة الإرسال</string><string name="repeat_plus">إعادة الإرسال مع التحرير</string>
+    <string name="toolbox_title">⚜  الأدوات</string><string name="toolbox_subtitle">أدوات تحليل محلية وعملاء لاختبار البروتوكولات</string><string name="toolbox_request">الطلبات</string><string name="http">HTTP</string><string name="http_description">إنشاء وإرسال طلب HTTP/1.1 عبر DNS وHost Override في KNI</string><string name="websocket">WebSocket</string><string name="websocket_description">الاتصال بـ ws:// أو wss:// وإرسال Frames وفحص الرسائل المستلمة</string><string name="javascript">JavaScript</string><string name="javascript_description">تشغيل مقطع JavaScript محلي داخل WebView معزول</string><string name="replay_tasks">مهام إعادة الإرسال</string><string name="replay_description">إعادة طلب HTTP بعدد مرات وفاصل زمني محددين</string>
+    <string name="view">العرض والتحليل</string><string name="json_xml">JSON / XML</string><string name="json_xml_description">تنسيق البيانات المنظمة والتحقق منها واستعراضها</string><string name="text_diff">مقارنة النصوص</string><string name="text_diff_description">مقارنة كتلتين نصيتين سطرًا بسطر</string><string name="text_editor">محرر النصوص</string><string name="text_editor_description">تحرير النصوص وتحويلها ونسخها دون تعديل سجلات الشبكة</string>
+    <string name="encode">الترميز والتشفير</string><string name="url_base64_unicode">URL / Base64 / Unicode</string><string name="encoding_description">ترميز وفك ترميز صيغ النصوص الشائعة</string><string name="md5">MD5</string><string name="md5_description">حساب بصمة MD5 لأغراض التوافق والتحقق</string><string name="cipher_aes">Cipher / AES-GCM</string><string name="aes_description">تشفير النص وفك تشفيره باستخدام كلمة مرور وAES-GCM موثّق</string>
+    <string name="other">أدوات أخرى</string><string name="timestamp">الطابع الزمني</string><string name="timestamp_description">تحويل Unix Timestamp إلى التاريخ والوقت المحلي والعكس</string><string name="certificate_tools">استخراج الشهادة / CA Hash</string><string name="certificate_description">قراءة شهادة PEM أو DER وفحص بياناتها وتصديرها بصيغة PEM</string><string name="regexp">التعابير النمطية</string><string name="regexp_description">اختبار Regular Expression وعرض جميع التطابقات</string><string name="qr_code">رمز QR</string><string name="qr_description">إنشاء صورة QR من نص أو رابط</string>
+    <string name="config_title">الإعدادات</string><string name="config_subtitle">تنظيم الحركة وقواعد التوجيه والتحكم في التنفيذ</string><string name="traffic_group">الحركة والسجلات</string><string name="favorites">المفضّلة</string><string name="favorites_description">السجلات التي حفظتها في مفضّلة KNI</string><string name="history">السجل</string><string name="history_description">استعراض حركة الشبكة المسجّلة وتفاصيل الطلبات</string>
+    <string name="hosts_routing">المضيفون والتوجيه</string><string name="hosts">Hosts وربط IP</string><string name="hosts_description">ربط أسماء المضيفين الدقيقة والعامة بعناوين IP مفضّلة واحتياطية</string><string name="request_map">خريطة الطلبات</string><string name="request_map_description">قواعد ربط عناوين URL وأسماء المضيفين</string>
+    <string name="request_control">التحكم في الطلبات</string><string name="request_block">حظر الطلبات</string><string name="request_block_description">منع الطلبات المطابقة قبل تمريرها إلى الخادم</string><string name="request_rewrite">إعادة كتابة الطلبات</string><string name="request_rewrite_description">تعديل حقول الطلب أو الاستجابة المطابقة للقواعد</string><string name="request_crypto">تشفير الطلبات</string><string name="request_crypto_description">أدوات AES-GCM وBase64 والتشفير النصي</string>
+    <string name="automation">الأتمتة</string><string name="scripts">السكربتات</string><string name="scripts_description">مشغّل JavaScript محلي؛ ربط Hooks الدائمة بحركة الشبكة غير منفذ بعد</string><string name="breakpoints">نقاط التوقف</string><string name="breakpoints_description">إيقاف الطلبات الحية مؤقتًا ثم استكمالها أو تعديلها</string><string name="network_throttling">محاكاة بطء الشبكة</string><string name="throttling_description">إعدادات زمن التأخير وعرض النطاق لتدفقات البروكسي</string><string name="environment_variables">متغيرات البيئة</string><string name="environment_variables_description">قيم محلية بصيغة {{variable}} تستخدم في Compose وReplay</string>
+    <string name="dns_vpn">DNS وVPN</string><string name="dns_configuration">إعداد DNS</string><string name="dns_configuration_description">ملفات DNS وذاكرة التخزين المؤقت وسجل الاستعلامات</string><string name="vpn_capture">التقاط VPN</string><string name="vpn_capture_description">وضع VPN اختياري مستقل؛ تشغيله يستبدل اتصال VPN النشط</string><string name="not_implemented">غير منفذ بعد</string>
+    <string name="settings_title">الضبط</string><string name="settings_subtitle">سلوك التطبيق ومعمارية الشبكة</string><string name="proxy_mode">وضع البروكسي</string><string name="vpn_capture_group">وضع التقاط VPN</string><string name="tools_data">الأدوات والبيانات</string><string name="build">معلومات الإصدار</string>
+    <string name="local_processing">معالجة محلية · تبقى المدخلات على هذا الجهاز</string><string name="input">المدخلات</string><string name="second_input">المدخل الثاني</string><string name="passphrase">كلمة المرور</string><string name="run_tool">تنفيذ الأداة</string><string name="result">النتيجة</string><string name="save">حفظ</string>
+    <string name="json_format">تنسيق JSON</string><string name="xml_format">تنسيق XML</string><string name="line_diff">مقارنة سطرية</string><string name="url_encode">ترميز URL</string><string name="url_decode">فك ترميز URL</string><string name="base64_encode">ترميز Base64</string><string name="base64_decode">فك ترميز Base64</string><string name="unicode_encode">ترميز Unicode</string><string name="unicode_decode">فك ترميز Unicode</string><string name="aes_encrypt">تشفير AES-GCM</string><string name="aes_decrypt">فك تشفير AES-GCM</string><string name="unix_timestamp">Unix Timestamp</string><string name="certificate_extract">استخراج الشهادة</string><string name="ca_subject_hash">CA Subject Hash</string><string name="regular_expression">Regular Expression</string>
+    <string name="javascript_runner">مشغّل JavaScript</string><string name="not_connected">غير متصل.</string><string name="connect">اتصال</string><string name="disconnect">قطع الاتصال</string><string name="send_text">إرسال نص</string><string name="send_binary">إرسال بيانات ثنائية Base64</string><string name="clear_log">مسح السجل</string><string name="start_replay">بدء مهام الإعادة</string><string name="stop_task">إيقاف المهمة</string><string name="saved_variables">المتغيرات المحفوظة</string>
+    <string name="summary">الملخص</string><string name="request">الطلب</string><string name="response">الاستجابة</string><string name="cookies">ملفات الارتباط</string><string name="tls_certificate">TLS / الشهادة</string><string name="overview">نظرة عامة</string><string name="headers">الترويسات</string><string name="body">المحتوى</string><string name="hex">Hex</string><string name="json">JSON</string><string name="raw">Raw</string><string name="status">الحالة</string><string name="status_code">رمز الحالة</string><string name="protocol">البروتوكول</string><string name="method">الطريقة</string><string name="duration">المدة</string><string name="request_size">حجم الطلب</string><string name="response_size">حجم الاستجابة</string><string name="remote_address">العنوان البعيد</string><string name="remote_port">المنفذ البعيد</string><string name="resolution_source">مصدر حل الاسم</string><string name="request_time">وقت الطلب</string><string name="host">المضيف</string><string name="url">الرابط</string><string name="query_parameters">معاملات Query</string><string name="request_response_cookies">ملفات ارتباط الطلب والاستجابة</string><string name="tls_server_certificate">TLS / شهادة الخادم</string><string name="request_editing">تحرير الطلب</string><string name="copy_traffic_data">نسخ بيانات الحركة</string>
+    <string name="language">لغة التطبيق</string><string name="language_english">English</string><string name="language_arabic">العربية</string><string name="language_changed">تم حفظ تفضيل اللغة.</string>
+    <string name="settings_behavior">سلوك التطبيق ومعمارية الشبكة</string>
+    <string name="proxy_mode_explanation">يستقبل وكيل KNI على 127.0.0.1:8080 طلبات HTTP وأنفاق HTTPS CONNECT. ويستقبل SOCKS5 على 127.0.0.1:1080 تدفقات TCP العامة وحزم UDP عبر UDP ASSOCIATE. إذا كان المنفذ 1080 مشغولًا، يختار KNI منفذ Loopback متاحًا ويعرض رقمه في شاشة الطلبات.</string>
+    <string name="proxy_mode_no_system_changes">لا يغيّر KNI إعدادات VPNIFY أو البروكسي العام في Android أو Private DNS أو DNS الخاص بشبكة Wi‑Fi.</string>
+    <string name="vpn_capture_explanation">يستخدم وضع التقاط VPN خدمة VpnService ويشغل خانة VPN الوحيدة المتاحة لهذا المستخدم أو ملف العمل. تشغيله يستبدل خدمة VPN النشطة، بما فيها VPNIFY. وتستخدم اتصالاته الصادرة حاليًا الشبكة الفعلية لتجنب دوران الحزم إلى TUN؛ لذلك لا يحافظ هذا الوضع على عنوان الخروج الأمريكي الخاص بـ VPNIFY.</string>
+    <string name="vpn_capture_chain_requirement">يتطلب التقاط حركة الجهاز عبر نفق VPNIFY تكاملًا أو نقطة ربط/سلسلة أنفاق يوفّرها مزود VPNIFY، أو نفقًا مستقلًا تملكه KNI بخادم وخيارات مكافئة. لا يمكن تشغيل خدمتي VpnService منفصلتين بالتوازي مع VPNIFY.</string>
+    <string name="manage_dns_profiles">إدارة ملفات DNS الخاصة بـ KNI</string>
+    <string name="configure_vpn_capture">إعداد وضع الالتقاط المستقل الاختياري</string>
+    <string name="toolbox_summary">HTTP وWebSocket وأدوات التنسيق والترميز</string>
+    <string name="dns_screen_title">مركز إعداد DNS</string>
+    <string name="dns_screen_description">تُستخدم ملفات DNS هذه للطلبات الصادرة من بروكسي KNI فقط. لا يغيّر التطبيق Private DNS أو DNS الخاص بشبكة Wi‑Fi أو إعدادات VPNIFY.</string>
+    <string name="profile_editor">محرر ملفات DNS</string>
+    <string name="profile_name">اسم الملف</string>
+    <string name="server_ip_hostname">عنوان الخادم أو اسم المضيف</string>
+    <string name="doh_https_url">رابط DoH عبر HTTPS</string>
+    <string name="tls_hostname_sni">اسم TLS / قيمة SNI</string>
+    <string name="bootstrap_ips">عناوين Bootstrap (أرقام IP فقط)</string>
+    <string name="timeout_ms">مهلة الاتصال بالمللي ثانية</string>
+    <string name="retries_count">عدد المحاولات 0–5</string>
+    <string name="notes">ملاحظات</string>
+    <string name="failover_next">الانتقال إلى محلّل DNS التالي المفعّل عند الفشل</string>
+    <string name="strict_mode">الوضع الصارم: لا تنتقل إلى ملف DNS آخر عند الفشل</string>
+    <string name="dnssec_do">طلب DNSSEC DO bit (إشارة AD معلوماتية وليست تحققًا تشفيريًا من التوقيع)</string>
+    <string name="profile_enabled">ملف DNS مفعّل</string>
+    <string name="primary_backup_profiles">ملفات DNS الأساسية والاحتياطية</string>
+    <string name="dns_lookup">استعلام DNS</string>
+    <string name="query_active_profile">استعلام عبر الملف النشط</string>
+    <string name="resolve_a_aaaa">حل سجلي A وAAAA</string>
+    <string name="no_dns_query">لم يُنفذ أي استعلام DNS بعد.</string>
+    <string name="dns_history_cache">سجل DNS والذاكرة المؤقتة</string>
+    <string name="flush_cache">مسح الذاكرة المؤقتة</string>
+    <string name="clear_history">مسح السجل</string>
+    <string name="dns_transports_note">وسائل النقل المتاحة: System وUDP وTCP وDoT وDoH وفق RFC 8484. لا يظهر DoQ قبل دمج ناقل QUIC فعلي. يرسل DNSSEC حاليًا علم DO ويسجّل قيمة AD، لكنه لا يتحقق تشفيريًا من التوقيعات.</string>
+    <string name="vpn_capture_title">وضع التقاط VPN</string>
+    <string name="vpn_capture_subtitle">وضع VPN مستقل في Android · المرحلة 4B: PCAP</string>
+    <string name="vpn_capture_warning">تنبيه مهم: يسمح Android عادةً باتصال VPN نشط واحد لكل مستخدم أو ملف عمل. تشغيل التقاط KNI يستبدل خدمة VPN الحالية، بما فيها VPNIFY. لا يغيّر KNI إعدادات VPNIFY ولا يمكنه ضمان تشغيلهما معًا. كما أن إيقاف KNI لا يضمن إعادة اتصال VPN السابق تلقائيًا.</string>
+    <string name="vpn_capture_scope">يسجّل وضع التقاط VPN حاليًا بيانات تدفقات TCP/UDP الوصفية ومعاينات محدودة من المحتوى. وعند تفعيل PCAP، تُسجّل حزم IPv4/IPv6 الخام عند حد TUN في الاتجاهين. لم يُنفّذ بعد إسناد كل تدفق إلى تطبيقه أو فك TLS وتحليل HTTP.</string>
+    <string name="checking_capture_state">جارٍ التحقق من حالة الالتقاط…</string>
+    <string name="choose_apps">اختيار التطبيقات</string>
+    <string name="pcap_toggle">تسجيل حزم IPv4/IPv6 الخام في PCAP (الحد الأقصى 128 ميبيبايت)</string>
+    <string name="pcap_explanation">يُسجّل PCAP الحزم عند مدخل ومخرج TUN في الطبقة الأصلية قبل إعادة تجميع تدفقات TCP/UDP. يحتوي الملف على حزم IP خام، وليس محتوى HTTPS مفكوك التشفير.</string>
+    <string name="export_last_pcap">تصدير آخر ملف PCAP</string>
+    <string name="start_vpn_capture">بدء التقاط VPN</string>
+    <string name="stop_vpn_capture">إيقاف التقاط KNI</string>
+    <string name="refresh_status">تحديث الحالة</string>
+    <string name="no_launchable_apps">لم يتم العثور على تطبيقات قابلة للتشغيل</string>
+    <string name="capture_selected_apps">التقاط حركة التطبيقات المحددة فقط</string>
+    <string name="done">تم</string>
+    <string name="clear_all_apps">مسح التحديد — جميع التطبيقات</string>
+    <string name="app_filter_all">نطاق الالتقاط: جميع التطبيقات باستثناء KNI</string>
+    <string name="start_capture_dialog_title">هل تريد بدء التقاط VPN بواسطة KNI؟</string>
+    <string name="cancel">إلغاء</string>
+    <string name="continue_ack">أفهم ذلك — متابعة</string>
+    <string name="language_saved">تم حفظ تفضيل اللغة.</string>
+    <string name="notification_channel_proxy">بروكسي KNI</string>
+    <string name="notification_title">بروكسي KNI قيد التشغيل</string>
+    <string name="notification_text">HTTP ‏127.0.0.1:8080 · SOCKS5 ‏127.0.0.1:%1$d</string>
+    <string name="proxy_running_status">يعمل · HTTP ‏127.0.0.1:8080 · SOCKS5 ‏127.0.0.1:%1$d</string>
+    <string name="proxy_socks5_explanation">لا يلتقط هذا الوضع إلا التطبيقات والعملاء الذين يرسلون اتصالاتهم فعلًا إلى وكيل HTTP أو SOCKS5. أما الاتصالات التي ينشئها التطبيق مباشرةً عبر Native Sockets وتتجاوز الوكيلين، فلا تمر عبر Proxy Mode.</string>
+    <string name="proxy_tls_capture_note">يسجل SOCKS5 بيانات TCP وUDP الوصفية ومعاينات محدودة من البايتات الخام. يظل محتوى TLS مشفرًا؛ ولا يظهر النص الصريح إلا عبر مسار اعتراض TLS مدعوم وبعد أن يثق التطبيق بشهادة KNI. لذلك لا تُفك إطارات WebSocket داخل WSS المشفر بمجرد التقاط SOCKS5 الخام.</string>
+    <string name="proxy_vpnify_route_note">للحفاظ على عنوان الخروج الأمريكي الخاص بـ VPNIFY، يجب أن يوجّه VPNIFY تطبيق KNI نفسه عبر النفق. لا يغيّر KNI إعدادات VPNIFY أو البروكسي العام أو Private DNS أو DNS الخاص بشبكة Wi‑Fi. تحقّق من عنوان الخروج العام أثناء تشغيل Proxy Mode.</string>
+    <string name="network_diagnostics">تشخيص الشبكة</string>
+    <string name="network_diagnostics_title">تشخيص الشبكة</string>
+    <string name="network_diagnostics_subtitle">افحص شبكة Android الافتراضية واختبر عنوان الخروج العام عبر كل مستمع Proxy في KNI.</string>
+    <string name="active_network">شبكة Android النشطة</string>
+    <string name="proxy_listener_status">مستمعات Proxy في KNI</string>
+    <string name="public_egress_test">اختبار عنوان الخروج العام</string>
+    <string name="egress_interpretation">تفسير النتائج</string>
+    <string name="network_transport">نوع النقل</string>
+    <string name="vpn_transport">اتصال VPN</string>
+    <string name="internet_validation">التحقق من الإنترنت</string>
+    <string name="dns_servers">خوادم DNS</string>
+    <string name="http_proxy_label">وكيل HTTP</string>
+    <string name="socks5_proxy_label">وكيل SOCKS5</string>
+    <string name="running">يعمل</string>
+    <string name="stopped">متوقف</string>
+    <string name="proxy_egress_privacy">يرسل كل اختبار طلب HTTPS واحدًا عبر الوكيل المحلي المحدد إلى ipwho.is. تستقبل الخدمة عنوان الخروج العام وتقدّر الدولة ومزوّد الشبكة. لا يُرسل أي طلب قبل الضغط على زر الاختبار.</string>
+    <string name="test_http_egress">اختبار خروج وكيل HTTP</string>
+    <string name="test_socks5_egress">اختبار خروج وكيل SOCKS5</string>
+    <string name="not_tested">لم يُختبر بعد</string>
+    <string name="no_active_network">لا توجد شبكة افتراضية نشطة.</string>
+    <string name="testing_proxy_egress">جارٍ اختبار خروج الوكيل المحدد…</string>
+    <string name="start_proxy_first">ابدأ Proxy Mode أولًا من شاشة Requests.</string>
+    <string name="proxy_port_invalid">منفذ مستمع Proxy غير صالح.</string>
+    <string name="http_proxy_egress">خروج وكيل HTTP</string>
+    <string name="socks5_proxy_egress">خروج وكيل SOCKS5</string>
+    <string name="public_ip">عنوان IP العام</string>
+    <string name="country">الدولة</string>
+    <string name="country_code">رمز الدولة</string>
+    <string name="region">المنطقة</string>
+    <string name="city">المدينة</string>
+    <string name="isp_organization">مزود الخدمة / المؤسسة</string>
+    <string name="vpn_detected">اكتشاف VPN بواسطة خدمة الفحص</string>
+    <string name="us_egress_detected">أظهر هذا الطلب عبر Proxy رمز الدولة US.</string>
+    <string name="non_us_egress">لم يُظهر هذا الطلب عبر Proxy رمز الدولة US.</string>
+    <string name="egress_test_failed">فشل اختبار الخروج</string>
+    <string name="not_available">غير متاح</string>
+    <string name="validated">تم التحقق</string>
+    <string name="not_validated">لم يتم التحقق</string>
+    <string name="unknown">غير معروف</string>
+    <string name="error">خطأ</string>
+    <string name="socks5_error">خطأ SOCKS5</string>
+    <string name="egress_result_note">إشارة نقل VPN لا تحدد اسم مزود الخدمة. قارن رمز الدولة الناتج عبر HTTP وSOCKS5 أثناء اتصال VPNIFY. ظهور US يؤكد الدولة التي أبلغت عنها الخدمة لذلك الطلب، لكنه لا يثبت اسم مزود VPN. تحديد المدينة واكتشاف VPN تقديرات من قاعدة بيانات.</string>
+    <string name="network_diagnostics_config_description">افحص مسار VPN النشط وتحقق من الخروج العام عبر HTTP وSOCKS5</string>
+    <string name="yes">نعم</string>
+    <string name="no">لا</string>
+    <string name="tls_client_hello_metadata">بيانات TLS ClientHello</string>
+    <string name="tls_clienthello_status">حالة تحليل ClientHello</string>
+    <string name="tls_offered_versions">إصدارات TLS التي أعلن عنها العميل</string>
+    <string name="tls_sni">اسم الخادم (SNI)</string>
+    <string name="tls_alpn">بروتوكولات ALPN</string>
+    <string name="tls_cipher_suites">مجموعات التشفير المعروضة</string>
+    <string name="tls_peer_certificate">شهادة الطرف المقابل</string>
+    <string name="not_available_captured">غير متاح ضمن البيانات الملتقطة</string>
+    <string name="tls_sni_not_visible">غير ظاهر (قد يكون غائبًا أو مخفيًا عبر ECH أو الاتصال ليس TLS أو الالتقاط غير مكتمل)</string>
+    <string name="tls_alpn_not_visible">لم يُعلن عنه أو أنه غير ظاهر</string>
+    <string name="tls_cert_not_captured">لم تُلتقط الشهادة بواسطة محلّل CONNECT الحالي الذي يمرّر TLS دون فكّه</string>
+    <string name="tls_clienthello_parsed">تم تحليل ClientHello</string>
+    <string name="tls_clienthello_incomplete">لم يتم التعرف على ClientHello أو أن الالتقاط غير مكتمل</string>
+    <string name="tls_clienthello_missing">لم يتم التقاط ClientHello</string>
+    <string name="tls_metadata_only_note">هذه البيانات مستخرجة من رسالة ClientHello التي أرسلها العميل. هذا فحص للبيانات الوصفية في TLS فقط؛ ولا يفك تشفير HTTPS أو يستخرج شهادة الخادم أو يتجاوز Certificate Pinning. في TLS 1.3 تُشفّر معظم رسائل المصافحة بعد ServerHello.</string>
+    <string name="opaque_connect_preview">معاينة نفق CONNECT غير المفكوك</string>
+    <string name="captured_bytes">بايت ملتقطة</string>
+    <string name="opaque_connect_explained">هذه بايتات مشفّرة أو غير قابلة للتفسير من النفق، وليست محتوى Request أو Response في HTTP.</string>
+    <string name="opaque_connect_hex_note">استخدم HEX لفحص هذه المعاينة؛ وستجد بيانات TLS ClientHello في تبويب TLS.</string>
+    <string name="opaque_connect_truncated">المعاينة مقتطعة؛ حجم حركة النفق الفعلي أكبر من ذلك.</string>
+    <string name="reading_active_network">جارٍ قراءة الشبكة النشطة…</string>
+    <string name="reading_proxy_state">جارٍ قراءة حالة البروكسي…</string>
+    <string name="wifi_transport">واي فاي</string>
+    <string name="cellular_transport">شبكة خلوية</string>
+    <string name="ethernet_transport">إيثرنت</string>
+    <string name="websocket_tab">WebSocket</string>
+    <string name="websocket_capture_status">حالة الالتقاط</string>
+    <string name="websocket_messages">الرسائل</string>
+    <string name="websocket_frames">الإطارات</string>
+    <string name="websocket_parser_notes">ملاحظات المحلّل</string>
+    <string name="websocket_copy_json">نسخ بيانات WebSocket الخام بصيغة JSON</string>
+    <string name="websocket_decode_error">تعذّر تحليل بيانات WebSocket المحفوظة</string>
+    <string name="websocket_fragmented">تم تجميع الرسالة المجزّأة</string>
+    <string name="websocket_compressed">علم RSV1 مفعّل: المحتوى مضغوط، ولم يفك هذا المحلّل ضغطه.</string>
+    <string name="websocket_truncated">معاينة المحتوى مقتطعة.</string>
+    <string name="websocket_no_payload">(لا توجد معاينة للمحتوى)</string>
+    <string name="websocket_base64">Base64</string>
+    <string name="websocket_client_to_server">من العميل إلى الخادم</string>
+    <string name="websocket_server_to_client">من الخادم إلى العميل</string>
+    <string name="websocket_text">نص</string>
+    <string name="websocket_binary">بيانات ثنائية</string>
+    <string name="websocket_continuation">استكمال إطار</string>
+    <string name="websocket_close">إغلاق</string>
+    <string name="websocket_ping">Ping</string>
+    <string name="websocket_pong">Pong</string>
+    <string name="websocket_frame_explanation">الإطارات المعروضة هنا حُلّلت من بايتات التُقطت بعد نجاح WebSocket Upgrade غير المشفّر. أما إطارات WSS فتبقى مشفّرة داخل TLS CONNECT ولا يفك هذا المحلّل تشفيرها.</string>
+    <string name="websocket_raw_bytes">معاينة الإطار الخام</string>
+    <string name="websocket_incomplete">الالتقاط غير مكتمل؛ قد تكون بعض الإطارات أو بايتات المحتوى مفقودة.</string>
+    <string name="websocket_ws_scope">اتصال ws:// غير مشفّر</string>
+    <string name="websocket_status_parsed">تم التحليل</string>
+    <string name="websocket_status_partial">التقاط جزئي</string>
+    <string name="websocket_status_no_data">لا توجد بيانات إطارات</string>
+    <string name="websocket_status_no_complete">لا توجد إطارات مكتملة</string>
+    <string name="websocket_warn_header">ترويسة الإطار غير مكتملة.</string>
+    <string name="websocket_warn_length16">حقل طول المحتوى 16-bit غير مكتمل.</string>
+    <string name="websocket_warn_length64">حقل طول المحتوى 64-bit غير مكتمل.</string>
+    <string name="websocket_warn_length_invalid">طول المحتوى 64-bit غير صالح لأن البت الأعلى مضبوط.</string>
+    <string name="websocket_warn_frame_bounds">طول الإطار يتجاوز حدود المحلّل.</string>
+    <string name="websocket_warn_mask">مفتاح إخفاء الإطار غير مكتمل.</string>
+    <string name="websocket_warn_payload">محتوى الإطار غير مكتمل ضمن معاينة الالتقاط المحدودة.</string>
+    <string name="websocket_warn_truncated">محتوى الإطار مقتطع أو غير مكتمل.</string>
+    <string name="websocket_warn_reserved_bits">ظهرت أعلام RSV2/RSV3 غير المتوقعة.</string>
+    <string name="websocket_warn_control">إطار تحكم غير صالح: يجب ضبط FIN وألا يتجاوز المحتوى 125 بايتًا.</string>
+    <string name="websocket_warn_opcode">رمز Opcode محجوز أو غير مدعوم.</string>
+    <string name="websocket_warn_continuation">ظهر إطار استكمال دون رسالة مجزّأة سابقة.</string>
+    <string name="websocket_warn_unfinished">وصل إطار بيانات جديد قبل اكتمال الرسالة المجزّأة.</string>
+    <string name="websocket_warn_max_frames">تم بلوغ الحد الأقصى لعدد الإطارات.</string>
+    <string name="websocket_warn_progress">أوقف المحلّل القراءة لتجنّب إطار لا يحقق تقدمًا.</string>
+    <string name="websocket_warn_fragment">الرسالة المجزّأة لا تحتوي على إطار استكمال نهائي.</string>
+
+    <string name="system_proxy_routing">توجيه وكيل النظام</string>
+    <string name="system_proxy_routing_description">إدارة وكيل HTTP العام في Android عبر تكامل Shizuku الاختياري</string>
+    <string name="global_http_proxy_title">وكيل HTTP العام</string>
+    <string name="global_http_proxy_subtitle">تكامل Shizuku اختياري · يحافظ على مسار KNI الطبيعي في Android</string>
+    <string name="global_proxy_exclusions">المضيفون المستثنون (مفصولون بفواصل)</string>
+    <string name="apply_global_proxy">تفعيل وكيل HTTP العام</string>
+    <string name="restore_global_proxy">استعادة إعدادات الوكيل السابقة</string>
+    <string name="global_proxy_stop_button">استعادة إعداد الوكيل وإيقاف KNI</string>
+    <string name="proxy_service_label">خدمة Proxy</string>
+    <string name="shizuku_status_label">حالة Shizuku</string>
+    <string name="global_proxy_limitations">وكيل HTTP العام يلتقط التطبيقات التي تحترم وكيل Android للنظام فقط. يعالج HTTP وHTTPS CONNECT، ولا يعيد توجيه UDP أو QUIC أو المقابس الأصلية أو التطبيقات التي تتجاهل الوكيل العام. يجب ضبط SOCKS5 TCP/UDP داخل كل تطبيق متوافق.</string>
+    <string name="global_proxy_vpnify_note">يجب أن يضم VPNIFY تطبيق KNI ضمن التطبيقات الموجهة عبر نفقه كي تمر اتصالات KNI الصادرة عبر المسار الأمريكي. هذه الشاشة لا تغيّر إعدادات VPNIFY.</string>
+    <string name="global_proxy_start_first">ابدأ Proxy Mode أولًا من شاشة Requests.</string>
+    <string name="global_proxy_start_shizuku">شغّل Shizuku وامنح KNI صلاحية Shizuku ثم أعد المحاولة.</string>
+    <string name="global_proxy_apply_title">تفعيل وكيل HTTP العام في Android؟</string>
+    <string name="global_proxy_apply_message">سيغيّر هذا وكيل HTTP العام في Android إلى 127.0.0.1:8080. سيُوجّه فقط التطبيقات التي تحترم الوكيل العام. ستُحفظ إعدادات الوكيل السابقة لاستعادتها لاحقًا.</string>
+    <string name="global_proxy_restore_title">استعادة إعدادات وكيل Android السابقة؟</string>
+    <string name="global_proxy_force_restore">لم يعد وكيل النظام يشير إلى KNI. قد تؤدي استعادة القيم المحفوظة إلى استبدال تغيير أُجري خارج KNI. هل تريد استعادتها رغم ذلك؟</string>
+    <string name="global_proxy_applied">تم تفعيل الوكيل العام. تحقّق من خروج HTTP وSOCKS5 في تشخيص الشبكة أثناء اتصال VPNIFY.</string>
+    <string name="global_proxy_already_active">وكيل KNI العام مفعّل بالفعل.</string>
+    <string name="global_proxy_restored">تمت استعادة إعدادات الوكيل السابقة.</string>
+    <string name="global_proxy_no_backup">لا توجد إعدادات وكيل محفوظة للاستعادة.</string>
+    <string name="global_proxy_backup_exists">توجد نسخة محفوظة من إعدادات سابقة. استعدها قبل التفعيل مجددًا.</string>
+    <string name="global_proxy_backup_status">توجد نسخة احتياطية لإعدادات الوكيل</string>
+    <string name="global_proxy_no_backup_status">لا توجد نسخة احتياطية للوكيل</string>
+    <string name="global_proxy_changed_outside">تم تغيير وكيل النظام خارج KNI</string>
+    <string name="global_proxy_stop_message">يجب على KNI استعادة إعداد الوكيل المحفوظ قبل إيقاف مستمع البروكسي المحلي.</string>
+    <string name="apply">تفعيل</string>
+    <string name="restore_anyway">استعادة رغم ذلك</string>
+
+</resources>

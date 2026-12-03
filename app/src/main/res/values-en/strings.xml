@@ -1,0 +1,237 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Khayali Network Inspector</string>
+    <string name="app_title">⚜  KHAYALI NETWORK INSPECTOR</string>
+    <string name="phase_subtitle">Phase 4B · Requests + Host Override + DNS + Proxy / VPN Capture</string>
+    <string name="nav_requests">Requests</string><string name="nav_toolbox">Toolbox</string><string name="nav_config">Config</string><string name="nav_settings">Settings</string>
+    <string name="proxy_status">PROXY STATUS</string><string name="start_proxy">START PROXY</string><string name="stop">STOP</string>
+    <string name="proxy_listener_description">HTTP Proxy: 127.0.0.1:8080
+SOCKS5 Proxy: 127.0.0.1:1080 (TCP + UDP ASSOCIATE)
+Configure each client to use one of these listeners. Direct sockets that bypass both proxies are not captured.</string>
+    <string name="open_dns_center">OPEN DNS CONFIGURATION CENTER</string><string name="open_vpn_capture">OPEN VPN CAPTURE MODE (SEPARATE VPN)</string><string name="compose_http_request">COMPOSE HTTP REQUEST</string>
+    <string name="host_override">HOSTNAME → IP OVERRIDE</string><string name="hostname_hint">Hostname / wildcard · api.example.com or *.example.com</string><string name="preferred_ip_hint">Preferred numeric IPv4/IPv6 · 192.0.2.10</string><string name="backup_ips_hint">Backup IPs (comma-separated) · 192.0.2.11, 2001:db8::2</string><string name="port_hint">Port (optional; blank = all ports) · 443</string><string name="expiry_hint">Expires in minutes (blank = permanent) · 60</string><string name="remark_hint">Remark (optional) · Optional note</string><string name="failover_checkbox">Try backup IPs automatically if preferred IP fails</string><string name="save_host_mapping">SAVE / UPDATE HOST MAPPING</string>
+    <string name="database_backup">DATABASE BACKUP / RESTORE</string><string name="export_backup">EXPORT BACKUP</string><string name="import_backup">IMPORT BACKUP</string>
+    <string name="captured_traffic">CAPTURED TRAFFIC</string><string name="traffic_search_hint">URL, Host, IP, Method, Protocol · Search stored traffic</string><string name="search">SEARCH</string><string name="clear">CLEAR</string><string name="show_favorites">SHOW FAVORITES ONLY</string><string name="show_all_traffic">SHOW ALL TRAFFIC</string><string name="no_favorites">No favorite traffic records yet.</string><string name="no_traffic">No traffic captured yet. Configure a client to use 127.0.0.1:8080.</string>
+    <string name="favorite">FAVORITE</string><string name="unfavorite">UNFAVORITE</string><string name="remark">REMARK</string><string name="copy">COPY</string><string name="delete">DELETE</string><string name="repeat">REPEAT</string><string name="repeat_plus">REPEAT+</string>
+    <string name="toolbox_title">⚜  TOOLBOX</string><string name="toolbox_subtitle">Local utilities and protocol test clients</string><string name="toolbox_request">REQUEST</string>
+    <string name="http">HTTP</string><string name="http_description">Compose and send HTTP/1.1 through KNI DNS and Host Override</string><string name="websocket">WebSocket</string><string name="websocket_description">Connect to ws:// or wss://, send frames and inspect received messages</string><string name="javascript">JavaScript</string><string name="javascript_description">Run a local JavaScript snippet in an isolated WebView page</string><string name="replay_tasks">Replay Tasks</string><string name="replay_description">Repeat a composed HTTP request with a bounded count and interval</string>
+    <string name="view">VIEW</string><string name="json_xml">JSON / XML</string><string name="json_xml_description">Format, validate and inspect structured text</string><string name="text_diff">Text Diff</string><string name="text_diff_description">Compare two text blocks line by line</string><string name="text_editor">Text Editor</string><string name="text_editor_description">Edit, transform and copy text without changing captured traffic</string>
+    <string name="encode">ENCODE</string><string name="url_base64_unicode">URL / Base64 / Unicode</string><string name="encoding_description">Encode and decode common text representations</string><string name="md5">MD5</string><string name="md5_description">Calculate an MD5 digest for compatibility checks</string><string name="cipher_aes">Cipher / AES-GCM</string><string name="aes_description">Encrypt and decrypt text using a passphrase and authenticated AES-GCM</string>
+    <string name="other">OTHER</string><string name="timestamp">Timestamp</string><string name="timestamp_description">Convert Unix timestamps and local date/time</string><string name="certificate_tools">Certificate Extract / CA Hash</string><string name="certificate_description">Parse a PEM or DER certificate, inspect it and export PEM</string><string name="regexp">RegExp</string><string name="regexp_description">Test a regular expression and inspect all matches</string><string name="qr_code">QR Code</string><string name="qr_description">Generate a QR image from text or a URL</string>
+    <string name="config_title">CONFIG</string><string name="config_subtitle">Traffic organization, routing rules and execution controls</string><string name="traffic_group">TRAFFIC</string><string name="favorites">Favorites</string><string name="favorites_description">Saved traffic records retained by KNI</string><string name="history">History</string><string name="history_description">Browse captured traffic and request details</string>
+    <string name="hosts_routing">HOSTS &amp; ROUTING</string><string name="hosts">Hosts</string><string name="hosts_description">Exact and wildcard Hostname → IP mappings with preferred/backup addresses</string><string name="request_map">Request Map</string><string name="request_map_description">URL/host request mapping rules</string>
+    <string name="request_control">REQUEST CONTROL</string><string name="request_block">Request Block</string><string name="request_block_description">Block matching requests before upstream forwarding</string><string name="request_rewrite">Request Rewrite</string><string name="request_rewrite_description">Modify matching request/response fields</string><string name="request_crypto">Request Crypto</string><string name="request_crypto_description">AES-GCM, Base64 and text cryptography utilities</string>
+    <string name="automation">AUTOMATION</string><string name="scripts">Scripts</string><string name="scripts_description">Local JavaScript scratch runner; persistent traffic hooks are not wired yet</string><string name="breakpoints">Breakpoints</string><string name="breakpoints_description">Pause live requests and resume/modify them</string><string name="network_throttling">Network Throttling</string><string name="throttling_description">Latency and bandwidth profiles for proxied streams</string><string name="environment_variables">Environment Variables</string><string name="environment_variables_description">Local {{variable}} values used by Compose and Repeat</string>
+    <string name="dns_vpn">DNS &amp; VPN</string><string name="dns_configuration">DNS Configuration</string><string name="dns_configuration_description">DNS profiles, cache and query history</string><string name="vpn_capture">VPN Capture</string><string name="vpn_capture_description">Optional separate VPN mode; it replaces the currently active VPN</string><string name="not_implemented">NOT IMPLEMENTED</string>
+    <string name="settings_title">SETTINGS</string><string name="settings_subtitle">Application behavior and network architecture</string><string name="proxy_mode">PROXY MODE</string><string name="vpn_capture_group">VPN CAPTURE</string><string name="tools_data">TOOLS &amp; DATA</string><string name="build">BUILD</string>
+    <string name="local_processing">Local processing · inputs remain on this device</string><string name="input">INPUT</string><string name="second_input">SECOND INPUT</string><string name="passphrase">PASSPHRASE</string><string name="run_tool">RUN TOOL</string><string name="result">RESULT</string><string name="save">SAVE</string>
+    <string name="json_format">JSON Format</string><string name="xml_format">XML Format</string><string name="line_diff">Line Diff</string><string name="url_encode">URL Encode</string><string name="url_decode">URL Decode</string><string name="base64_encode">Base64 Encode</string><string name="base64_decode">Base64 Decode</string><string name="unicode_encode">Unicode Encode</string><string name="unicode_decode">Unicode Decode</string><string name="aes_encrypt">AES-GCM Encrypt</string><string name="aes_decrypt">AES-GCM Decrypt</string><string name="unix_timestamp">Unix Timestamp</string><string name="certificate_extract">Certificate Extract</string><string name="ca_subject_hash">CA Subject Hash</string><string name="regular_expression">Regular Expression</string>
+    <string name="javascript_runner">JAVASCRIPT RUNNER</string><string name="not_connected">Not connected.</string><string name="connect">CONNECT</string><string name="disconnect">DISCONNECT</string><string name="send_text">SEND TEXT</string><string name="send_binary">SEND BASE64 BINARY</string><string name="clear_log">CLEAR LOG</string><string name="start_replay">START REPLAY TASK</string><string name="stop_task">STOP TASK</string><string name="saved_variables">SAVED VARIABLES</string>
+    <string name="summary">SUMMARY</string><string name="request">REQUEST</string><string name="response">RESPONSE</string><string name="cookies">COOKIES</string><string name="tls_certificate">TLS / CERT</string><string name="overview">OVERVIEW</string><string name="headers">HEADERS</string><string name="body">BODY</string><string name="hex">HEX</string><string name="json">JSON</string><string name="raw">RAW</string><string name="status">STATUS</string><string name="status_code">Status code</string><string name="protocol">Protocol</string><string name="method">Method</string><string name="duration">Duration</string><string name="request_size">Request size</string><string name="response_size">Response size</string><string name="remote_address">Remote address</string><string name="remote_port">Remote port</string><string name="resolution_source">Resolution source</string><string name="request_time">Request time</string><string name="host">Host</string><string name="url">URL</string><string name="query_parameters">QUERY PARAMETERS</string><string name="request_response_cookies">REQUEST / RESPONSE COOKIES</string><string name="tls_server_certificate">TLS / SERVER CERTIFICATE</string><string name="request_editing">REQUEST EDITING</string><string name="copy_traffic_data">Copy traffic data</string>
+    <string name="language">Language</string><string name="language_english">English</string><string name="language_arabic">العربية</string><string name="language_changed">Language preference saved.</string>
+    <string name="settings_behavior">Application behavior and network architecture</string>
+    <string name="proxy_mode_explanation">KNI Proxy listens on 127.0.0.1:8080 for HTTP requests and HTTPS CONNECT tunnels. SOCKS5 listens on 127.0.0.1:1080 for arbitrary TCP streams and UDP ASSOCIATE datagrams. If port 1080 is occupied, KNI selects an available loopback port and displays it on the Requests screen.</string>
+    <string name="proxy_mode_no_system_changes">KNI does not edit VPNIFY, the Android global proxy, Private DNS or Wi-Fi DNS.</string>
+    <string name="vpn_capture_explanation">VPN Capture uses Android VpnService and takes the single VPN slot for this user/profile. Starting it stops the active VPN service, including VPNIFY. Its current upstream sockets use the physical underlay to avoid a TUN loop; therefore this mode does not retain the U.S. egress identity provided by VPNIFY.</string>
+    <string name="vpn_capture_chain_requirement">Full-device capture through the existing VPNIFY tunnel requires an integration or tunnel-chaining endpoint supplied by that VPN provider, or a KNI-owned tunnel with an equivalent server profile. A second VpnService cannot run beside VPNIFY.</string>
+    <string name="manage_dns_profiles">Manage KNI DNS profiles</string>
+    <string name="configure_vpn_capture">Configure optional separate capture</string>
+    <string name="toolbox_summary">HTTP, WebSocket, formatters and encoders</string>
+    <string name="dns_screen_title">DNS CONFIGURATION CENTER</string>
+    <string name="dns_screen_description">DNS profiles used by KNI outbound Proxy requests only. Android Private DNS, Wi-Fi DNS and VPNIFY are not changed.</string>
+    <string name="profile_editor">PROFILE EDITOR</string>
+    <string name="profile_name">Profile name</string>
+    <string name="server_ip_hostname">Server IP / hostname</string>
+    <string name="doh_https_url">DoH HTTPS URL</string>
+    <string name="tls_hostname_sni">TLS hostname / SNI</string>
+    <string name="bootstrap_ips">Bootstrap IPs (numeric only)</string>
+    <string name="timeout_ms">Timeout ms</string>
+    <string name="retries_count">Retries 0–5</string>
+    <string name="notes">Notes</string>
+    <string name="failover_next">Fail over to next enabled resolver</string>
+    <string name="strict_mode">Strict mode: never fall back to another profile</string>
+    <string name="dnssec_do">Request DNSSEC DO bit (AD is informational, not cryptographic validation)</string>
+    <string name="profile_enabled">Profile enabled</string>
+    <string name="primary_backup_profiles">PRIMARY / BACKUP PROFILES</string>
+    <string name="dns_lookup">DNS LOOKUP</string>
+    <string name="query_active_profile">QUERY ACTIVE PROFILE</string>
+    <string name="resolve_a_aaaa">RESOLVE A + AAAA</string>
+    <string name="no_dns_query">No DNS query yet.</string>
+    <string name="dns_history_cache">DNS HISTORY / CACHE</string>
+    <string name="flush_cache">FLUSH CACHE</string>
+    <string name="clear_history">CLEAR HISTORY</string>
+    <string name="dns_transports_note">Available transports: System, UDP, TCP, DoT and DoH (RFC 8484). DoQ is hidden until a real QUIC transport is integrated. DNSSEC currently sends DO and records AD; signatures are not validated cryptographically.</string>
+    <string name="vpn_capture_title">VPN CAPTURE MODE</string>
+    <string name="vpn_capture_subtitle">Separate Android VPN mode · Phase 4B PCAP</string>
+    <string name="vpn_capture_warning">IMPORTANT: Android normally allows one active VPN per user/profile. Starting KNI VPN Capture replaces the active VPN service, including VPNIFY. KNI does not modify VPNIFY settings and cannot promise simultaneous operation. Stopping KNI does not guarantee that Android automatically reconnects the previous VPN.</string>
+    <string name="vpn_capture_scope">VPN Capture currently records TCP/UDP L4 flow metadata and bounded payload previews. Optional native PCAP records raw IPv4/IPv6 packets at the TUN boundary in both directions. Per-flow app attribution and TLS decryption/HTTP parsing are not included yet.</string>
+    <string name="checking_capture_state">Checking capture state…</string>
+    <string name="choose_apps">CHOOSE APPS</string>
+    <string name="pcap_toggle">Record raw IPv4/IPv6 packets to PCAP (maximum 128 MiB)</string>
+    <string name="pcap_explanation">PCAP is captured at the native TUN input/output boundary before TCP/UDP flows are reconstructed. It contains raw IP packets, not decrypted HTTPS payloads.</string>
+    <string name="export_last_pcap">EXPORT LAST PCAP</string>
+    <string name="start_vpn_capture">START VPN CAPTURE</string>
+    <string name="stop_vpn_capture">STOP KNI VPN CAPTURE</string>
+    <string name="refresh_status">REFRESH STATUS</string>
+    <string name="no_launchable_apps">No launchable applications were found</string>
+    <string name="capture_selected_apps">Capture only selected apps</string>
+    <string name="done">DONE</string>
+    <string name="clear_all_apps">CLEAR — ALL APPS</string>
+    <string name="app_filter_all">Application filter: all apps except KNI</string>
+    <string name="start_capture_dialog_title">Start KNI VPN Capture?</string>
+    <string name="cancel">CANCEL</string>
+    <string name="continue_ack">I UNDERSTAND — CONTINUE</string>
+    <string name="language_saved">Language preference saved.</string>
+    <string name="notification_channel_proxy">KNI Proxy</string>
+    <string name="notification_title">KNI Proxy is active</string>
+    <string name="notification_text">HTTP 127.0.0.1:8080 · SOCKS5 127.0.0.1:%1$d</string>
+    <string name="proxy_running_status">RUNNING · HTTP 127.0.0.1:8080 · SOCKS5 127.0.0.1:%1$d</string>
+    <string name="proxy_socks5_explanation">Only applications or clients that actually send connections to the HTTP or SOCKS5 listener are captured. A native socket that bypasses both proxies is outside Proxy Mode.</string>
+    <string name="proxy_tls_capture_note">SOCKS5 records TCP/UDP metadata and bounded raw byte previews. TLS payloads remain encrypted; plaintext requires a supported TLS interception path and client trust in the KNI CA. WebSocket frames inside encrypted WSS are not decoded by raw SOCKS capture.</string>
+    <string name="proxy_vpnify_route_note">To keep the VPNIFY U.S. exit route, VPNIFY must route the KNI application itself through its tunnel. KNI does not change VPNIFY, Android global proxy, Private DNS or Wi-Fi DNS. Verify the public egress IP while Proxy Mode is running.</string>
+    <string name="network_diagnostics">Network Diagnostics</string>
+    <string name="network_diagnostics_title">NETWORK DIAGNOSTICS</string>
+    <string name="network_diagnostics_subtitle">Inspect the Android default network and test the public exit IP through each KNI proxy listener.</string>
+    <string name="active_network">ACTIVE ANDROID NETWORK</string>
+    <string name="proxy_listener_status">KNI PROXY LISTENERS</string>
+    <string name="public_egress_test">PUBLIC EGRESS TEST</string>
+    <string name="egress_interpretation">INTERPRETATION</string>
+    <string name="network_transport">Transport</string>
+    <string name="vpn_transport">VPN transport</string>
+    <string name="internet_validation">Internet validation</string>
+    <string name="dns_servers">DNS servers</string>
+    <string name="http_proxy_label">HTTP proxy</string>
+    <string name="socks5_proxy_label">SOCKS5 proxy</string>
+    <string name="running">RUNNING</string>
+    <string name="stopped">STOPPED</string>
+    <string name="proxy_egress_privacy">Each test sends one HTTPS request through the selected local proxy to ipwho.is. The service receives the public exit IP and estimates its country and network provider. Nothing is sent until you press a test button.</string>
+    <string name="test_http_egress">TEST HTTP PROXY EGRESS</string>
+    <string name="test_socks5_egress">TEST SOCKS5 PROXY EGRESS</string>
+    <string name="not_tested">Not tested</string>
+    <string name="no_active_network">No active default network.</string>
+    <string name="testing_proxy_egress">Testing selected proxy egress…</string>
+    <string name="start_proxy_first">Start Proxy Mode first from the Requests screen.</string>
+    <string name="proxy_port_invalid">Proxy listener port is invalid.</string>
+    <string name="http_proxy_egress">HTTP proxy egress</string>
+    <string name="socks5_proxy_egress">SOCKS5 proxy egress</string>
+    <string name="public_ip">Public IP</string>
+    <string name="country">Country</string>
+    <string name="country_code">Country code</string>
+    <string name="region">Region</string>
+    <string name="city">City</string>
+    <string name="isp_organization">ISP / organization</string>
+    <string name="vpn_detected">VPN detected by lookup service</string>
+    <string name="us_egress_detected">US country code observed for this proxy request.</string>
+    <string name="non_us_egress">This proxy request did not report a US country code.</string>
+    <string name="egress_test_failed">Egress test failed</string>
+    <string name="not_available">Not available</string>
+    <string name="validated">Validated</string>
+    <string name="not_validated">Not validated</string>
+    <string name="unknown">Unknown</string>
+    <string name="error">Error</string>
+    <string name="socks5_error">SOCKS5 error</string>
+    <string name="egress_result_note">A VPN transport flag does not identify the VPN provider. Compare the country code returned through HTTP and SOCKS5 while VPNIFY is connected. US confirms the country reported for that specific proxy request; it does not prove the VPN provider name. City-level geolocation and VPN-detection labels are database estimates.</string>
+    <string name="network_diagnostics_config_description">Inspect the active VPN route and verify HTTP / SOCKS5 public egress</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
+    <string name="tls_client_hello_metadata">TLS ClientHello metadata</string>
+    <string name="tls_clienthello_status">ClientHello parse status</string>
+    <string name="tls_offered_versions">Offered TLS versions</string>
+    <string name="tls_sni">Server Name (SNI)</string>
+    <string name="tls_alpn">ALPN protocols</string>
+    <string name="tls_cipher_suites">Cipher suites offered</string>
+    <string name="tls_peer_certificate">Peer Certificate</string>
+    <string name="not_available_captured">Not available in captured data</string>
+    <string name="tls_sni_not_visible">Not visible (absent, ECH, non-TLS, or incomplete capture)</string>
+    <string name="tls_alpn_not_visible">Not offered or not visible</string>
+    <string name="tls_cert_not_captured">Not captured by the current opaque CONNECT parser</string>
+    <string name="tls_clienthello_parsed">ClientHello parsed</string>
+    <string name="tls_clienthello_incomplete">ClientHello not recognized or capture incomplete</string>
+    <string name="tls_clienthello_missing">No ClientHello captured</string>
+    <string name="tls_metadata_only_note">These values are observed from the ClientHello bytes sent by the client. This is TLS metadata inspection only: it does not decrypt HTTPS, obtain a server certificate, or bypass certificate pinning. TLS 1.3 encrypts most handshake messages after ServerHello.</string>
+    <string name="opaque_connect_preview">Opaque CONNECT tunnel preview</string>
+    <string name="captured_bytes">captured bytes</string>
+    <string name="opaque_connect_explained">These are encrypted or opaque tunnel bytes, not an HTTP request/response body.</string>
+    <string name="opaque_connect_hex_note">Use HEX to inspect this preview; TLS ClientHello metadata is available in the TLS tab.</string>
+    <string name="opaque_connect_truncated">Preview truncated; total tunnel traffic is larger.</string>
+    <string name="reading_active_network">Reading active network…</string>
+    <string name="reading_proxy_state">Reading proxy state…</string>
+    <string name="wifi_transport">Wi-Fi</string>
+    <string name="cellular_transport">Cellular</string>
+    <string name="ethernet_transport">Ethernet</string>
+    <string name="websocket_tab">WEBSOCKET</string>
+    <string name="websocket_capture_status">Capture status</string>
+    <string name="websocket_messages">MESSAGES</string>
+    <string name="websocket_frames">FRAMES</string>
+    <string name="websocket_parser_notes">PARSER NOTES</string>
+    <string name="websocket_copy_json">COPY RAW WEBSOCKET JSON</string>
+    <string name="websocket_decode_error">Stored WebSocket capture could not be decoded</string>
+    <string name="websocket_fragmented">Fragmented message reassembled</string>
+    <string name="websocket_compressed">RSV1 set: payload is compressed; it is not inflated by this parser.</string>
+    <string name="websocket_truncated">Payload preview is truncated.</string>
+    <string name="websocket_no_payload">(no payload preview)</string>
+    <string name="websocket_base64">Base64</string>
+    <string name="websocket_client_to_server">CLIENT_TO_SERVER</string>
+    <string name="websocket_server_to_client">SERVER_TO_CLIENT</string>
+    <string name="websocket_text">TEXT</string>
+    <string name="websocket_binary">BINARY</string>
+    <string name="websocket_continuation">CONTINUATION</string>
+    <string name="websocket_close">CLOSE</string>
+    <string name="websocket_ping">PING</string>
+    <string name="websocket_pong">PONG</string>
+    <string name="websocket_frame_explanation">Frames shown here were parsed from bytes captured after a successful cleartext WebSocket Upgrade. WSS frames remain encrypted inside TLS CONNECT and are not decoded by this parser.</string>
+    <string name="websocket_raw_bytes">Raw frame preview</string>
+    <string name="websocket_incomplete">Capture is incomplete; some frames or payload bytes may be missing.</string>
+    <string name="websocket_ws_scope">Cleartext ws://</string>
+    <string name="websocket_status_parsed">PARSED</string>
+    <string name="websocket_status_partial">PARTIAL_CAPTURE</string>
+    <string name="websocket_status_no_data">NO_FRAME_DATA</string>
+    <string name="websocket_status_no_complete">NO_COMPLETE_FRAMES</string>
+    <string name="websocket_warn_header">Incomplete frame header.</string>
+    <string name="websocket_warn_length16">Incomplete 16-bit payload length.</string>
+    <string name="websocket_warn_length64">Incomplete 64-bit payload length.</string>
+    <string name="websocket_warn_length_invalid">Invalid 64-bit payload length with high bit set.</string>
+    <string name="websocket_warn_frame_bounds">Frame length exceeds parser bounds.</string>
+    <string name="websocket_warn_mask">Incomplete frame masking key.</string>
+    <string name="websocket_warn_payload">Frame payload is incomplete in the bounded capture preview.</string>
+    <string name="websocket_warn_truncated">frame payload truncated or incomplete.</string>
+    <string name="websocket_warn_reserved_bits">Unexpected RSV2/RSV3 bits.</string>
+    <string name="websocket_warn_control">Invalid control frame: FIN must be set and payload &lt;= 125 bytes.</string>
+    <string name="websocket_warn_opcode">Reserved or unsupported opcode.</string>
+    <string name="websocket_warn_continuation">unexpected continuation frame.</string>
+    <string name="websocket_warn_unfinished">new data frame arrived before fragmented message completed.</string>
+    <string name="websocket_warn_max_frames">frame count limit reached.</string>
+    <string name="websocket_warn_progress">parser stopped to avoid a non-progressing frame.</string>
+    <string name="websocket_warn_fragment">fragmented message has no final continuation frame.</string>
+
+    <string name="system_proxy_routing">System Proxy Routing</string>
+    <string name="system_proxy_routing_description">Manage Android global HTTP proxy through optional Shizuku integration</string>
+    <string name="global_http_proxy_title">GLOBAL HTTP PROXY</string>
+    <string name="global_http_proxy_subtitle">Optional Shizuku integration · preserves KNI normal Android routing</string>
+    <string name="global_proxy_exclusions">Excluded hosts (comma-separated)</string>
+    <string name="apply_global_proxy">APPLY GLOBAL HTTP PROXY</string>
+    <string name="restore_global_proxy">RESTORE PREVIOUS PROXY</string>
+    <string name="global_proxy_stop_button">RESTORE AND STOP KNI PROXY</string>
+    <string name="proxy_service_label">PROXY SERVICE</string>
+    <string name="shizuku_status_label">SHIZUKU STATUS</string>
+    <string name="global_proxy_limitations">GLOBAL HTTP PROXY ONLY CAPTURES APPLICATIONS THAT HONOR ANDROID’S SYSTEM PROXY. It handles HTTP and HTTPS CONNECT. It does not redirect arbitrary UDP, QUIC, native sockets or apps that ignore the global proxy. SOCKS5 TCP/UDP must be configured in each compatible app.</string>
+    <string name="global_proxy_vpnify_note">VPNIFY must include the KNI app in its routed-app list for KNI upstream connections to use its U.S. tunnel. This screen does not change VPNIFY.</string>
+    <string name="global_proxy_start_first">Start Proxy Mode first from the Requests screen.</string>
+    <string name="global_proxy_start_shizuku">Start Shizuku and grant KNI Shizuku permission, then try again.</string>
+    <string name="global_proxy_apply_title">Apply the Android global HTTP proxy?</string>
+    <string name="global_proxy_apply_message">This changes Android’s global HTTP proxy to 127.0.0.1:8080. Only apps that honor the global proxy are routed. Your previous proxy settings will be saved for restoration.</string>
+    <string name="global_proxy_restore_title">Restore the previous Android proxy settings?</string>
+    <string name="global_proxy_force_restore">The system proxy no longer points to KNI. Restoring the saved values may overwrite a change made outside KNI. Restore them anyway?</string>
+    <string name="global_proxy_applied">Global proxy applied. Verify HTTP and SOCKS5 egress in Network Diagnostics while VPNIFY is connected.</string>
+    <string name="global_proxy_already_active">KNI global proxy is already active.</string>
+    <string name="global_proxy_restored">Previous proxy settings restored.</string>
+    <string name="global_proxy_no_backup">No saved proxy settings are available.</string>
+    <string name="global_proxy_backup_exists">A saved proxy backup already exists. Restore it before applying again.</string>
+    <string name="global_proxy_backup_status">Proxy settings backup exists</string>
+    <string name="global_proxy_no_backup_status">No proxy backup</string>
+    <string name="global_proxy_changed_outside">The system proxy changed outside KNI</string>
+    <string name="global_proxy_stop_message">KNI must restore the saved system proxy before stopping its local listener.</string>
+    <string name="apply">Apply</string>
+    <string name="restore_anyway">Restore anyway</string>
+
+</resources>
