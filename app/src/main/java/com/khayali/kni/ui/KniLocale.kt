@@ -6,6 +6,7 @@ import android.content.res.Configuration
 import android.os.Build
 import android.os.LocaleList
 import java.util.Locale
+import com.khayali.kni.R
 
 object KniLocale {
     const val LANGUAGE_ENGLISH = "en"
@@ -13,11 +14,21 @@ object KniLocale {
     private const val PREFS = "kni_language_preferences"
     private const val KEY_LANGUAGE = "app_language"
 
-    fun currentLanguage(context: Context): String =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    fun currentLanguage(context: Context): String {
+        if (Build.VERSION.SDK_INT >= 33) {
+            val locales = context.getSystemService(LocaleManager::class.java).applicationLocales
+            if (!locales.isEmpty) {
+                val systemChoice = locales[0]?.language
+                if (systemChoice == LANGUAGE_ARABIC || systemChoice == LANGUAGE_ENGLISH) {
+                    return systemChoice
+                }
+            }
+        }
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getString(KEY_LANGUAGE, LANGUAGE_ENGLISH)
             ?.takeIf { it == LANGUAGE_ARABIC || it == LANGUAGE_ENGLISH }
             ?: LANGUAGE_ENGLISH
+    }
 
     fun wrap(base: Context): Context {
         val language = currentLanguage(base)
