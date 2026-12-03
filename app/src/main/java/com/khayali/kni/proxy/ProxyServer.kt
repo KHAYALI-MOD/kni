@@ -274,6 +274,19 @@ class ProxyServer(
                     uploadCapture = requestBodyCapture,
                     downloadCapture = responseBodyCapture,
                 )
+                val webSocketHandshake = originalHead.first("upgrade")
+                    ?.equals("websocket", ignoreCase = true) == true &&
+                    responseHead.first("upgrade")?.equals("websocket", ignoreCase = true) == true
+                val webSocketJson = if (webSocketHandshake) {
+                    WebSocketFrameParser.parse(
+                        clientToServer = requestBodyCapture.bytes(),
+                        serverToClient = responseBodyCapture.bytes(),
+                        clientPreviewTruncated = requestBodyCapture.truncated,
+                        serverPreviewTruncated = responseBodyCapture.truncated,
+                    ).toJson()
+                } else {
+                    null
+                }
                 saveTraffic(
                     method = info.method, url = info.url, hostname = info.hostname, port = info.port,
                     connectedIp = opened.connectedIp, source = opened.target.source.name, statusCode = statusCode,
@@ -282,6 +295,8 @@ class ProxyServer(
                     requestTruncated = requestBodyCapture.truncated, responseTruncated = responseBodyCapture.truncated,
                     bytesUploaded = uploadedBody + counts.first, bytesDownloaded = counts.second,
                     durationMs = elapsedMs(startedAt),
+                    protocol = if (webSocketHandshake) "WebSocket" else "HTTP/1.1 Upgrade",
+                    webSocketDataJson = webSocketJson,
                 )
                 return
             }
@@ -510,6 +525,8 @@ class ProxyServer(
         tlsAlpn: String? = null,
         tlsCipherSuites: String? = null,
         tlsHandshakeStatus: String? = null,
+        protocol: String = "HTTP/1.1",
+        webSocketDataJson: String? = null,
     ) {
         runCatching {
             trafficDao.insert(
@@ -535,6 +552,8 @@ class ProxyServer(
                     tlsAlpn = tlsAlpn,
                     tlsCipherSuites = tlsCipherSuites,
                     tlsHandshakeStatus = tlsHandshakeStatus,
+                    protocol = protocol,
+                    webSocketDataJson = webSocketDataJson,
                 ),
             )
             trafficDao.trimTo(MAX_TRAFFIC_ROWS)
