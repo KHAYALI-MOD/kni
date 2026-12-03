@@ -395,6 +395,8 @@ class ProxyHostOverrideIntegrationTest {
 
         override fun latest(limit: Int): List<TrafficEntity> = inserted.take(limit)
 
+        override fun byId(id: Long): TrafficEntity? = inserted.firstOrNull { it.id == id }
+
         override fun favorites(limit: Int): List<TrafficEntity> =
             inserted.filter { it.favorite }.take(limit)
 
