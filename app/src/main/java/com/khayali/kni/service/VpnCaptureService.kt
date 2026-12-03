@@ -233,10 +233,10 @@ class VpnCaptureService : VpnService() {
         if (!TProxyService.TProxyConfigurePcap(pcapFile?.absolutePath, pcapLimit)) {
             throw IOException("Native PCAP configuration was rejected")
         }
-        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
-            .putBoolean(KEY_PCAP_ENABLED, capturePcap)
-            .putString(KEY_PCAP_PATH, pcapFile?.absolutePath)
-            .apply()
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().apply {
+            putBoolean(KEY_PCAP_ENABLED, capturePcap)
+            if (pcapFile != null) putString(KEY_PCAP_PATH, pcapFile.absolutePath)
+        }.apply()
 
         if (!TProxyService.TProxyStartService(tunnelConfig.absolutePath, tunFd!!.fd)) {
             throw IOException("HevSocks5Tunnel refused to start")
