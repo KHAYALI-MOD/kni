@@ -80,6 +80,27 @@ Phase 4A source and native build were verified in GitHub Actions run #43 (59 tes
 - TLS MITM, HTTP/2 parsing, WebSocket frame parsing, VpnService capture, QUIC/HTTP/3, per-app UID attribution, PCAP/HAR export, advanced traffic actions and Network Diagnostics remain future work.
 - Hosted CI Debug signing is ephemeral; use the documented persistent local re-sign path for phone updates.
 
+## 0.4.6-websocket-frame-inspection — pending CI verification
+
+- Added a bounded RFC 6455 WebSocket frame parser to the HTTP Upgrade relay path; it is activated only after the request and upstream response both confirm `Upgrade: websocket` and HTTP 101.
+- Captures client-to-server and server-to-client frames separately, including FIN, opcode, mask, RSV1, payload length, and bounded payload previews.
+- Unmasks client frames, reassembles fragmented Text/Binary messages, and records Ping/Pong/Close control frames.
+- Stores parsed frame/message summaries in Room v6 through a non-destructive v5→v6 nullable `webSocketDataJson` migration.
+- Traffic Detail exposes a WebSocket tab only for records that have parsed WebSocket data; it displays message direction, frame metadata, binary Base64/HEX and capture warnings.
+- Bounded capture: at most 128 frames, 64 messages and 4 KiB per message preview; full underlying byte counters are preserved separately. Incomplete captures are labelled.
+- permessage-deflate / RSV1 payloads are not inflated and are shown as opaque Base64/HEX, never misrepresented as readable text.
+- WSS inside HTTPS CONNECT remains encrypted; this parser does not decode WSS without a separate TLS interception path and client trust in KNI CA.
+- Added six parser tests and a loopback ProxyServer HTTP Upgrade end-to-end test; CI JUnit minimum raised to 76.
+- Added SQLite verification for Room v5→v6 migration and preservation of existing traffic rows.
+- Bumps app version to versionCode 10 / versionName `0.4.6-websocket-frame-inspection`.
+
+### Boundaries
+
+- This milestone parses cleartext `ws://` only after a successful WebSocket Upgrade.
+- It does not decrypt WSS, perform TLS MITM, bypass pinning, or implement compression decompression.
+- HTTP/2 and QUIC/HTTP/3 remain separate protocol work.
+- Device-level VPNIFY egress, performance and long-session tests remain pending.
+
 ## 0.4.5-tls-clienthello-metadata — CI verified (run #169)
 
 - Added a bounded TLS ClientHello parser to the HTTPS CONNECT relay path.
