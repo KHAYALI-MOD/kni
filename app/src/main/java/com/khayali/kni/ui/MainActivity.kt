@@ -37,6 +37,7 @@ class MainActivity : Activity() {
     private var favoritesOnly = false
     private lateinit var trafficFilterButton: Button
     private lateinit var root: LinearLayout
+    private lateinit var contentScroll: ScrollView
     private lateinit var statusText: TextView
     private lateinit var hostList: LinearLayout
     private lateinit var trafficList: LinearLayout
@@ -53,13 +54,33 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.statusBarColor = Color.rgb(16, 16, 16)
         window.navigationBarColor = Color.rgb(16, 16, 16)
+        favoritesOnly = intent.getBooleanExtra(EXTRA_FAVORITES_ONLY, false)
         buildUi()
         refreshData()
     }
 
     override fun onResume() {
         super.onResume()
-        if (::root.isInitialized) refreshData()
+        if (::root.isInitialized) {
+            refreshData()
+            if (intent.getStringExtra(EXTRA_OPEN_SECTION) == "hosts") {
+                contentScroll.post { contentScroll.smoothScrollTo(0, hostnameInput.top) }
+                intent.removeExtra(EXTRA_OPEN_SECTION)
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        favoritesOnly = intent.getBooleanExtra(EXTRA_FAVORITES_ONLY, false)
+        if (::trafficFilterButton.isInitialized) {
+            trafficFilterButton.text = if (favoritesOnly) "SHOW ALL TRAFFIC" else "SHOW FAVORITES ONLY"
+            refreshData()
+        }
+        if (::contentScroll.isInitialized && intent.getStringExtra(EXTRA_OPEN_SECTION) == "hosts") {
+            contentScroll.post { contentScroll.smoothScrollTo(0, hostnameInput.top) }
+        }
     }
 
     override fun onDestroy() {
@@ -68,16 +89,22 @@ class MainActivity : Activity() {
     }
 
     private fun buildUi() {
-        val scroll = ScrollView(this).apply { setBackgroundColor(DARK) }
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(DARK)
+        }
+        contentScroll = ScrollView(this).apply { setBackgroundColor(DARK) }
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(18), dp(18), dp(28))
         }
-        scroll.addView(root)
-        setContentView(scroll)
+        contentScroll.addView(root)
+        page.addView(contentScroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        page.addView(KniNavigation.create(this, "requests"))
+        setContentView(page)
 
         root.addView(text("⚜  KHAYALI NETWORK INSPECTOR", 22f, GOLD, true))
-        root.addView(text("Phase 4A · Proxy + Host Override + DNS + VPN Capture", 13f, MUTED))
+        root.addView(text("Phase 4B · Requests + Host Override + DNS + Proxy / VPN Capture", 13f, MUTED))
         root.addView(spacer(16))
 
         section("PROXY STATUS")
@@ -152,7 +179,7 @@ class MainActivity : Activity() {
             trafficSearchInput.setText("")
             refreshData()
         }, weighted())
-        trafficFilterButton = button("SHOW FAVORITES ONLY") {
+        trafficFilterButton = button(if (favoritesOnly) "SHOW ALL TRAFFIC" else "SHOW FAVORITES ONLY") {
             favoritesOnly = !favoritesOnly
             trafficFilterButton.text = if (favoritesOnly) "SHOW ALL TRAFFIC" else "SHOW FAVORITES ONLY"
             refreshData()
@@ -164,7 +191,7 @@ class MainActivity : Activity() {
 
         root.addView(spacer(18))
         root.addView(text(
-            "Proxy Mode supports HTTP/1.x and opaque CONNECT only; it does not decrypt TLS or parse HTTP/2/WebSocket frames. Separate VPN Capture mode records TCP/UDP L4 flows, but does not export raw packet PCAP or decrypt TLS.",
+            "Proxy Mode currently handles explicitly proxied HTTP/1.x and opaque CONNECT; it does not capture direct UDP/QUIC or transparently decrypt TLS. Optional VPN Capture records raw IPv4/IPv6 PCAP plus TCP/UDP flow metadata, but takes Android's VPN slot and does not preserve VPNIFY.",
             12f, MUTED,
         ))
     }
@@ -812,6 +839,8 @@ class MainActivity : Activity() {
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
 
     companion object {
+        const val EXTRA_FAVORITES_ONLY = "kni_favorites_only"
+        const val EXTRA_OPEN_SECTION = "kni_open_section"
         private const val REQUEST_NOTIFICATIONS = 4102
         private const val REQUEST_EXPORT_DATABASE = 4103
         private const val REQUEST_IMPORT_DATABASE = 4104
