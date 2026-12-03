@@ -24,7 +24,7 @@ import com.khayali.kni.dns.DnsRecordType
 import com.khayali.kni.dns.DnsResolution
 import java.util.concurrent.Executors
 
-class DnsConfigurationActivity : Activity() {
+class DnsConfigurationActivity : KniActivity() {
     private val worker = Executors.newSingleThreadExecutor()
     private lateinit var root: LinearLayout
     private lateinit var status: TextView
@@ -63,13 +63,20 @@ class DnsConfigurationActivity : Activity() {
     }
 
     private fun buildUi() {
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(DARK)
+        }
         val scroll = ScrollView(this).apply { setBackgroundColor(DARK) }
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_LOCALE
             setPadding(dp(16), dp(16), dp(16), dp(28))
         }
         scroll.addView(root)
-        setContentView(scroll)
+        page.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        page.addView(KniNavigation.create(this, "config"))
+        setContentView(page)
 
         root.addView(text("DNS CONFIGURATION CENTER", 21f, GOLD, true))
         root.addView(text(
@@ -459,7 +466,7 @@ class DnsConfigurationActivity : Activity() {
     }
 
     private fun edit(example: String, label: String) = EditText(this).apply {
-        hint = label + " · " + example
+        hint = KniText.tr(this@DnsConfigurationActivity, label) + " · " + example
         setHintTextColor(MUTED)
         setTextColor(WHITE)
         textSize = 13f
@@ -472,7 +479,7 @@ class DnsConfigurationActivity : Activity() {
     }
 
     private fun check(label: String, checked: Boolean) = CheckBox(this).apply {
-        text = label
+        text = KniText.tr(this@DnsConfigurationActivity, label)
         setTextColor(WHITE)
         buttonTintList = android.content.res.ColorStateList.valueOf(GOLD)
         isChecked = checked
@@ -485,7 +492,7 @@ class DnsConfigurationActivity : Activity() {
 
     private fun text(value: String, size: Float, color: Int, bold: Boolean = false) =
         TextView(this).apply {
-            text = value
+            text = KniText.tr(this@DnsConfigurationActivity, value)
             textSize = size
             setTextColor(color)
             if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
@@ -493,7 +500,7 @@ class DnsConfigurationActivity : Activity() {
         }
 
     private fun button(label: String, action: () -> Unit) = Button(this).apply {
-        text = label
+        text = KniText.tr(this@DnsConfigurationActivity, label)
         textSize = 10f
         isAllCaps = false
         setTextColor(Color.BLACK)
@@ -528,7 +535,7 @@ class DnsConfigurationActivity : Activity() {
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
-    private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    private fun toast(message: String) = Toast.makeText(this, KniText.tr(this, message), Toast.LENGTH_SHORT).show()
 
     companion object {
         private const val DARK = 0xFF101010.toInt()
