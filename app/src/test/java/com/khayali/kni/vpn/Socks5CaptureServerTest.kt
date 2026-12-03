@@ -19,6 +19,25 @@ import kotlin.concurrent.thread
 
 class Socks5CaptureServerTest {
     @Test
+    fun bindsConfiguredLoopbackPort() {
+        val requestedPort = ServerSocket(0).use { it.localPort }
+        val socks = Socks5CaptureServer(
+            tcpConnector = { _, _ -> throw AssertionError("TCP connector must not be called") },
+            udpResolver = { host, port -> Socks5UdpTarget(host, port, "127.0.0.1", "TEST") },
+            datagramProtector = Socks5DatagramProtector { _: DatagramSocket -> true },
+            trafficSink = Socks5TrafficSink { },
+            listenPort = requestedPort,
+        )
+        try {
+            socks.start()
+            assertEquals(requestedPort, socks.port)
+            assertTrue(socks.isRunning())
+        } finally {
+            socks.close()
+        }
+    }
+
+    @Test
     fun connectsAndRecordsBidirectionalTcpStream() {
         val echoServer = ServerSocket(0, 8, InetAddress.getByName("127.0.0.1"))
         val echoPayload = "kni-phase4-tcp".toByteArray()
