@@ -357,11 +357,11 @@ class TrafficDetailActivity : KniActivity() {
     private fun row() = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
     private fun weighted() = LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(5) }
     private fun button(value: String, action: () -> Unit) = android.widget.Button(this).apply {
-        text = KniText.tr(this, value); isAllCaps = false; setTextColor(Color.BLACK); setBackgroundColor(GOLD); textSize = 10f
+        text = KniText.tr(this@TrafficDetailActivity, value); isAllCaps = false; setTextColor(Color.BLACK); setBackgroundColor(GOLD); textSize = 10f
         setOnClickListener { action() }
     }
     private fun text(value: String, size: Float, color: Int, bold: Boolean = false) =
-        TextView(this).apply { text = KniText.tr(this, value); textSize = size; setTextColor(color); if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD) }
+        TextView(this).apply { text = KniText.tr(this@TrafficDetailActivity, value); textSize = size; setTextColor(color); if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD) }
     private fun divider() = View(this).apply {
         setBackgroundColor(EDGE)
         layoutParams = LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(4); bottomMargin = dp(4) }
