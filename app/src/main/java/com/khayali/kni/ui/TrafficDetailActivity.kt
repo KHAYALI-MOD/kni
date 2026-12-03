@@ -191,7 +191,7 @@ class TrafficDetailActivity : Activity() {
             .toList()
         content.addView(text("REQUEST / RESPONSE COOKIES", 12f, GOLD, true))
         content.addView(text(if (lines.isEmpty()) "No Cookie or Set-Cookie header was captured." else lines.joinToString("\n\n"), 12f, WHITE).apply {
-            textIsSelectable = true
+            setTextIsSelectable(true)
         })
     }
 
