@@ -80,6 +80,25 @@ Phase 4A source and native build were verified in GitHub Actions run #43 (59 tes
 - TLS MITM, HTTP/2 parsing, WebSocket frame parsing, VpnService capture, QUIC/HTTP/3, per-app UID attribution, PCAP/HAR export, advanced traffic actions and Network Diagnostics remain future work.
 - Hosted CI Debug signing is ephemeral; use the documented persistent local re-sign path for phone updates.
 
+## 0.4.5-tls-clienthello-metadata — pending CI verification
+
+- Added a bounded TLS ClientHello parser to the HTTPS CONNECT relay path.
+- Extracts only data actually visible in the client ClientHello: offered TLS versions, SNI when present and visible, ALPN protocols, and offered cipher-suite identifiers.
+- Handles a ClientHello handshake fragmented across TLS records in the captured stream preview.
+- Stores TLS metadata in new nullable Room v5 columns using a non-destructive Room v4→v5 migration.
+- Traffic Details now separates TLS metadata from TLS content decryption and labels CONNECT tunnel previews as opaque encrypted bytes instead of HTTP request/response bodies.
+- Added parser tests and a loopback CONNECT integration test proving SNI/ALPN/version metadata is derived from bytes relayed through ProxyServer and saved with the traffic record.
+- Added a SQLite migration test proving existing v4 traffic rows survive and receive null TLS metadata until new observations are made.
+- Adds 4 parser tests and 1 end-to-end TLS metadata persistence test. CI JUnit minimum raised from 62 to 66.
+- Bumps app version to versionCode 9 / versionName 0.4.5-tls-clienthello-metadata.
+
+### Boundaries
+
+- This is TLS ClientHello metadata inspection only. It does not decrypt HTTPS, capture the server certificate, or bypass certificate pinning.
+- ECH can hide SNI; not every TLS flow will expose SNI or ALPN in the captured preview.
+- HTTP/2 remains opaque inside CONNECT, and WSS frames remain encrypted unless a supported TLS interception path is separately implemented.
+- VPNIFY egress still requires a physical-device test through both KNI proxy listeners while VPNIFY is connected.
+
 # Changelog
 
 ## 0.2.0-phase2-host-override
