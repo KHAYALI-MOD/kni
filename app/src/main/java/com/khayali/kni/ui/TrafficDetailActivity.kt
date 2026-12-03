@@ -203,26 +203,26 @@ class TrafficDetailActivity : KniActivity() {
     private fun showWebSocket(item: TrafficEntity) {
         val raw = item.webSocketDataJson ?: return
         val capture = runCatching { JSONObject(raw) }.getOrElse {
-            content.addView(text("Stored WebSocket capture could not be decoded: \${it.message}", 12f, WARNING))
+            content.addView(text(KniText.tr(this, "Stored WebSocket capture could not be decoded") + ": " + (it.message ?: ""), 12f, WARNING))
             content.addView(button("COPY RAW DATA") { copy(raw, "WebSocket capture JSON") })
             return
         }
         val status = capture.optString("status", "UNKNOWN")
-        content.addView(text("Capture status: " + KniText.tr(this, status), 12f, GOLD, true))
+        content.addView(text(KniText.tr(this, "Capture status") + ": " + KniText.tr(this, status), 12f, GOLD, true))
         content.addView(text(
-            "Frames are parsed from the bounded cleartext ws:// Upgrade stream. WSS inside TLS CONNECT remains encrypted and is not decoded here.",
+            KniText.tr(this, "Frames shown here were parsed from bytes captured after a successful cleartext WebSocket Upgrade. WSS frames remain encrypted inside TLS CONNECT and are not decoded by this parser."),
             11f, MUTED,
         ))
 
         val messages = capture.optJSONArray("messages") ?: JSONArray()
-        content.addView(text("MESSAGES (" + messages.length() + ")", 12f, GOLD, true))
+        content.addView(text(KniText.tr(this, "MESSAGES") + " (" + messages.length() + ")", 12f, GOLD, true))
         for (index in 0 until messages.length()) {
             val message = messages.optJSONObject(index) ?: continue
             val direction = message.optString("direction")
             val opcode = message.optString("opcodeName")
             val textValue = message.optString("text").takeUnless { message.isNull("text") }
             val base64 = message.optString("base64").takeUnless { message.isNull("base64") }
-            val preview = textValue ?: base64?.let { "Base64: " + it } ?: "(no payload preview)"
+            val preview = textValue ?: base64?.let { KniText.tr(this, "Base64") + ": " + it } ?: KniText.tr(this, "(no payload preview)")
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutDirection = View.LAYOUT_DIRECTION_LOCALE
@@ -234,12 +234,12 @@ class TrafficDetailActivity : KniActivity() {
                 }
             }
             card.addView(text(
-                "#\${index + 1} · \${KniText.tr(this@TrafficDetailActivity, direction)} · \${KniText.tr(this@TrafficDetailActivity, opcode)}",
+                "#${index + 1} · ${KniText.tr(this@TrafficDetailActivity, direction)} · ${KniText.tr(this@TrafficDetailActivity, opcode)}",
                 11f, GOLD, true,
             ))
-            if (message.optBoolean("fragmented")) card.addView(text("Fragmented message reassembled", 10f, MUTED))
-            if (message.optBoolean("compressed")) card.addView(text("RSV1 set: payload is compressed; it is not inflated by this parser.", 10f, WARNING))
-            if (message.optBoolean("truncated")) card.addView(text("Payload preview is truncated.", 10f, WARNING))
+            if (message.optBoolean("fragmented")) card.addView(text(KniText.tr(this, "Fragmented message reassembled"), 10f, MUTED))
+            if (message.optBoolean("compressed")) card.addView(text(KniText.tr(this, "RSV1 set: payload is compressed; it is not inflated by this parser."), 10f, WARNING))
+            if (message.optBoolean("truncated")) card.addView(text(KniText.tr(this, "Payload preview is truncated."), 10f, WARNING))
             card.addView(text(preview, 12f, WHITE).apply { setTextIsSelectable(true) })
             message.optString("hex").takeIf { it.isNotBlank() }?.let {
                 card.addView(text("HEX: " + it, 10f, MUTED).apply { setTextIsSelectable(true) })
@@ -248,10 +248,10 @@ class TrafficDetailActivity : KniActivity() {
         }
 
         val frames = capture.optJSONArray("frames") ?: JSONArray()
-        content.addView(text("FRAMES (" + frames.length() + ")", 12f, GOLD, true))
+        content.addView(text(KniText.tr(this, "FRAMES") + " (" + frames.length() + ")", 12f, GOLD, true))
         for (index in 0 until frames.length()) {
             val frame = frames.optJSONObject(index) ?: continue
-            val heading = "#\${index + 1} · \${KniText.tr(this@TrafficDetailActivity, frame.optString("direction"))} · \${KniText.tr(this@TrafficDetailActivity, frame.optString("opcodeName"))}"
+            val heading = "#${index + 1} · ${KniText.tr(this@TrafficDetailActivity, frame.optString("direction"))} · ${KniText.tr(this@TrafficDetailActivity, frame.optString("opcodeName"))}"
             val details = buildString {
                 append("FIN=").append(frame.optBoolean("fin"))
                 append(" · MASK=").append(frame.optBoolean("masked"))
@@ -279,12 +279,12 @@ class TrafficDetailActivity : KniActivity() {
 
         val warnings = capture.optJSONArray("warnings") ?: JSONArray()
         if (warnings.length() > 0) {
-            content.addView(text("PARSER NOTES", 11f, WARNING, true))
+            content.addView(text(KniText.tr(this, "PARSER NOTES"), 11f, WARNING, true))
             for (index in 0 until warnings.length()) {
                 content.addView(text("• " + warnings.optString(index), 10f, MUTED))
             }
         }
-        content.addView(button("COPY RAW WEBSOCKET JSON") { copy(raw, "WebSocket capture JSON") })
+        content.addView(button(KniText.tr(this, "COPY RAW WEBSOCKET JSON")) { copy(raw, "WebSocket capture JSON") })
     }
 
     private fun showTls(item: TrafficEntity) {
