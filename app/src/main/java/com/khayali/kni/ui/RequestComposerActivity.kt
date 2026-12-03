@@ -78,12 +78,18 @@ class RequestComposerActivity : Activity() {
     }
 
     private fun executeRequest() {
-        val draft = HttpRequestDraft(
-            method = methodInput.text.toString(),
-            url = urlInput.text.toString(),
-            headers = headersInput.text.toString(),
-            body = bodyInput.text.toString(),
-        )
+        val draft = try {
+            HttpRequestDraft(
+                method = expandEnvironment(methodInput.text.toString()),
+                url = expandEnvironment(urlInput.text.toString()),
+                headers = expandEnvironment(headersInput.text.toString()),
+                body = expandEnvironment(bodyInput.text.toString()),
+            )
+        } catch (error: Exception) {
+            statusText.text = error.message ?: "Environment variable expansion failed"
+            statusText.setTextColor(Color.RED)
+            return
+        }
         executeButton.isEnabled = false
         statusText.text = "Resolving destination through KNI Host Override / DNS…"
         statusText.setTextColor(GOLD)
@@ -98,6 +104,17 @@ class RequestComposerActivity : Activity() {
                     statusText.setTextColor(Color.RED)
                 }
             }
+        }
+    }
+
+    private fun expandEnvironment(source: String): String {
+        val values = getSharedPreferences("kni_environment_variables", MODE_PRIVATE).all
+            .mapNotNull { (key, value) -> (value as? String)?.let { key to it } }
+            .toMap()
+        val token = Regex("""\{\{([A-Za-z_][A-Za-z0-9_]*)}}""")
+        return token.replace(source) { match ->
+            val name = match.groupValues[1]
+            values[name] ?: throw IllegalArgumentException("Undefined environment variable: $name")
         }
     }
 
