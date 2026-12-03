@@ -13,6 +13,9 @@ interface TrafficDao {
     @Query("SELECT * FROM traffic ORDER BY createdAt DESC LIMIT :limit")
     fun latest(limit: Int): List<TrafficEntity>
 
+    @Query("SELECT * FROM traffic WHERE id = :id LIMIT 1")
+    fun byId(id: Long): TrafficEntity?
+
     @Query("SELECT * FROM traffic WHERE favorite = 1 ORDER BY createdAt DESC LIMIT :limit")
     fun favorites(limit: Int): List<TrafficEntity>
 
