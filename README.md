@@ -2,7 +2,7 @@
 
 **Application ID:** `com.khayali.kni`  
 **Current implementation branch:** `feature/kni-phase4-vpn-capture`  
-**Current build target:** `0.4.3-http-compose-repeat` (versionCode 7; GitHub Actions run #48 passed for the exact source commit; physical-device validation and stable release signing remain pending)  
+**Current build target:** `0.4.5-tls-clienthello-metadata` (versionCode 9; GitHub Actions run #169 passed: 70 tests, APK signature verified; physical-device validation and stable release signing remain pending)  
 **Minimum Android:** API 26; validated build target: Android SDK 34  
 **Primary device target:** Samsung Galaxy S21 FE / Android 13 / API 33
 
@@ -15,10 +15,10 @@ KNI is a real Android networking application, not a mock UI. Features are consid
 - Phase 2 Host Override Engine: implemented and built.
 - Phase 2 database ZIP backup/restore and Room v1→v2 migration: implemented.
 - Phase 3 DNS Engine: implemented and built; 48 JUnit tests passed.
-- Room v1→v2→v3→v4 migrations and database restore path: implemented in source; traffic Favorite records are excluded from normal history trimming; real import of the user's Phase 1A database still requires a physical-device migration test.
-- VPNIFY egress path: not yet verified with a controlled external endpoint.
-- Phase 4A VPN Capture TUN-to-SOCKS5 bridge is implemented; the complete 0.4.3 source passed native Android build, APK signature check and CI run #48 with 62/62 JUnit tests. Physical-device VPN Capture and VPNIFY egress verification remain pending.
-- Database traffic search, Favorite-preserving retention, Favorite/Remark, Copy/Delete, HTTP/1.1 Compose and supported Repeat/Repeat+ are implemented in source and covered by the 0.4.3 CI run. Raw packet PCAP, reliable per-flow app attribution, TLS metadata/MITM, HTTP/2 parsing, WebSocket frame parsing, DoQ/QUIC and advanced rule actions remain incomplete.
+- Room v1→v2→v3→v4→v5 migrations and database restore path: implemented in source; v4→v5 adds nullable TLS ClientHello metadata without deleting older traffic rows; real import of the user's Phase 1A database still requires a physical-device migration test.
+- VPNIFY egress path: Network Diagnostics now tests the public exit IP through both KNI HTTP and SOCKS5 listeners using a manual ipwho.is request; actual VPNIFY U.S. egress still requires a physical-device run while VPNIFY routes KNI.
+- Phase 4A VPN Capture TUN-to-SOCKS5 bridge and Phase 4B native raw-IP PCAP writer/export are implemented. The current 0.4.5 source passed Android build, APK signature check and CI run #169 with 70/70 JUnit tests. Physical-device VPN Capture and VPNIFY egress verification remain pending.
+- Database traffic search, Favorite-preserving retention, Favorite/Remark, Copy/Delete, HTTP/1.1 Compose and supported Repeat/Repeat+ are implemented. Raw IPv4/IPv6 PCAP capture is wired at the native TUN boundary with bounded file export. TLS ClientHello metadata (offered versions, visible SNI, ALPN and cipher-suite IDs) is parsed from CONNECT streams and stored in Room v5. TLS MITM/decryption, server-certificate extraction, HTTP/2 parsing, WebSocket frame parsing, DoQ/QUIC and advanced rule actions remain incomplete.
 
 ## Phase 1A — Proxy Mode
 
@@ -27,9 +27,9 @@ The local proxy binds only to `127.0.0.1:8080`.
 Implemented:
 - HTTP/1.0 and HTTP/1.1 request forwarding.
 - Content-Length and chunked body streaming.
-- HTTPS CONNECT as an opaque TCP byte tunnel; no TLS interception or decryption.
-- WebSocket HTTP Upgrade pass-through only; no WebSocket frame parsing.
-- Room storage for traffic records and Host Override rules.
+- HTTPS CONNECT as an opaque TCP byte tunnel; the ClientHello metadata is extracted where visible, but TLS content is not intercepted or decrypted.
+- WebSocket HTTP Upgrade pass-through only; WebSocket frames/messages are not parsed yet.
+- Room storage for traffic records, Host Override/DNS configuration and TLS ClientHello metadata (schema v5).
 - Foreground proxy service and native Android UI.
 - HTTP `Expect: 100-continue` handling that waits for upstream permission and forwards early final responses without uploading the request body.
 - Strict HTTP CRLF and Transfer-Encoding validation.
