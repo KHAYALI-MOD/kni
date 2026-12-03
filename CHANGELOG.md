@@ -80,7 +80,7 @@ Phase 4A source and native build were verified in GitHub Actions run #43 (59 tes
 - TLS MITM, HTTP/2 parsing, WebSocket frame parsing, VpnService capture, QUIC/HTTP/3, per-app UID attribution, PCAP/HAR export, advanced traffic actions and Network Diagnostics remain future work.
 - Hosted CI Debug signing is ephemeral; use the documented persistent local re-sign path for phone updates.
 
-## 0.4.5-tls-clienthello-metadata — pending CI verification
+## 0.4.5-tls-clienthello-metadata — CI verified (run #169)
 
 - Added a bounded TLS ClientHello parser to the HTTPS CONNECT relay path.
 - Extracts only data actually visible in the client ClientHello: offered TLS versions, SNI when present and visible, ALPN protocols, and offered cipher-suite identifiers.
@@ -91,6 +91,10 @@ Phase 4A source and native build were verified in GitHub Actions run #43 (59 tes
 - Added a SQLite migration test proving existing v4 traffic rows survive and receive null TLS metadata until new observations are made.
 - Adds 4 parser tests and 1 end-to-end TLS metadata persistence test. CI JUnit minimum raised from 62 to 66.
 - Bumps app version to versionCode 9 / versionName 0.4.5-tls-clienthello-metadata.
+- GitHub Actions run #169 passed for exact commit `26a73137eeff4d563e1538109a90a1d8c7d3b828`: Android Debug APK assembly, 70 JUnit tests (0 failures/errors/skips), localization integrity, native PCAP writer, Room v4→v5 SQLite migration, APK signature verification and artifact uploads all succeeded.
+- APK SHA-256: `ff8206efd8c7c7fe4b13f5215cb4242e32bc9225713c22751d5a42fbbfdd29b2` (4,913,653 bytes).
+- Hosted Debug signer certificate SHA-256: `31a8f10066318ee3a744a152586810e3ba52403bca9495c57d8c23521862905a`; it is ephemeral and is not the user's persistent release key.
+- Build record: https://github.com/KHAYALI-MOD/kni/actions/runs/47225123779
 
 ### Boundaries
 
