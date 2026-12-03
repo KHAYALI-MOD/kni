@@ -15,6 +15,7 @@ import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import okio.ByteString
+import okio.ByteString.Companion.decodeBase64
 import java.net.InetSocketAddress
 import java.net.Proxy
 import java.util.concurrent.TimeUnit
@@ -127,7 +128,7 @@ class WebSocketToolActivity : Activity() {
     private fun sendBinary() {
         val active = socket ?: return appendLog("ERROR: not connected")
         val encoded = messageInput.text.toString().trim()
-        val bytes = runCatching { ByteString.decodeBase64(encoded) }.getOrNull()
+        val bytes = runCatching { encoded.decodeBase64() }.getOrNull()
             ?: return appendLog("ERROR: input is not valid Base64")
         if (!active.send(bytes)) appendLog("SEND FAILED")
         else appendLog("→ BINARY [" + bytes.size + " bytes]")
