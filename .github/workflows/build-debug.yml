@@ -29,6 +29,9 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Verify Arabic and English localization
+        run: python3 tools/check-localization.py
+
       - name: Integrate KNI native PCAP into pinned HEV
         run: python3 tools/patch-hev-pcap.py
 
