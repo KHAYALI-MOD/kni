@@ -32,7 +32,7 @@ Configure each client to use one of these listeners. Direct sockets that bypass 
     <string name="settings_behavior">Application behavior and network architecture</string>
     <string name="proxy_mode_explanation">KNI Proxy listens on 127.0.0.1:8080 for HTTP requests and HTTPS CONNECT tunnels. SOCKS5 listens on 127.0.0.1:1080 for arbitrary TCP streams and UDP ASSOCIATE datagrams. If port 1080 is occupied, KNI selects an available loopback port and displays it on the Requests screen.</string>
     <string name="proxy_mode_no_system_changes">KNI does not edit VPNIFY, the Android global proxy, Private DNS or Wi-Fi DNS.</string>
-    <string name="vpn_capture_explanation">VPN Capture uses Android VpnService and takes the single VPN slot for this user/profile. Starting it stops the active VPN service, including VPNIFY. Its current upstream sockets use the physical underlay to avoid a TUN loop; therefore this mode does not retain VPNIFY's U.S. egress identity.</string>
+    <string name="vpn_capture_explanation">VPN Capture uses Android VpnService and takes the single VPN slot for this user/profile. Starting it stops the active VPN service, including VPNIFY. Its current upstream sockets use the physical underlay to avoid a TUN loop; therefore this mode does not retain the U.S. egress identity provided by VPNIFY.</string>
     <string name="vpn_capture_chain_requirement">Full-device capture through the existing VPNIFY tunnel requires an integration or tunnel-chaining endpoint supplied by that VPN provider, or a KNI-owned tunnel with an equivalent server profile. A second VpnService cannot run beside VPNIFY.</string>
     <string name="manage_dns_profiles">Manage KNI DNS profiles</string>
     <string name="configure_vpn_capture">Configure optional separate capture</string>
@@ -88,5 +88,5 @@ Configure each client to use one of these listeners. Direct sockets that bypass 
     <string name="proxy_running_status">RUNNING · HTTP 127.0.0.1:8080 · SOCKS5 127.0.0.1:%1$d</string>
     <string name="proxy_socks5_explanation">Only applications or clients that actually send connections to the HTTP or SOCKS5 listener are captured. A native socket that bypasses both proxies is outside Proxy Mode.</string>
     <string name="proxy_tls_capture_note">SOCKS5 records TCP/UDP metadata and bounded raw byte previews. TLS payloads remain encrypted; plaintext requires a supported TLS interception path and client trust in the KNI CA. WebSocket frames inside encrypted WSS are not decoded by raw SOCKS capture.</string>
-    <string name="proxy_vpnify_route_note">To preserve VPNIFY's U.S. exit route, VPNIFY must route the KNI application itself through its tunnel. KNI does not change VPNIFY, Android global proxy, Private DNS or Wi-Fi DNS. Verify the public egress IP while Proxy Mode is running.</string>
+    <string name="proxy_vpnify_route_note">To keep the VPNIFY U.S. exit route, VPNIFY must route the KNI application itself through its tunnel. KNI does not change VPNIFY, Android global proxy, Private DNS or Wi-Fi DNS. Verify the public egress IP while Proxy Mode is running.</string>
 </resources>
