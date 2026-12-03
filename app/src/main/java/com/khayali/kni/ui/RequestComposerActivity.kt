@@ -14,7 +14,7 @@ import com.khayali.kni.http.HttpRequestDraft
 import com.khayali.kni.http.HttpRequestResult
 import java.util.concurrent.Executors
 
-class RequestComposerActivity : Activity() {
+class RequestComposerActivity : KniActivity() {
     private val worker = Executors.newSingleThreadExecutor()
     private lateinit var methodInput: EditText
     private lateinit var urlInput: EditText
@@ -136,7 +136,7 @@ class RequestComposerActivity : Activity() {
     private fun field(value: String, hintText: String, singleLine: Boolean): EditText =
         EditText(this).apply {
             setText(value)
-            hint = hintText
+            hint = KniText.tr(this, hintText)
             setHintTextColor(MUTED)
             setTextColor(WHITE)
             textSize = 14f
@@ -159,7 +159,7 @@ class RequestComposerActivity : Activity() {
         }
 
     private fun button(value: String, action: () -> Unit): Button = Button(this).apply {
-        text = value
+        text = KniText.tr(this, value)
         setTextColor(Color.BLACK)
         setBackgroundColor(GOLD)
         textSize = 12f
@@ -169,7 +169,7 @@ class RequestComposerActivity : Activity() {
 
     private fun text(value: String, size: Float, color: Int, bold: Boolean = false): TextView =
         TextView(this).apply {
-            text = value
+            text = KniText.tr(this, value)
             textSize = size
             setTextColor(color)
             if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
