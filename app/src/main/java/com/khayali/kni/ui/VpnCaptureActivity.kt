@@ -56,7 +56,7 @@ class VpnCaptureActivity : Activity() {
         setContentView(scroll)
 
         root.addView(text("VPN CAPTURE MODE", 23f, true))
-        root.addView(text("Separate Android VPN mode · Phase 4A", 14f, false))
+        root.addView(text("Separate Android VPN mode · Phase 4B PCAP", 14f, false))
         root.addView(spacer(14))
         root.addView(text(
             "IMPORTANT: Android normally allows one active VPN per user/profile. Starting KNI VPN Capture replaces the active VPN service, including VPNIFY. KNI does not modify VPNIFY settings and cannot promise simultaneous operation. Stopping KNI does not guarantee that Android automatically reconnects the previous VPN.",
@@ -65,7 +65,7 @@ class VpnCaptureActivity : Activity() {
         ))
         root.addView(spacer(12))
         root.addView(text(
-            "This milestone captures TCP streams and UDP datagram flows through a TUN-to-SOCKS5 bridge. It records flow metadata and bounded payload previews. Raw packet PCAP export, per-flow app attribution, TLS decryption and HTTP parsing are not included yet.",
+            "VPN Capture currently records TCP/UDP L4 flow metadata and bounded payload previews. Optional native PCAP records raw IPv4/IPv6 packets at the TUN boundary in both directions. Per-flow app attribution and TLS decryption/HTTP parsing are not included yet.",
             13f,
             false,
         ))
