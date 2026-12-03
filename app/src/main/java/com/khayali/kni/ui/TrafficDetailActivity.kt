@@ -23,7 +23,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
 
-class TrafficDetailActivity : Activity() {
+class TrafficDetailActivity : KniActivity() {
     private val worker = Executors.newSingleThreadExecutor()
     private var record: TrafficEntity? = null
     private lateinit var content: LinearLayout
@@ -357,11 +357,11 @@ class TrafficDetailActivity : Activity() {
     private fun row() = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
     private fun weighted() = LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(5) }
     private fun button(value: String, action: () -> Unit) = android.widget.Button(this).apply {
-        text = value; isAllCaps = false; setTextColor(Color.BLACK); setBackgroundColor(GOLD); textSize = 10f
+        text = KniText.tr(this, value); isAllCaps = false; setTextColor(Color.BLACK); setBackgroundColor(GOLD); textSize = 10f
         setOnClickListener { action() }
     }
     private fun text(value: String, size: Float, color: Int, bold: Boolean = false) =
-        TextView(this).apply { text = value; textSize = size; setTextColor(color); if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD) }
+        TextView(this).apply { text = KniText.tr(this, value); textSize = size; setTextColor(color); if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD) }
     private fun divider() = View(this).apply {
         setBackgroundColor(EDGE)
         layoutParams = LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(4); bottomMargin = dp(4) }
