@@ -435,6 +435,9 @@ object KniText {
         "CA operation failed" to R.string.local_ca_error,
         "No local CA has been created yet." to R.string.local_ca_no_ca,
         "KNI-Local-Root-CA.cer" to R.string.local_ca_certificate_file,
+        "TLS & CERTIFICATES" to R.string.tls_certificates_group,
+        "Local CA Manager" to R.string.local_ca_manager_item,
+        "Create, export and inspect the KNI root CA; TLS interception is a separate feature" to R.string.local_ca_manager_item_description,
         "Language preference saved." to R.string.language_saved
     )
 

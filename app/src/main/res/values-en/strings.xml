@@ -204,7 +204,7 @@ Configure each client to use one of these listeners. Direct sockets that bypass 
     <string name="websocket_warn_progress">parser stopped to avoid a non-progressing frame.</string>
     <string name="websocket_warn_fragment">fragmented message has no final continuation frame.</string>
     <string name="local_ca_manager_title">LOCAL CERTIFICATE AUTHORITY</string>
-    <string name="local_ca_manager_description">Create and manage KNI's local root certificate</string>
+    <string name="local_ca_manager_description">Create and manage the KNI local root certificate</string>
     <string name="local_ca_create_load">CREATE / LOAD LOCAL CA</string>
     <string name="local_ca_export">EXPORT PUBLIC CA CERTIFICATE (.CER)</string>
     <string name="local_ca_copy_fingerprint">COPY SHA-256 FINGERPRINT</string>
@@ -230,4 +230,7 @@ Configure each client to use one of these listeners. Direct sockets that bypass 
     <string name="local_ca_error">CA operation failed</string>
     <string name="local_ca_no_ca">No local CA has been created yet.</string>
     <string name="local_ca_certificate_file">KNI-Local-Root-CA.cer</string>
+    <string name="tls_certificates_group">TLS &amp; CERTIFICATES</string>
+    <string name="local_ca_manager_item">Local CA Manager</string>
+    <string name="local_ca_manager_item_description">Create, export and inspect the KNI root CA; TLS interception is a separate feature</string>
 </resources>

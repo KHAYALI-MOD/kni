@@ -227,4 +227,7 @@
     <string name="local_ca_error">فشلت عملية CA</string>
     <string name="local_ca_no_ca">لم يتم إنشاء شهادة CA محلية بعد.</string>
     <string name="local_ca_certificate_file">KNI-Local-Root-CA.cer</string>
+    <string name="tls_certificates_group">TLS والشهادات</string>
+    <string name="local_ca_manager_item">مدير CA المحلي</string>
+    <string name="local_ca_manager_item_description">إنشاء وتصدير وفحص شهادة الجذر الخاصة بـ KNI؛ اعتراض TLS ميزة منفصلة</string>
 </resources>
