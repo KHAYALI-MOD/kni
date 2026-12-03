@@ -3,6 +3,7 @@ package com.khayali.kni.ui
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.net.VpnService
 import android.os.Build
@@ -14,6 +15,8 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import java.io.File
+import java.io.FileInputStream
 import androidx.core.content.ContextCompat
 import com.khayali.kni.service.VpnCaptureService
 
@@ -25,6 +28,8 @@ class VpnCaptureActivity : Activity() {
     private lateinit var root: LinearLayout
     private lateinit var statusText: TextView
     private lateinit var selectionText: TextView
+    private lateinit var pcapCheckBox: CheckBox
+    private lateinit var exportPcapButton: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -72,6 +77,24 @@ class VpnCaptureActivity : Activity() {
         selectionText = text("", 13f, false)
         root.addView(selectionText)
         root.addView(button("CHOOSE APPS") { chooseApps() })
+        root.addView(spacer(8))
+
+        val preferences = getSharedPreferences(VpnCaptureService.PREFS, MODE_PRIVATE)
+        pcapCheckBox = CheckBox(this).apply {
+            text = "Record raw IPv4/IPv6 packets to PCAP (maximum 128 MiB)"
+            isChecked = preferences.getBoolean(VpnCaptureService.KEY_PCAP_ENABLED, false)
+            setOnCheckedChangeListener { _, checked ->
+                preferences.edit().putBoolean(VpnCaptureService.KEY_PCAP_ENABLED, checked).apply()
+            }
+        }
+        root.addView(pcapCheckBox)
+        root.addView(text(
+            "PCAP is captured at the native TUN input/output boundary before TCP/UDP flows are reconstructed. It contains raw IP packets, not decrypted HTTPS payloads.",
+            12f,
+            false,
+        ))
+        exportPcapButton = button("EXPORT LAST PCAP") { exportLastPcap() }
+        root.addView(exportPcapButton)
         root.addView(spacer(8))
         root.addView(button("START VPN CAPTURE") { confirmStart() })
         root.addView(button("STOP KNI VPN CAPTURE") { stopCapture() })
@@ -166,6 +189,7 @@ class VpnCaptureActivity : Activity() {
                 VpnCaptureService.EXTRA_ALLOWED_PACKAGES,
                 ArrayList(selectedPackages),
             )
+            putExtra(VpnCaptureService.EXTRA_CAPTURE_PCAP, pcapCheckBox.isChecked)
         }
         try {
             ContextCompat.startForegroundService(this, intent)
@@ -190,11 +214,18 @@ class VpnCaptureActivity : Activity() {
         val running = prefs.getBoolean(VpnCaptureService.KEY_RUNNING, false)
         val error = prefs.getString(VpnCaptureService.KEY_ERROR, null)
         val mode = prefs.getString(VpnCaptureService.KEY_MODE, null)
+        val pcapEnabled = prefs.getBoolean(VpnCaptureService.KEY_PCAP_ENABLED, false)
+        val pcapPath = prefs.getString(VpnCaptureService.KEY_PCAP_PATH, null)
+        val pcapFile = pcapPath?.let(::File)
+        val pcapReady = pcapFile?.isFile == true && pcapFile.length() > 24L
         statusText.text = when {
-            running -> "STATUS: RUNNING · ${mode ?: "VPN capture"}\nKNI currently owns the Android VPN slot."
-            !error.isNullOrBlank() -> "STATUS: STOPPED\nLast error: $error"
-            else -> "STATUS: STOPPED"
+            running -> "STATUS: RUNNING · ${mode ?: "VPN capture"}\nKNI currently owns the Android VPN slot.\nRaw PCAP: ${if (pcapEnabled) "recording" else "disabled"}"
+            !error.isNullOrBlank() -> "STATUS: STOPPED\nLast error: $error\nRaw PCAP: ${if (pcapReady) "ready to export" else "not available"}"
+            else -> "STATUS: STOPPED\nRaw PCAP: ${if (pcapReady) "ready to export" else "not available"}"
         }
+        pcapCheckBox.isChecked = pcapEnabled
+        pcapCheckBox.isEnabled = !running
+        exportPcapButton.isEnabled = !running && pcapReady
         updateSelectionText()
     }
 
@@ -228,14 +259,55 @@ class VpnCaptureActivity : Activity() {
             .sortedBy { it.label.lowercase() }
     }
 
+    private fun exportLastPcap() {
+        val path = getSharedPreferences(VpnCaptureService.PREFS, MODE_PRIVATE)
+            .getString(VpnCaptureService.KEY_PCAP_PATH, null)
+            ?: return toast("No PCAP file is available")
+        val source = File(path)
+        if (!source.isFile || source.length() <= 24L) {
+            return toast("The last PCAP file is missing or empty")
+        }
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/vnd.tcpdump.pcap"
+            putExtra(Intent.EXTRA_TITLE, "KNI-${System.currentTimeMillis()}.pcap")
+        }
+        try {
+            startActivityForResult(intent, REQUEST_PCAP_EXPORT)
+        } catch (error: Exception) {
+            toast(error.message ?: "Could not open the Android file picker")
+        }
+    }
+
+    private fun copyPcapToUri(uri: Uri) {
+        val path = getSharedPreferences(VpnCaptureService.PREFS, MODE_PRIVATE)
+            .getString(VpnCaptureService.KEY_PCAP_PATH, null)
+            ?: return toast("No PCAP file is available")
+        val source = File(path)
+        if (!source.isFile) return toast("The source PCAP file no longer exists")
+        try {
+            val output = contentResolver.openOutputStream(uri)
+                ?: throw IllegalStateException("Android did not provide an output stream")
+            FileInputStream(source).use { input ->
+                output.use { destination -> input.copyTo(destination) }
+            }
+            toast("PCAP exported · ${source.length()} bytes")
+        } catch (error: Exception) {
+            toast(error.message ?: "PCAP export failed")
+        }
+    }
+
     @Suppress("DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == REQUEST_VPN_PERMISSION) {
-            if (resultCode == RESULT_OK) {
-                startVpnService()
-            } else {
-                toast("VPN authorization was not granted")
+        when (requestCode) {
+            REQUEST_VPN_PERMISSION -> {
+                if (resultCode == RESULT_OK) startVpnService()
+                else toast("VPN authorization was not granted")
+            }
+            REQUEST_PCAP_EXPORT -> {
+                val uri = data?.data
+                if (resultCode == RESULT_OK && uri != null) copyPcapToUri(uri)
             }
         }
     }
@@ -279,6 +351,7 @@ class VpnCaptureActivity : Activity() {
     companion object {
         private const val REQUEST_VPN_PERMISSION = 4_100
         private const val REQUEST_NOTIFICATIONS = 4_101
+        private const val REQUEST_PCAP_EXPORT = 4_102
         private const val KEY_SELECTED_APPS = "vpn_selected_app_packages"
     }
 }
