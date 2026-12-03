@@ -10,6 +10,7 @@ import com.khayali.kni.net.HostnameNormalizer
 import com.khayali.kni.net.ResolutionPipeline
 import java.io.BufferedInputStream
 import java.io.BufferedReader
+import java.io.ByteArrayOutputStream
 import java.io.InputStreamReader
 import java.net.ServerSocket
 import java.net.Socket
@@ -163,6 +164,103 @@ class ProxyHostOverrideIntegrationTest {
         assertEquals("h2, http/1.1", record.tlsAlpn)
         assertEquals("TLS 1.3, TLS 1.2", record.tlsVersion)
         assertEquals("CLIENT_HELLO_PARSED", record.tlsHandshakeStatus)
+        upstreamThread.join(1_000)
+    }
+
+    @Test
+    fun websocketUpgradeFramesAreParsedAndStoredInTrafficRecord() {
+        val upstream = ServerSocket(0)
+        val upstreamPort = upstream.localPort
+        val upstreamDone = CountDownLatch(1)
+        val clientFrame = maskedWebSocketTextFrame("hello")
+        val serverFrame = byteArrayOf(0x81.toByte(), 0x05, 'w'.code.toByte(), 'o'.code.toByte(), 'r'.code.toByte(), 'l'.code.toByte(), 'd'.code.toByte())
+        val upstreamThread = Thread {
+            try {
+                upstream.accept().use { socket ->
+                    socket.soTimeout = 5_000
+                    val reader = BufferedReader(InputStreamReader(socket.getInputStream(), StandardCharsets.ISO_8859_1))
+                    val headers = StringBuilder()
+                    while (true) {
+                        val line = reader.readLine() ?: break
+                        if (line.isEmpty()) break
+                        headers.append(line).append("\r\n")
+                    }
+                    assertTrue(headers.toString().contains("Upgrade: websocket", ignoreCase = true))
+                    socket.getOutputStream().write(
+                        "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n"
+                            .toByteArray(StandardCharsets.ISO_8859_1),
+                    )
+                    socket.getOutputStream().flush()
+                    val received = ByteArray(clientFrame.size)
+                    var offset = 0
+                    while (offset < received.size) {
+                        val count = socket.getInputStream().read(received, offset, received.size - offset)
+                        if (count < 0) break
+                        offset += count
+                    }
+                    assertEquals(clientFrame.size, offset)
+                    assertTrue(received.contentEquals(clientFrame))
+                    socket.getOutputStream().write(serverFrame)
+                    socket.getOutputStream().flush()
+                    socket.shutdownOutput()
+                }
+            } finally {
+                upstreamDone.countDown()
+                upstream.close()
+            }
+        }.apply { isDaemon = true; start() }
+
+        val hostDao = FakeHostOverrideDao()
+        HostOverrideEngine(hostDao).put("ws-kni-test.invalid", "127.0.0.1", upstreamPort)
+        val trafficDao = FakeTrafficDao()
+        val proxyPort = freePort()
+        proxy = ProxyServer(
+            outbound = DefaultOutboundConnectionManager(ResolutionPipeline(HostOverrideEngine(hostDao))),
+            trafficDao = trafficDao,
+            listenPort = proxyPort,
+        ).also { it.start() }
+
+        Socket("127.0.0.1", proxyPort).use { client ->
+            client.soTimeout = 5_000
+            client.getOutputStream().write(
+                ("GET http://ws-kni-test.invalid:$upstreamPort/chat HTTP/1.1\r\n" +
+                    "Host: ws-kni-test.invalid:$upstreamPort\r\n" +
+                    "Upgrade: websocket\r\n" +
+                    "Connection: Upgrade\r\n" +
+                    "Sec-WebSocket-Version: 13\r\n" +
+                    "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n")
+                    .toByteArray(StandardCharsets.ISO_8859_1),
+            )
+            client.getOutputStream().flush()
+            val input = client.getInputStream()
+            assertTrue(readAsciiLine(input).contains("101 Switching Protocols"))
+            while (readAsciiLine(input).isNotEmpty()) { }
+            client.getOutputStream().write(clientFrame)
+            client.getOutputStream().flush()
+            client.shutdownOutput()
+            val responseFrame = ByteArray(serverFrame.size)
+            var offset = 0
+            while (offset < responseFrame.size) {
+                val count = input.read(responseFrame, offset, responseFrame.size - offset)
+                if (count < 0) break
+                offset += count
+            }
+            assertEquals(serverFrame.size, offset)
+            assertTrue(responseFrame.contentEquals(serverFrame))
+        }
+
+        assertTrue("WebSocket upstream did not finish", upstreamDone.await(5, TimeUnit.SECONDS))
+        assertTrue("WebSocket traffic row was not stored", trafficDao.insertedLatch.await(5, TimeUnit.SECONDS))
+        val record = trafficDao.inserted.firstOrNull {
+            it.method == "GET" && it.protocol == "WebSocket" && it.hostname == "ws-kni-test.invalid"
+        }
+        assertTrue("WebSocket traffic record is missing", record != null)
+        val json = record!!.webSocketDataJson.orEmpty()
+        assertTrue(json.contains("\"status\":\"PARSED\""))
+        assertTrue(json.contains("\"direction\":\"CLIENT_TO_SERVER\""))
+        assertTrue(json.contains("\"direction\":\"SERVER_TO_CLIENT\""))
+        assertTrue(json.contains("\"text\":\"hello\""))
+        assertTrue(json.contains("\"text\":\"world\""))
         upstreamThread.join(1_000)
     }
 
@@ -381,6 +479,19 @@ class ProxyHostOverrideIntegrationTest {
         assertEquals("Expect: 100-continue", receivedExpect.get())
         assertEquals(-1, firstByteAfterEarlyResponse.get())
         assertTrue("Traffic row was not stored", trafficDao.insertedLatch.await(5, TimeUnit.SECONDS))
+    }
+
+    private fun maskedWebSocketTextFrame(value: String): ByteArray {
+        val payload = value.toByteArray(StandardCharsets.UTF_8)
+        val mask = byteArrayOf(0x01, 0x23, 0x45, 0x67)
+        val out = ByteArrayOutputStream()
+        out.write(0x81)
+        out.write(0x80 or payload.size)
+        out.write(mask)
+        payload.forEachIndexed { index, byte ->
+            out.write(byte.toInt() xor (mask[index and 3].toInt() and 0xff))
+        }
+        return out.toByteArray()
     }
 
     private fun buildTestClientHello(): ByteArray {
