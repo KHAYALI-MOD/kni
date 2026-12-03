@@ -3,6 +3,7 @@ package com.khayali.kni.ui
 import android.app.Activity
 import android.content.Intent
 import android.view.Gravity
+import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 
@@ -15,6 +16,7 @@ object KniNavigation {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setBackgroundColor(0xFF181818.toInt())
+            layoutDirection = View.LAYOUT_DIRECTION_LOCALE
             setPadding(4, 8, 4, 8)
         }
         val entries = listOf(
@@ -26,9 +28,10 @@ object KniNavigation {
         entries.forEach { entry ->
             val selected = entry.key == active
             val item = TextView(activity).apply {
-                text = if (selected) "●  \${entry.label}" else entry.label
+                text = if (selected) "●  " + KniText.tr(activity, entry.label) else KniText.tr(activity, entry.label)
                 textSize = 12f
                 gravity = Gravity.CENTER
+                textDirection = View.TEXT_DIRECTION_LOCALE
                 setTextColor(if (selected) GOLD else MUTED)
                 setPadding(4, 10, 4, 10)
                 setOnClickListener {
