@@ -210,12 +210,9 @@ def main() -> int:
     )
     replace_once(
         jni,
-        '    { "TProxyGetStats", "()[J",\n'
-        "      (void *)native_get_stats },\n",
-        '    { "TProxyGetStats", "()[J",\n'
-        "      (void *)native_get_stats },\n"
-        '    { "TProxyConfigurePcap", "(Ljava/lang/String;J)Z",\n'
-        "      (void *)native_configure_pcap },\n",
+        '    { "TProxyGetStats", "()[J", (void *)native_get_stats },\n',
+        '    { "TProxyGetStats", "()[J", (void *)native_get_stats },\n'
+        '    { "TProxyConfigurePcap", "(Ljava/lang/String;J)Z", (void *)native_configure_pcap },\n',
         "register PCAP JNI method",
     )
     replace_once(
