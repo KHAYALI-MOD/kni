@@ -13,7 +13,7 @@ import com.khayali.kni.http.HttpRequestDraft
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
-class ReplayTasksActivity : Activity() {
+class ReplayTasksActivity : KniActivity() {
     private val executor = Executors.newSingleThreadExecutor()
     private val cancelled = AtomicBoolean(false)
     private lateinit var method: EditText
@@ -106,7 +106,7 @@ class ReplayTasksActivity : Activity() {
 
     private fun setStatus(value: String, color: Int) {
         runOnUiThread {
-            status.text = value
+            status.text = KniText.tr(this, value)
             status.setTextColor(color)
         }
     }
@@ -118,7 +118,7 @@ class ReplayTasksActivity : Activity() {
     }
 
     private fun field(value: String, hint: String) = EditText(this).apply {
-        setText(value); this.hint = hint; setTextColor(WHITE); setHintTextColor(MUTED); textSize = 13f
+        setText(value); this.hint = KniText.tr(this, hint); setTextColor(WHITE); setHintTextColor(MUTED); textSize = 13f
         setSingleLine(true); setPadding(dp(12), dp(8), dp(12), dp(8))
         background = android.graphics.drawable.GradientDrawable().apply {
             setColor(CARD); cornerRadius = dp(8).toFloat(); setStroke(dp(1), EDGE)
@@ -127,7 +127,7 @@ class ReplayTasksActivity : Activity() {
     }
 
     private fun multiLine(hint: String) = EditText(this).apply {
-        this.hint = hint; setTextColor(WHITE); setHintTextColor(MUTED); textSize = 13f
+        this.hint = KniText.tr(this, hint); setTextColor(WHITE); setHintTextColor(MUTED); textSize = 13f
         minLines = 2; maxLines = 6; inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
         setPadding(dp(12), dp(8), dp(12), dp(8))
         background = android.graphics.drawable.GradientDrawable().apply {
@@ -137,11 +137,11 @@ class ReplayTasksActivity : Activity() {
     }
 
     private fun button(label: String, action: () -> Unit) = android.widget.Button(this).apply {
-        text = label; isAllCaps = false; setTextColor(Color.BLACK); setBackgroundColor(GOLD); setOnClickListener { action() }
+        text = KniText.tr(this, label); isAllCaps = false; setTextColor(Color.BLACK); setBackgroundColor(GOLD); setOnClickListener { action() }
     }
 
     private fun text(value: String, size: Float, color: Int, bold: Boolean = false) =
-        TextView(this).apply { text = value; textSize = size; setTextColor(color); if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD) }
+        TextView(this).apply { text = KniText.tr(this, value); textSize = size; setTextColor(color); if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD) }
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     companion object {
