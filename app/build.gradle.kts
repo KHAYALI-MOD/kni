@@ -36,7 +36,11 @@ android {
     }
 
     packaging {
-        resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" }
+        resources {
+            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            // Android consumes the base JAR entries; Java multi-release metadata is not used in APKs.
+            excludes += "META-INF/versions/**"
+        }
     }
 }
 
