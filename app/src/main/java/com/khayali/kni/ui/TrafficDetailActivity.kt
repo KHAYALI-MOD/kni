@@ -230,10 +230,16 @@ class TrafficDetailActivity : KniActivity() {
     private fun opaqueTunnelDescription(bytes: ByteArray?, truncated: Boolean): String {
         val captured = bytes?.size ?: 0
         return buildString {
-            append("Opaque CONNECT tunnel preview: ").append(captured).append(" captured bytes.\n")
-            append("These are encrypted or otherwise opaque tunnel bytes, not an HTTP request/response body. ")
-            append("Use HEX to inspect the captured byte preview; TLS ClientHello metadata is available in the TLS tab.")
-            if (truncated) append("\n\n[Preview truncated; total tunnel traffic is larger.]")
+            append(KniText.tr(this@TrafficDetailActivity, "Opaque CONNECT tunnel preview"))
+                .append(": ").append(captured).append(" ")
+                .append(KniText.tr(this@TrafficDetailActivity, "captured bytes")).append(".\n")
+            append(KniText.tr(this@TrafficDetailActivity,
+                "These are encrypted or opaque tunnel bytes, not an HTTP request/response body."))
+            append(" ")
+            append(KniText.tr(this@TrafficDetailActivity,
+                "Use HEX to inspect this preview; TLS ClientHello metadata is available in the TLS tab."))
+            if (truncated) append("\n\n").append(KniText.tr(this@TrafficDetailActivity,
+                "Preview truncated; total tunnel traffic is larger."))
         }
     }
 
