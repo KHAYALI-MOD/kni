@@ -1,0 +1,103 @@
+package com.khayali.kni.ui
+
+import android.app.Activity
+import android.content.Intent
+import android.graphics.Color
+import android.os.Bundle
+import android.view.View
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+
+class SettingsActivity : Activity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.statusBarColor = DARK
+        window.navigationBarColor = DARK
+        val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(DARK) }
+        val scroll = ScrollView(this)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(18), dp(18), dp(24))
+        }
+        scroll.addView(root)
+        page.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        page.addView(KniNavigation.create(this, "settings"))
+        setContentView(page)
+
+        root.addView(text("SETTINGS", 24f, GOLD, true))
+        root.addView(text("Application behavior and network architecture", 13f, MUTED))
+        group(root, "PROXY MODE")
+        root.addView(text(
+            "KNI Proxy listens on 127.0.0.1:8080. It receives requests only from clients explicitly configured to use it or applications that honor a proxy setting. Its upstream sockets use Android's normal route; when VPNIFY includes KNI in its routing policy, those requests can follow VPNIFY. This does not capture direct UDP, QUIC or other traffic that bypasses the proxy.",
+            13f, WHITE,
+        ))
+        root.addView(text(
+            "KNI does not edit VPNIFY, the Android global proxy, Private DNS or Wi-Fi DNS.",
+            12f, MUTED,
+        ))
+        group(root, "VPN CAPTURE")
+        root.addView(text(
+            "VPN Capture uses Android VpnService and takes the single VPN slot for this user/profile. Starting it stops the active VPN service, including VPNIFY. Its current upstream sockets use the physical underlay to avoid a TUN loop; therefore this mode does not retain VPNIFY's U.S. egress identity.",
+            13f, WHITE,
+        ))
+        root.addView(text(
+            "Full-device capture through the existing VPNIFY tunnel requires an integration or tunnel-chaining endpoint supplied by that VPN provider, or a KNI-owned tunnel with an equivalent server profile. A second VpnService cannot run beside VPNIFY.",
+            12f, MUTED,
+        ))
+        group(root, "TOOLS & DATA")
+        action(root, "DNS Configuration", "Manage KNI DNS profiles") {
+            startActivity(Intent(this, DnsConfigurationActivity::class.java))
+        }
+        action(root, "VPN Capture", "Configure optional separate capture") {
+            startActivity(Intent(this, VpnCaptureActivity::class.java))
+        }
+        action(root, "Toolbox", "HTTP, WebSocket, formatters and encoders") {
+            startActivity(Intent(this, ToolboxActivity::class.java))
+        }
+        group(root, "BUILD")
+        root.addView(text("Khayali Network Inspector · Android 13 target · Local-first traffic storage", 12f, MUTED))
+    }
+
+    private fun group(root: LinearLayout, label: String) {
+        root.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(16)) })
+        root.addView(text(label, 11f, GOLD, true))
+        root.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(6)) })
+    }
+
+    private fun action(root: LinearLayout, label: String, detail: String, click: () -> Unit) {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(CARD)
+                cornerRadius = dp(8).toFloat()
+                setStroke(dp(1), EDGE)
+            }
+            setOnClickListener { click() }
+        }
+        card.addView(text(label, 14f, WHITE, true))
+        card.addView(text(detail, 11f, MUTED))
+        root.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
+    }
+
+    private fun text(value: String, size: Float, color: Int, bold: Boolean = false) =
+        TextView(this).apply {
+            text = value
+            textSize = size
+            setTextColor(color)
+            if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setPadding(0, dp(3), 0, dp(3))
+        }
+
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+
+    companion object {
+        private const val DARK = 0xFF101010.toInt()
+        private const val CARD = 0xFF1B1B1B.toInt()
+        private const val EDGE = 0xFF353535.toInt()
+        private const val WHITE = 0xFFF2F2F2.toInt()
+        private const val MUTED = 0xFFAAAAAA.toInt()
+        private const val GOLD = 0xFFD4AF37.toInt()
+    }
+}
