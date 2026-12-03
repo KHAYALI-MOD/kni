@@ -21,6 +21,9 @@
         android:theme="@style/Theme.Kni"
 >
         <activity
+            android:name=".ui.NetworkDiagnosticsActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.DnsConfigurationActivity"
             android:exported="false" />
         <activity
