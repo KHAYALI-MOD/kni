@@ -745,7 +745,7 @@ class MainActivity : KniActivity() {
 
     private fun edit(hintText: String, description: String): EditText {
         return EditText(this).apply {
-            hint = KniText.tr(this, "$description · $hintText")
+            hint = KniText.tr(this@MainActivity, "$description · $hintText")
             setHintTextColor(MUTED)
             setTextColor(WHITE)
             textSize = 14f
@@ -768,7 +768,7 @@ class MainActivity : KniActivity() {
     }
 
     private fun button(value: String, action: () -> Unit): Button = Button(this).apply {
-        text = KniText.tr(this, value)
+        text = KniText.tr(this@MainActivity, value)
         setTextColor(Color.BLACK)
         setBackgroundColor(GOLD)
         textSize = 12f
@@ -777,7 +777,7 @@ class MainActivity : KniActivity() {
     }
 
     private fun text(value: String, size: Float, color: Int, bold: Boolean = false): TextView = TextView(this).apply {
-        text = KniText.tr(this, value)
+        text = KniText.tr(this@MainActivity, value)
         textSize = size
         setTextColor(color)
         if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
