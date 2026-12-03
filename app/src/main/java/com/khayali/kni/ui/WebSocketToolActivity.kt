@@ -155,7 +155,7 @@ class WebSocketToolActivity : KniActivity() {
     }
 
     private fun field(value: String, hint: String) = EditText(this).apply {
-        setText(value); this.hint = KniText.tr(this, hint); setTextColor(WHITE); setHintTextColor(MUTED); textSize = 13f
+        setText(value); this.hint = KniText.tr(this@WebSocketToolActivity, hint); setTextColor(WHITE); setHintTextColor(MUTED); textSize = 13f
         setSingleLine(true); setPadding(dp(12), dp(8), dp(12), dp(8))
         background = android.graphics.drawable.GradientDrawable().apply {
             setColor(CARD); cornerRadius = dp(8).toFloat(); setStroke(dp(1), EDGE)
@@ -164,9 +164,9 @@ class WebSocketToolActivity : KniActivity() {
     }
 
     private fun text(value: String, size: Float, color: Int, bold: Boolean = false) =
-        TextView(this).apply { text = KniText.tr(this, value); textSize = size; setTextColor(color); if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD) }
+        TextView(this).apply { text = KniText.tr(this@WebSocketToolActivity, value); textSize = size; setTextColor(color); if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD) }
     private fun button(value: String, action: () -> Unit) = android.widget.Button(this).apply {
-        text = KniText.tr(this, value); isAllCaps = false; setTextColor(Color.BLACK); setBackgroundColor(GOLD)
+        text = KniText.tr(this@WebSocketToolActivity, value); isAllCaps = false; setTextColor(Color.BLACK); setBackgroundColor(GOLD)
         setOnClickListener { action() }
     }
     private fun row() = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
