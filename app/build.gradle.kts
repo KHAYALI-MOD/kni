@@ -40,6 +40,8 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
             // Android consumes the base JAR entries; Java multi-release metadata is not used in APKs.
             excludes += "META-INF/versions/**"
+            excludes += "META-INF/LICENSE.md"
+            excludes += "META-INF/NOTICE.md"
         }
     }
 }
