@@ -29,10 +29,8 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Apply KNI native PCAP patch
-        run: |
-          git -C app/src/main/jni/hev-socks5-tunnel apply --check "$GITHUB_WORKSPACE/patches/hev-socks5-tunnel-pcap.patch"
-          git -C app/src/main/jni/hev-socks5-tunnel apply "$GITHUB_WORKSPACE/patches/hev-socks5-tunnel-pcap.patch"
+      - name: Integrate KNI native PCAP into pinned HEV
+        run: python3 tools/patch-hev-pcap.py
 
       - name: Set up JDK 17
         uses: actions/setup-java@v6.3.0
