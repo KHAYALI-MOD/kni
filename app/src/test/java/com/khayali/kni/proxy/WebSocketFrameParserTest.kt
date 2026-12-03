@@ -2,6 +2,7 @@ package com.khayali.kni.proxy
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -76,6 +77,8 @@ class WebSocketFrameParserTest {
 
         assertTrue(capture.frames.single().rsv1)
         assertTrue(capture.messages.single().compressed)
+        assertNull(capture.messages.single().text)
+        assertTrue(capture.messages.single().base64!!.isNotEmpty())
     }
 
     private fun frame(
