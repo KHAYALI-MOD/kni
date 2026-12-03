@@ -24,4 +24,57 @@
     <string name="javascript_runner">مشغّل JavaScript</string><string name="not_connected">غير متصل.</string><string name="connect">اتصال</string><string name="disconnect">قطع الاتصال</string><string name="send_text">إرسال نص</string><string name="send_binary">إرسال بيانات ثنائية Base64</string><string name="clear_log">مسح السجل</string><string name="start_replay">بدء مهام الإعادة</string><string name="stop_task">إيقاف المهمة</string><string name="saved_variables">المتغيرات المحفوظة</string>
     <string name="summary">الملخص</string><string name="request">الطلب</string><string name="response">الاستجابة</string><string name="cookies">ملفات الارتباط</string><string name="tls_certificate">TLS / الشهادة</string><string name="overview">نظرة عامة</string><string name="headers">الترويسات</string><string name="body">المحتوى</string><string name="hex">Hex</string><string name="json">JSON</string><string name="raw">Raw</string><string name="status">الحالة</string><string name="status_code">رمز الحالة</string><string name="protocol">البروتوكول</string><string name="method">الطريقة</string><string name="duration">المدة</string><string name="request_size">حجم الطلب</string><string name="response_size">حجم الاستجابة</string><string name="remote_address">العنوان البعيد</string><string name="remote_port">المنفذ البعيد</string><string name="resolution_source">مصدر حل الاسم</string><string name="request_time">وقت الطلب</string><string name="host">المضيف</string><string name="url">الرابط</string><string name="query_parameters">معاملات Query</string><string name="request_response_cookies">ملفات ارتباط الطلب والاستجابة</string><string name="tls_server_certificate">TLS / شهادة الخادم</string><string name="request_editing">تحرير الطلب</string><string name="copy_traffic_data">نسخ بيانات الحركة</string>
     <string name="language">لغة التطبيق</string><string name="language_english">English</string><string name="language_arabic">العربية</string><string name="language_changed">تم حفظ تفضيل اللغة.</string>
+    <string name="settings_behavior">سلوك التطبيق ومعمارية الشبكة</string>
+    <string name="proxy_mode_explanation">يستمع بروكسي KNI على 127.0.0.1:8080، ويستقبل الطلبات من العملاء الذين ضُبطوا صراحةً لاستخدامه أو من التطبيقات التي تحترم إعداد البروكسي. تستخدم اتصالاته الصادرة مسار Android المعتاد؛ فإذا كان VPNIFY يضم KNI ضمن التطبيقات المشمولة بالنفق، أمكن لهذه الاتصالات المرور عبره. لا يلتقط هذا الوضع UDP أو QUIC أو الاتصالات المباشرة التي تتجاوز البروكسي.</string>
+    <string name="proxy_mode_no_system_changes">لا يغيّر KNI إعدادات VPNIFY أو البروكسي العام في Android أو Private DNS أو DNS الخاص بشبكة Wi‑Fi.</string>
+    <string name="vpn_capture_explanation">يستخدم وضع التقاط VPN خدمة VpnService ويشغل خانة VPN الوحيدة المتاحة لهذا المستخدم أو ملف العمل. تشغيله يستبدل خدمة VPN النشطة، بما فيها VPNIFY. وتستخدم اتصالاته الصادرة حاليًا الشبكة الفعلية لتجنب دوران الحزم إلى TUN؛ لذلك لا يحافظ هذا الوضع على عنوان الخروج الأمريكي الخاص بـ VPNIFY.</string>
+    <string name="vpn_capture_chain_requirement">يتطلب التقاط حركة الجهاز عبر نفق VPNIFY تكاملًا أو نقطة ربط/سلسلة أنفاق يوفّرها مزود VPNIFY، أو نفقًا مستقلًا تملكه KNI بخادم وخيارات مكافئة. لا يمكن تشغيل خدمتي VpnService منفصلتين بالتوازي مع VPNIFY.</string>
+    <string name="manage_dns_profiles">إدارة ملفات DNS الخاصة بـ KNI</string>
+    <string name="configure_vpn_capture">إعداد وضع الالتقاط المستقل الاختياري</string>
+    <string name="toolbox_summary">HTTP وWebSocket وأدوات التنسيق والترميز</string>
+    <string name="dns_screen_title">مركز إعداد DNS</string>
+    <string name="dns_screen_description">تُستخدم ملفات DNS هذه للطلبات الصادرة من بروكسي KNI فقط. لا يغيّر التطبيق Private DNS أو DNS الخاص بشبكة Wi‑Fi أو إعدادات VPNIFY.</string>
+    <string name="profile_editor">محرر ملفات DNS</string>
+    <string name="profile_name">اسم الملف</string>
+    <string name="server_ip_hostname">عنوان الخادم أو اسم المضيف</string>
+    <string name="doh_https_url">رابط DoH عبر HTTPS</string>
+    <string name="tls_hostname_sni">اسم TLS / قيمة SNI</string>
+    <string name="bootstrap_ips">عناوين Bootstrap (أرقام IP فقط)</string>
+    <string name="timeout_ms">مهلة الاتصال بالمللي ثانية</string>
+    <string name="retries_count">عدد المحاولات 0–5</string>
+    <string name="notes">ملاحظات</string>
+    <string name="failover_next">الانتقال إلى محلّل DNS التالي المفعّل عند الفشل</string>
+    <string name="strict_mode">الوضع الصارم: لا تنتقل إلى ملف DNS آخر عند الفشل</string>
+    <string name="dnssec_do">طلب DNSSEC DO bit (إشارة AD معلوماتية وليست تحققًا تشفيريًا من التوقيع)</string>
+    <string name="profile_enabled">ملف DNS مفعّل</string>
+    <string name="primary_backup_profiles">ملفات DNS الأساسية والاحتياطية</string>
+    <string name="dns_lookup">استعلام DNS</string>
+    <string name="query_active_profile">استعلام عبر الملف النشط</string>
+    <string name="resolve_a_aaaa">حل سجلي A وAAAA</string>
+    <string name="no_dns_query">لم يُنفذ أي استعلام DNS بعد.</string>
+    <string name="dns_history_cache">سجل DNS والذاكرة المؤقتة</string>
+    <string name="flush_cache">مسح الذاكرة المؤقتة</string>
+    <string name="clear_history">مسح السجل</string>
+    <string name="dns_transports_note">وسائل النقل المتاحة: System وUDP وTCP وDoT وDoH وفق RFC 8484. لا يظهر DoQ قبل دمج ناقل QUIC فعلي. يرسل DNSSEC حاليًا علم DO ويسجّل قيمة AD، لكنه لا يتحقق تشفيريًا من التوقيعات.</string>
+    <string name="vpn_capture_title">وضع التقاط VPN</string>
+    <string name="vpn_capture_subtitle">وضع VPN مستقل في Android · المرحلة 4B: PCAP</string>
+    <string name="vpn_capture_warning">تنبيه مهم: يسمح Android عادةً باتصال VPN نشط واحد لكل مستخدم أو ملف عمل. تشغيل التقاط KNI يستبدل خدمة VPN الحالية، بما فيها VPNIFY. لا يغيّر KNI إعدادات VPNIFY ولا يمكنه ضمان تشغيلهما معًا. كما أن إيقاف KNI لا يضمن إعادة اتصال VPN السابق تلقائيًا.</string>
+    <string name="vpn_capture_scope">يسجّل وضع التقاط VPN حاليًا بيانات تدفقات TCP/UDP الوصفية ومعاينات محدودة من المحتوى. وعند تفعيل PCAP، تُسجّل حزم IPv4/IPv6 الخام عند حد TUN في الاتجاهين. لم يُنفّذ بعد إسناد كل تدفق إلى تطبيقه أو فك TLS وتحليل HTTP.</string>
+    <string name="checking_capture_state">جارٍ التحقق من حالة الالتقاط…</string>
+    <string name="choose_apps">اختيار التطبيقات</string>
+    <string name="pcap_toggle">تسجيل حزم IPv4/IPv6 الخام في PCAP (الحد الأقصى 128 ميبيبايت)</string>
+    <string name="pcap_explanation">يُسجّل PCAP الحزم عند مدخل ومخرج TUN في الطبقة الأصلية قبل إعادة تجميع تدفقات TCP/UDP. يحتوي الملف على حزم IP خام، وليس محتوى HTTPS مفكوك التشفير.</string>
+    <string name="export_last_pcap">تصدير آخر ملف PCAP</string>
+    <string name="start_vpn_capture">بدء التقاط VPN</string>
+    <string name="stop_vpn_capture">إيقاف التقاط KNI</string>
+    <string name="refresh_status">تحديث الحالة</string>
+    <string name="no_launchable_apps">لم يتم العثور على تطبيقات قابلة للتشغيل</string>
+    <string name="capture_selected_apps">التقاط حركة التطبيقات المحددة فقط</string>
+    <string name="done">تم</string>
+    <string name="clear_all_apps">مسح التحديد — جميع التطبيقات</string>
+    <string name="app_filter_all">نطاق الالتقاط: جميع التطبيقات باستثناء KNI</string>
+    <string name="start_capture_dialog_title">هل تريد بدء التقاط VPN بواسطة KNI؟</string>
+    <string name="cancel">إلغاء</string>
+    <string name="continue_ack">أفهم ذلك — متابعة</string>
+    <string name="language_saved">تم حفظ تفضيل اللغة.</string>
 </resources>
