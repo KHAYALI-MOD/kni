@@ -132,4 +132,6 @@ Configure each client to use one of these listeners. Direct sockets that bypass 
     <string name="socks5_error">SOCKS5 error</string>
     <string name="egress_result_note">A VPN transport flag does not identify the VPN provider. Compare the country code returned through HTTP and SOCKS5 while VPNIFY is connected. US confirms the country reported for that specific proxy request; it does not prove the VPN provider name. City-level geolocation and VPN-detection labels are database estimates.</string>
     <string name="network_diagnostics_config_description">Inspect the active VPN route and verify HTTP / SOCKS5 public egress</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
 </resources>

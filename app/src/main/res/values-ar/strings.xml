@@ -129,4 +129,6 @@
     <string name="socks5_error">خطأ SOCKS5</string>
     <string name="egress_result_note">إشارة نقل VPN لا تحدد اسم مزود الخدمة. قارن رمز الدولة الناتج عبر HTTP وSOCKS5 أثناء اتصال VPNIFY. ظهور US يؤكد الدولة التي أبلغت عنها الخدمة لذلك الطلب، لكنه لا يثبت اسم مزود VPN. تحديد المدينة واكتشاف VPN تقديرات من قاعدة بيانات.</string>
     <string name="network_diagnostics_config_description">افحص مسار VPN النشط وتحقق من الخروج العام عبر HTTP وSOCKS5</string>
+    <string name="yes">نعم</string>
+    <string name="no">لا</string>
 </resources>
