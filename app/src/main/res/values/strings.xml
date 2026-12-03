@@ -183,4 +183,24 @@ Configure each client to use one of these listeners. Direct sockets that bypass 
     <string name="websocket_raw_bytes">Raw frame preview</string>
     <string name="websocket_incomplete">Capture is incomplete; some frames or payload bytes may be missing.</string>
     <string name="websocket_ws_scope">Cleartext ws://</string>
+    <string name="websocket_status_parsed">PARSED</string>
+    <string name="websocket_status_partial">PARTIAL_CAPTURE</string>
+    <string name="websocket_status_no_data">NO_FRAME_DATA</string>
+    <string name="websocket_status_no_complete">NO_COMPLETE_FRAMES</string>
+    <string name="websocket_warn_header">Incomplete frame header.</string>
+    <string name="websocket_warn_length16">Incomplete 16-bit payload length.</string>
+    <string name="websocket_warn_length64">Incomplete 64-bit payload length.</string>
+    <string name="websocket_warn_length_invalid">Invalid 64-bit payload length with high bit set.</string>
+    <string name="websocket_warn_frame_bounds">Frame length exceeds parser bounds.</string>
+    <string name="websocket_warn_mask">Incomplete frame masking key.</string>
+    <string name="websocket_warn_payload">Frame payload is incomplete in the bounded capture preview.</string>
+    <string name="websocket_warn_truncated">frame payload truncated or incomplete.</string>
+    <string name="websocket_warn_reserved_bits">Unexpected RSV2/RSV3 bits.</string>
+    <string name="websocket_warn_control">Invalid control frame: FIN must be set and payload &lt;= 125 bytes.</string>
+    <string name="websocket_warn_opcode">Reserved or unsupported opcode.</string>
+    <string name="websocket_warn_continuation">unexpected continuation frame.</string>
+    <string name="websocket_warn_unfinished">new data frame arrived before fragmented message completed.</string>
+    <string name="websocket_warn_max_frames">frame count limit reached.</string>
+    <string name="websocket_warn_progress">parser stopped to avoid a non-progressing frame.</string>
+    <string name="websocket_warn_fragment">fragmented message has no final continuation frame.</string>
 </resources>
