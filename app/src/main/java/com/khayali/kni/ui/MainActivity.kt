@@ -731,40 +731,10 @@ class MainActivity : Activity() {
     }
 
     private fun showTrafficDetails(item: TrafficEntity) {
-        val req = item.requestHeaders + "\n" + previewText(item.requestBodyPreview, item.requestBodyTruncated)
-        val res = item.responseHeaders + "\n" + previewText(item.responseBodyPreview, item.responseBodyTruncated)
-        val details = buildString {
-            append("URL: ").append(item.url).append("\n")
-            append("Host: ").append(item.hostname).append("\n")
-            append("Connected IP: ").append(item.connectedIp).append("\n")
-            append("Resolution: ").append(item.resolutionSource).append("\n")
-            append("Status: ").append(item.statusCode).append("\n")
-            append("Favorite: ").append(if (item.favorite) "YES" else "NO").append("\n")
-            append("Remark: ").append(item.remark.orEmpty()).append("\n")
-            append("Duration: ").append(item.durationMs).append(" ms\n\n")
-            append("--- REQUEST ---\n").append(req)
-            append("\n\n--- RESPONSE ---\n").append(res)
-            item.error?.let { append("\n\nERROR: ").append(it) }
-        }
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("Traffic #${item.id}")
-            .setMessage(details)
-            .setPositiveButton("CLOSE", null)
-        val errorText = item.error.orEmpty()
-        if (item.hostname.isNotBlank() &&
-            (errorText.contains("resolve", ignoreCase = true) || errorText.contains("UnknownHost", ignoreCase = true))
-        ) {
-            dialog.setNeutralButton("ADD HOST MAPPING") { _, _ ->
-                hostnameInput.setText(item.hostname)
-                ipInput.setText("")
-                backupIpsInput.setText("")
-                portInput.setText(item.port.takeIf { it in 1..65535 }?.toString().orEmpty())
-                remarkInput.setText("Suggested from unresolved-host traffic #${item.id}")
-                expiryMinutesInput.setText("")
-                toast("Enter a numeric IP, then save the Host Override")
-            }
-        }
-        dialog.show()
+        startActivity(
+            Intent(this, TrafficDetailActivity::class.java)
+                .putExtra(TrafficDetailActivity.EXTRA_TRAFFIC_ID, item.id),
+        )
     }
 
     private fun previewText(bytes: ByteArray?, truncated: Boolean): String {
