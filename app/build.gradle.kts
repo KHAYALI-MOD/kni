@@ -13,8 +13,8 @@ android {
         applicationId = "com.khayali.kni"
         minSdk = 26
         targetSdk = 33
-        versionCode = 10
-        versionName = "0.4.6-websocket-frame-inspection"
+        versionCode = 11
+        versionName = "0.4.7-shizuku-system-proxy"
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64") }
     }
 
@@ -35,6 +35,8 @@ android {
         ndkBuild { path = file("src/main/jni/Android.mk") }
     }
 
+    buildFeatures { aidl = true }
+
     packaging {
         resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" }
     }
@@ -47,6 +49,8 @@ dependencies {
     implementation("androidx.room:room-ktx:2.6.1")
     implementation("com.squareup.okhttp3:okhttp:4.12.1")
     implementation("com.google.zxing:core:3.5.4")
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
     ksp("androidx.room:room-compiler:2.6.1")
     testImplementation("junit:junit:4.13.2")
 }

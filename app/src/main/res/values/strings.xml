@@ -203,4 +203,35 @@ Configure each client to use one of these listeners. Direct sockets that bypass 
     <string name="websocket_warn_max_frames">frame count limit reached.</string>
     <string name="websocket_warn_progress">parser stopped to avoid a non-progressing frame.</string>
     <string name="websocket_warn_fragment">fragmented message has no final continuation frame.</string>
+
+    <string name="system_proxy_routing">System Proxy Routing</string>
+    <string name="system_proxy_routing_description">Manage Android global HTTP proxy through optional Shizuku integration</string>
+    <string name="global_http_proxy_title">GLOBAL HTTP PROXY</string>
+    <string name="global_http_proxy_subtitle">Optional Shizuku integration · preserves KNI normal Android routing</string>
+    <string name="global_proxy_exclusions">Excluded hosts (comma-separated)</string>
+    <string name="apply_global_proxy">APPLY GLOBAL HTTP PROXY</string>
+    <string name="restore_global_proxy">RESTORE PREVIOUS PROXY</string>
+    <string name="global_proxy_stop_button">RESTORE AND STOP KNI PROXY</string>
+    <string name="proxy_service_label">PROXY SERVICE</string>
+    <string name="shizuku_status_label">SHIZUKU STATUS</string>
+    <string name="global_proxy_limitations">GLOBAL HTTP PROXY ONLY CAPTURES APPLICATIONS THAT HONOR ANDROID’S SYSTEM PROXY. It handles HTTP and HTTPS CONNECT. It does not redirect arbitrary UDP, QUIC, native sockets or apps that ignore the global proxy. SOCKS5 TCP/UDP must be configured in each compatible app.</string>
+    <string name="global_proxy_vpnify_note">VPNIFY must include the KNI app in its routed-app list for KNI upstream connections to use its U.S. tunnel. This screen does not change VPNIFY.</string>
+    <string name="global_proxy_start_first">Start Proxy Mode first from the Requests screen.</string>
+    <string name="global_proxy_start_shizuku">Start Shizuku and grant KNI Shizuku permission, then try again.</string>
+    <string name="global_proxy_apply_title">Apply the Android global HTTP proxy?</string>
+    <string name="global_proxy_apply_message">This changes Android’s global HTTP proxy to 127.0.0.1:8080. Only apps that honor the global proxy are routed. Your previous proxy settings will be saved for restoration.</string>
+    <string name="global_proxy_restore_title">Restore the previous Android proxy settings?</string>
+    <string name="global_proxy_force_restore">The system proxy no longer points to KNI. Restoring the saved values may overwrite a change made outside KNI. Restore them anyway?</string>
+    <string name="global_proxy_applied">Global proxy applied. Verify HTTP and SOCKS5 egress in Network Diagnostics while VPNIFY is connected.</string>
+    <string name="global_proxy_already_active">KNI global proxy is already active.</string>
+    <string name="global_proxy_restored">Previous proxy settings restored.</string>
+    <string name="global_proxy_no_backup">No saved proxy settings are available.</string>
+    <string name="global_proxy_backup_exists">A saved proxy backup already exists. Restore it before applying again.</string>
+    <string name="global_proxy_backup_status">Proxy settings backup exists</string>
+    <string name="global_proxy_no_backup_status">No proxy backup</string>
+    <string name="global_proxy_changed_outside">The system proxy changed outside KNI</string>
+    <string name="global_proxy_stop_message">KNI must restore the saved system proxy before stopping its local listener.</string>
+    <string name="apply">Apply</string>
+    <string name="restore_anyway">Restore anyway</string>
+
 </resources>

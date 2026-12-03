@@ -35,6 +35,7 @@
         <activity android:name=".ui.ToolboxActivity" android:exported="false" />
         <activity android:name=".ui.ConfigActivity" android:exported="false" />
         <activity android:name=".ui.SettingsActivity" android:exported="false" />
+        <activity android:name=".ui.ProxyRoutingActivity" android:exported="false" />
         <activity android:name=".ui.UtilityToolsActivity" android:exported="false" />
         <activity android:name=".ui.WebSocketToolActivity" android:exported="false" />
         <activity android:name=".ui.ReplayTasksActivity" android:exported="false" />
@@ -60,5 +61,12 @@
                 <action android:name="android.net.VpnService" />
             </intent-filter>
         </service>
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:enabled="true"
+            android:exported="true"
+            android:multiprocess="false"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
     </application>
 </manifest>

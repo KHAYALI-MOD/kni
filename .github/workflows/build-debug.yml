@@ -9,6 +9,7 @@ on:
       - feature/kni-phase2-host-override
       - feature/kni-phase3-dns-engine
       - feature/kni-phase4-vpn-capture
+      - feature/proxy-global-shizuku
   pull_request:
   workflow_dispatch:
 

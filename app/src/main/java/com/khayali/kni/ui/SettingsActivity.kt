@@ -70,6 +70,9 @@ class SettingsActivity : KniActivity() {
             12f, MUTED,
         ))
         group(root, "TOOLS & DATA")
+        action(root, "System Proxy Routing", "Manage Android global HTTP proxy through optional Shizuku integration") {
+            startActivity(Intent(this, ProxyRoutingActivity::class.java))
+        }
         action(root, "DNS Configuration", "Manage KNI DNS profiles") {
             startActivity(Intent(this, DnsConfigurationActivity::class.java))
         }
