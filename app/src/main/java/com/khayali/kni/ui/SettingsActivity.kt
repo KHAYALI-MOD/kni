@@ -83,7 +83,7 @@ class SettingsActivity : KniActivity() {
 
     private fun text(value: String, size: Float, color: Int, bold: Boolean = false) =
         TextView(this).apply {
-            text = KniText.tr(this, value)
+            text = KniText.tr(this@SettingsActivity, value)
             textSize = size
             setTextColor(color)
             if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
