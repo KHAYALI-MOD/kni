@@ -21,4 +21,7 @@ public final class TProxyService {
     public static native boolean TProxyIsRunning();
 
     public static native long[] TProxyGetStats();
+
+    /** Configure bounded raw TUN packet capture before starting the HEV engine. */
+    public static native boolean TProxyConfigurePcap(String path, long maxBytes);
 }
