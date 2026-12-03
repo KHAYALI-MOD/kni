@@ -54,7 +54,7 @@ Target package: `com.khayali.kni`
 3. Phase 3 — DNS profiles, UDP/TCP DNS, DoT/DoH transports, resolver cache/history and integration with outbound resolution. These are KNI-controlled resolution paths, not Android-wide DNS.
 4. Phase 4A — optional Android VPN capture using HEV TUN-to-SOCKS5; TCP/UDP L4 flows and bounded previews.
 5. Room schema — v1→v2→v3→v4. Room v4 adds traffic Favorite/Remark columns non-destructively.
-6. Traffic UI — Favorite/Unfavorite, Remark save/clear, favorites-only filtering, Copy and local Delete. The 0.4.2 source adds database-backed traffic search and Favorite-preserving history retention.
+6. Traffic UI — Favorite/Unfavorite, Remark save/clear, favorites-only filtering, Copy/Delete, database-backed search and Favorite-preserving retention. Version 0.4.3 adds HTTP/1.1 Compose and supported Repeat/Repeat+ through the real KNI resolution path.
 
 ## CI evidence and current source state
 
@@ -64,14 +64,16 @@ Target package: `com.khayali.kni`
 - The next source commit carries versionCode 5 / versionName `0.4.1-phase4a-traffic-actions`. Its own GitHub Actions run must pass before its APK is distributed.
 - The CI APK is a Debug build, signed with the runner's ephemeral debug key. It is not a stable release-signed APK and may not update an installation signed by another certificate.
 - Run #46 verified versionCode 5 / 0.4.1, 59 tests, APK v2 signature and artifact upload. SHA-256: `bfe5406ed1d9484fbf45f3cdaa8f9084bd28918404942b251140d6b7494e3976`.
-- Current follow-up source bumps versionCode 6 / 0.4.2 with database search and Favorite-preserving retention; it must pass its own CI run.
+- Run #47 verified versionCode 6 / `0.4.2-traffic-search-retention` successfully.
+- Current source commit `b0318b386c12323f1bea0572067bec63ce5d6a09` adds HTTP/1.1 Compose and supported Repeat/Repeat+, versionCode 7 / `0.4.3-http-compose-repeat`; exact-commit CI run #48 passed 62/62 tests and all build/signature/artifact gates. APK SHA-256: `aadbafa95f1daad41cc87a3007578989f112dbecb22f5a0fedee4e4aa6ada9b6`.
+- The current APK is a hosted Debug build signed with ephemeral certificate SHA-256 `fd14c19d14c90cf4faa96ea2377ee7626c45243fc7eb66ee8a1c4e049671ad1d`; stable release signing is still pending.
 
 ## Remaining requirements — do not mark complete without evidence
 
 - Phase 4B: raw packet PCAP/PCAPNG, packet-level DNS capture, packet/session lifecycle and reliable per-flow UID/app attribution.
 - Phase 5: TLS ClientHello/handshake metadata, CA management and supported MITM, HTTP/2 parser.
 - Phase 6: WebSocket frame/message parser, direction, fragmentation and WSS handling when decryption is available.
-- Phase 7: Repeat, Repeat+, Compose, Replay, Rewrite, Block/Allow, white/black lists and rule engine. Current Favorite/Remark/Copy/Delete are only local-record actions.
+- Phase 7: Compose and supported Repeat/Repeat+ are implemented in 0.4.3 through `HttpRequestEngine`; Replay, Rewrite, Block/Allow, white/black lists and the full rules engine remain unimplemented.
 - Phase 8: QUIC/HTTP/3, DoQ and protocol dissectors.
 - Phase 9: Network Diagnostics, measured CPU/RAM/battery/latency/throughput, retention/session management and stable release signing.
 - Device proof: S21 FE install, Room v1→v4 restore, current Proxy egress through VPNIFY, controlled Host Override IP/SNI validation, DNS/DoT test, foreground-service lifecycle and separate VPN Capture TCP/UDP test.
@@ -84,12 +86,15 @@ The KNI repository currently pins HEV as a Git submodule at commit `75dbc1e9ace6
 
 ## Next execution order
 
-1. Verify CI for the versionCode 5 / 0.4.1 source and download only the artifact tied to its successful commit.
-2. Perform the documented phone install/migration smoke test with a verified database backup and the user's persistent local signing key.
-3. Verify Proxy Mode egress through VPNIFY with an external controlled endpoint.
-4. Implement Phase 4B at the HEV raw TUN packet loop, then add packet-level tests and PCAPNG reader validation.
-5. Implement TLS metadata from captured ClientHello bytes with parser fixtures before attempting TLS MITM or HTTP/2.
-6. Continue WebSocket, request actions/rules, QUIC/HTTP/3, diagnostics and release signing in that order.
+1. Complete the 0.4.3 Android 13 physical-device smoke test after creating and checking the pre-upgrade database backup and signing the APK with the user's persistent local keystore.
+2. Verify Proxy Mode egress through VPNIFY with a controlled external endpoint; do not change VPNIFY, Private DNS, Wi-Fi DNS or global proxy settings.
+3. Exercise the Room v1→v4 import/rollback path against the actual Phase 1A backup on the S21 FE.
+4. Verify DNS UDP/TCP/DoT/DoH profiles and exact/wildcard Host Override using controlled reachable endpoints.
+5. Validate VPN Capture separately with a non-critical selected test app, knowing it replaces the active VPN and uses the physical underlay.
+6. Implement Phase 4B raw PCAP at the HEV raw TUN packet loop, then add packet-level tests and PCAPNG reader validation.
+7. Implement TLS ClientHello metadata and parser fixtures before certificate authority/MITM and HTTP/2 work; follow with WebSocket parsing, Replay/Rewrite/Block/Allow, QUIC/HTTP/3, diagnostics and performance measurements.
+
+Never label a feature complete because a screen or button exists. Require source path + tests + device evidence appropriate to the feature.
 
 Never label a feature complete because a screen or button exists. Require source path + tests + device evidence appropriate to the feature.
 
