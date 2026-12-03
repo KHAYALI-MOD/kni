@@ -45,11 +45,19 @@ class SettingsActivity : KniActivity() {
         root.addView(languageRow)
         group(root, "PROXY MODE")
         root.addView(text(
-            "KNI Proxy listens on 127.0.0.1:8080. It receives requests only from clients explicitly configured to use it or applications that honor a proxy setting. Its upstream sockets use Android's normal route; when VPNIFY includes KNI in its routing policy, those requests can follow VPNIFY. This does not capture direct UDP, QUIC or other traffic that bypasses the proxy.",
+            "KNI Proxy listens on 127.0.0.1:8080 for HTTP requests and HTTPS CONNECT tunnels. SOCKS5 listens on 127.0.0.1:1080 for arbitrary TCP streams and UDP ASSOCIATE datagrams. If port 1080 is occupied, KNI selects an available loopback port and displays it on the Requests screen.",
             13f, WHITE,
         ))
         root.addView(text(
-            "KNI does not edit VPNIFY, the Android global proxy, Private DNS or Wi-Fi DNS.",
+            "Only applications or clients that actually send connections to the HTTP or SOCKS5 listener are captured. A native socket that bypasses both proxies is outside Proxy Mode.",
+            13f, WHITE,
+        ))
+        root.addView(text(
+            "SOCKS5 records TCP/UDP metadata and bounded raw byte previews. TLS payloads remain encrypted; plaintext requires a supported TLS interception path and client trust in the KNI CA. WebSocket frames inside encrypted WSS are not decoded by raw SOCKS capture.",
+            12f, MUTED,
+        ))
+        root.addView(text(
+            "To preserve VPNIFY's U.S. exit route, VPNIFY must route the KNI application itself through its tunnel. KNI does not change VPNIFY, Android global proxy, Private DNS or Wi-Fi DNS. Verify the public egress IP while Proxy Mode is running.",
             12f, MUTED,
         ))
         group(root, "VPN CAPTURE")
