@@ -18,7 +18,7 @@ KNI is a real Android networking application, not a mock UI. Features are consid
 - Room v1→v2→v3→v4→v5→v6 migrations and database restore path: implemented in source; v4→v5 adds nullable TLS ClientHello metadata and v5→v6 adds nullable WebSocket capture JSON without deleting older traffic rows; real import of the user's Phase 1A database still requires a physical-device migration test.
 - VPNIFY egress path: Network Diagnostics now tests the public exit IP through both KNI HTTP and SOCKS5 listeners using a manual ipwho.is request; actual VPNIFY U.S. egress still requires a physical-device run while VPNIFY routes KNI.
 - Phase 4A VPN Capture TUN-to-SOCKS5 bridge and Phase 4B native raw-IP PCAP writer/export are implemented. The 0.4.5 source passed Android build, APK signature check and CI run #169 with 70/70 JUnit tests; 0.4.6 adds cleartext WebSocket frame/message parsing and is awaiting its own exact-commit CI. Physical-device VPN Capture and VPNIFY egress verification remain pending.
-- Database traffic search, Favorite-preserving retention, Favorite/Remark, Copy/Delete, HTTP/1.1 Compose and supported Repeat/Repeat+ are implemented. Raw IPv4/IPv6 PCAP capture is wired at the native TUN boundary with bounded file export. TLS ClientHello metadata (offered versions, visible SNI, ALPN and cipher-suite IDs) is parsed from CONNECT streams and stored in Room v5. TLS MITM/decryption, server-certificate extraction, HTTP/2 parsing, WSS frame inspection, DoQ/QUIC and advanced rule actions remain incomplete.
+- Database traffic search, Favorite-preserving retention, Favorite/Remark, Copy/Delete, HTTP/1.1 Compose and supported Repeat/Repeat+ are implemented. Raw IPv4/IPv6 PCAP capture is wired at the native TUN boundary with bounded file export. TLS ClientHello metadata (offered versions, visible SNI, ALPN and cipher-suite IDs) is parsed from CONNECT streams and stored in Room v6; cleartext ws:// frames/messages are parsed and stored after confirmed Upgrade. TLS MITM/decryption, server-certificate extraction, HTTP/2 parsing, WSS frame inspection, DoQ/QUIC and advanced rule actions remain incomplete.
 
 ## Phase 1A — Proxy Mode
 
@@ -97,8 +97,8 @@ The Phase 3 UI exposes **EXPORT BACKUP** and **IMPORT BACKUP**.
 
 - Export checkpoints the SQLite WAL, closes Room, and packages `kni.db` plus a remaining WAL file.
 - Import validates the archive entries and SQLite database header.
-- Import accepts Phase 1A Room v1, Phase 2 Room v2 and Phase 3 Room v3 databases; the current schema migrates through Room v4.
-- Opening a v1 database runs explicit Room v1→v2→v3→v4 migrations.
+- Import accepts Phase 1A Room v1, Phase 2 Room v2 and Phase 3 Room v3 databases; the current schema migrates through Room v6.
+- Opening a v1 database runs explicit Room v1→v2→v3→v4→v5→v6 migrations.
 - Before replacement, the existing local database files are copied to a rollback directory. If opening or migrating the imported database fails, the previous files are restored.
 - The app requires the proxy to be stopped before starting export/import.
 
@@ -151,7 +151,7 @@ The Phase 4A implementation adds:
 - Selected-app capture or all-app capture excluding KNI itself.
 - TCP/UDP flow metadata, byte counters, bounded raw payload previews and Room traffic records.
 
-**Boundaries:** this is L4 stream/datagram flow capture. It is not raw per-packet PCAP, does not identify the originating UID for each flow, does not decrypt TLS, and does not parse HTTP/2, QUIC or WebSocket frames. Fragmentation and TCP/IP processing are handled by the pinned userspace engine, not by KNI's Kotlin SOCKS relay.
+**Boundaries:** VPN Capture records TCP/UDP L4 flows through HEV and also exports bounded raw IPv4/IPv6 PCAP at the native TUN boundary. It still lacks reliable originating UID attribution, TLS decryption, HTTP/2 parsing and QUIC/WSS decoding. Cleartext ws:// frame parsing belongs to the separate explicit Proxy Mode path.
 
 Starting this mode establishes a new Android VPN and normally replaces the currently active VPN, including VPNIFY. The VPN Capture relay protects and binds its own upstream sockets to a non-VPN physical network to prevent a TUN loop; therefore captured traffic exits through that physical network and does **not** pass through VPNIFY during this mode. The start screen requires explicit acknowledgement of this direct-underlay behavior. KNI does not edit VPNIFY settings or promise simultaneous operation. Stopping KNI does not guarantee Android will reconnect the previous VPN.
 
