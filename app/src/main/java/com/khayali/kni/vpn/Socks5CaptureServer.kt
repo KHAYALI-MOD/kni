@@ -74,7 +74,7 @@ fun interface Socks5ServerErrorSink {
 }
 
 /**
- * A bounded local SOCKS5 server used as the HEV tun2socks upstream.
+ * A bounded local SOCKS5 server shared by VPN Capture and explicit Proxy Mode clients.
  *
  * It records L4 TCP streams and UDP datagram flows. It does not produce raw
  * packet PCAP: HEV consumes the TUN fd and the relay receives reconstructed flows.
@@ -88,6 +88,7 @@ class Socks5CaptureServer(
     private val maxConcurrentSessions: Int = 48,
     private val previewLimitBytes: Int = 8 * 1024,
     private val idleTimeoutMs: Int = 120_000,
+    private val listenPort: Int = 0,
 ) : Closeable {
     private val running = AtomicBoolean(false)
     private val permits = Semaphore(maxConcurrentSessions)
@@ -107,13 +108,16 @@ class Socks5CaptureServer(
     val port: Int
         get() = listener?.localPort ?: throw IllegalStateException("SOCKS5 server is not started")
 
+    fun isRunning(): Boolean = running.get()
+
     @Synchronized
     fun start() {
+        require(listenPort in 0..65535) { "SOCKS5 listen port must be between 0 and 65535" }
         check(running.compareAndSet(false, true)) { "SOCKS5 server is already running" }
         val server = ServerSocket()
         try {
             server.reuseAddress = true
-            server.bind(InetSocketAddress(LOOPBACK, 0), 64)
+            server.bind(InetSocketAddress(LOOPBACK, listenPort), 64)
             listener = server
             acceptThread = Thread({ acceptLoop(server) }, "KNI-SOCKS5-Accept").apply {
                 isDaemon = true
