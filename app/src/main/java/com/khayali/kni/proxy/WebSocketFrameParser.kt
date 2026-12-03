@@ -130,7 +130,8 @@ internal object WebSocketFrameParser {
         val status = when {
             frames.isNotEmpty() && !incomplete -> "PARSED"
             frames.isNotEmpty() -> "PARTIAL_CAPTURE"
-            clientToServer.isNullOrEmpty() && serverToClient.isNullOrEmpty() -> "NO_FRAME_DATA"
+            (clientToServer == null || clientToServer.isEmpty()) &&
+                (serverToClient == null || serverToClient.isEmpty()) -> "NO_FRAME_DATA"
             else -> "NO_COMPLETE_FRAMES"
         }
         return WebSocketCapture(status, frames, messages, warnings.distinct().take(32))
