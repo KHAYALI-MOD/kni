@@ -98,6 +98,75 @@ class ProxyHostOverrideIntegrationTest {
 
 
     @Test
+    fun connectTunnelExtractsAndStoresTlsClientHelloMetadata() {
+        val clientHello = buildTestClientHello()
+        val upstream = ServerSocket(0)
+        val upstreamPort = upstream.localPort
+        val upstreamDone = CountDownLatch(1)
+        val upstreamThread = Thread {
+            try {
+                upstream.accept().use { socket ->
+                    socket.soTimeout = 5_000
+                    val received = ByteArray(clientHello.size)
+                    var offset = 0
+                    while (offset < received.size) {
+                        val count = socket.getInputStream().read(received, offset, received.size - offset)
+                        if (count < 0) break
+                        offset += count
+                    }
+                    assertEquals(clientHello.size, offset)
+                    assertTrue(received.contentEquals(clientHello))
+                    socket.shutdownOutput()
+                }
+            } finally {
+                upstreamDone.countDown()
+                upstream.close()
+            }
+        }.apply { isDaemon = true; start() }
+
+        val hostDao = FakeHostOverrideDao()
+        HostOverrideEngine(hostDao).put("tls-meta-kni.invalid", "127.0.0.1", upstreamPort)
+        val trafficDao = FakeTrafficDao()
+        val proxyPort = freePort()
+        proxy = ProxyServer(
+            outbound = DefaultOutboundConnectionManager(ResolutionPipeline(HostOverrideEngine(hostDao))),
+            trafficDao = trafficDao,
+            listenPort = proxyPort,
+        ).also { it.start() }
+
+        Socket("127.0.0.1", proxyPort).use { client ->
+            client.soTimeout = 5_000
+            client.getOutputStream().write(
+                ("CONNECT tls-meta-kni.invalid:$upstreamPort HTTP/1.1\r\n" +
+                    "Host: tls-meta-kni.invalid:$upstreamPort\r\n\r\n")
+                    .toByteArray(StandardCharsets.ISO_8859_1),
+            )
+            client.getOutputStream().flush()
+            val input = client.getInputStream()
+            assertTrue(readAsciiLine(input).contains("200 Connection Established"))
+            while (readAsciiLine(input).isNotEmpty()) { }
+            client.getOutputStream().write(clientHello)
+            client.getOutputStream().flush()
+            client.shutdownOutput()
+            input.readBytes()
+        }
+
+        assertTrue("TLS metadata upstream did not finish", upstreamDone.await(5, TimeUnit.SECONDS))
+        assertTrue("TLS CONNECT traffic row was not stored", trafficDao.insertedLatch.await(5, TimeUnit.SECONDS))
+        val record = trafficDao.inserted.firstOrNull {
+            it.method == "CONNECT" && it.hostname == "tls-meta-kni.invalid"
+        }
+        assertTrue("TLS CONNECT record is missing", record != null)
+        assertEquals("127.0.0.1", record!!.connectedIp)
+        assertEquals("MANUAL_EXACT", record.resolutionSource)
+        assertEquals("api.example.test", record.tlsSni)
+        assertEquals("h2, http/1.1", record.tlsAlpn)
+        assertEquals("TLS 1.3, TLS 1.2", record.tlsVersion)
+        assertEquals("CLIENT_HELLO_PARSED", record.tlsHandshakeStatus)
+        upstreamThread.join(1_000)
+    }
+
+    @Test
     fun connectTunnelUsesMappedIpAndRelaysOpaqueBytes() {
         val upstream = ServerSocket(0)
         val upstreamPort = upstream.localPort
@@ -312,6 +381,30 @@ class ProxyHostOverrideIntegrationTest {
         assertEquals("Expect: 100-continue", receivedExpect.get())
         assertEquals(-1, firstByteAfterEarlyResponse.get())
         assertTrue("Traffic row was not stored", trafficDao.insertedLatch.await(5, TimeUnit.SECONDS))
+    }
+
+    private fun buildTestClientHello(): ByteArray {
+        fun u16(value: Int) = byteArrayOf((value ushr 8).toByte(), value.toByte())
+        fun u24(value: Int) = byteArrayOf((value ushr 16).toByte(), (value ushr 8).toByte(), value.toByte())
+        fun extension(type: Int, data: ByteArray) = u16(type) + u16(data.size) + data
+
+        val host = "api.example.test".toByteArray(StandardCharsets.US_ASCII)
+        val sniEntry = byteArrayOf(0) + u16(host.size) + host
+        val sniData = u16(sniEntry.size) + sniEntry
+        val alpnList = byteArrayOf(2) + "h2".toByteArray() +
+            byteArrayOf(8) + "http/1.1".toByteArray()
+        val alpnData = u16(alpnList.size) + alpnList
+        val supportedVersions = byteArrayOf(4, 3, 4, 3, 3)
+        val extensions = extension(0, sniData) +
+            extension(16, alpnData) +
+            extension(43, supportedVersions)
+        val body = byteArrayOf(3, 3) + ByteArray(32) +
+            byteArrayOf(0) +
+            byteArrayOf(0, 4, 0x13, 0x01, 0x13, 0x02) +
+            byteArrayOf(1, 0) +
+            u16(extensions.size) + extensions
+        val handshake = byteArrayOf(1) + u24(body.size) + body
+        return byteArrayOf(22, 3, 1) + u16(handshake.size) + handshake
     }
 
     private fun readAsciiLine(input: java.io.InputStream): String {
