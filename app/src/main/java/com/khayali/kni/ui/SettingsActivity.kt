@@ -8,6 +8,7 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 
 class SettingsActivity : KniActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -27,6 +28,21 @@ class SettingsActivity : KniActivity() {
 
         root.addView(text("SETTINGS", 24f, GOLD, true))
         root.addView(text("Application behavior and network architecture", 13f, MUTED))
+        group(root, "LANGUAGE")
+        root.addView(text("Language", 13f, WHITE, true))
+        val languageRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_LOCALE
+        }
+        languageRow.addView(
+            button("العربية") { chooseLanguage(KniLocale.LANGUAGE_ARABIC) },
+            LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(6) },
+        )
+        languageRow.addView(
+            button("English") { chooseLanguage(KniLocale.LANGUAGE_ENGLISH) },
+            LinearLayout.LayoutParams(0, -2, 1f),
+        )
+        root.addView(languageRow)
         group(root, "PROXY MODE")
         root.addView(text(
             "KNI Proxy listens on 127.0.0.1:8080. It receives requests only from clients explicitly configured to use it or applications that honor a proxy setting. Its upstream sockets use Android's normal route; when VPNIFY includes KNI in its routing policy, those requests can follow VPNIFY. This does not capture direct UDP, QUIC or other traffic that bypasses the proxy.",
@@ -57,6 +73,20 @@ class SettingsActivity : KniActivity() {
         }
         group(root, "BUILD")
         root.addView(text("Khayali Network Inspector · Android 13 target · Local-first traffic storage", 12f, MUTED))
+    }
+
+    private fun chooseLanguage(language: String) {
+        KniLocale.setLanguage(this, language)
+        Toast.makeText(this, KniText.tr(this, "Language preference saved."), Toast.LENGTH_SHORT).show()
+        recreate()
+    }
+
+    private fun button(label: String, click: () -> Unit) = android.widget.Button(this).apply {
+        text = KniText.tr(this@SettingsActivity, label)
+        isAllCaps = false
+        setTextColor(Color.BLACK)
+        setBackgroundColor(GOLD)
+        setOnClickListener { click() }
     }
 
     private fun group(root: LinearLayout, label: String) {
