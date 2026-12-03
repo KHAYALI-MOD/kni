@@ -23,6 +23,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import com.khayali.kni.KniApplication
+import com.khayali.kni.R
 import com.khayali.kni.db.HostOverrideEntity
 import com.khayali.kni.db.TrafficEntity
 import com.khayali.kni.http.HttpRequestDraft
@@ -115,7 +116,7 @@ class MainActivity : KniActivity() {
         controls.addView(button("STOP") { stopProxy() }, weighted())
         root.addView(controls)
         root.addView(text(
-            "Listener: 127.0.0.1:8080\nConfigure a test client to use this proxy manually. KNI does not change VPNIFY, Wi-Fi proxy, or DNS settings.",
+            "HTTP Proxy: 127.0.0.1:8080\nSOCKS5 Proxy: 127.0.0.1:1080 (TCP + UDP ASSOCIATE)\nConfigure each client to use one of these listeners. Direct sockets that bypass both proxies are not captured.",
             12f, MUTED,
         ))
 
@@ -362,9 +363,13 @@ class MainActivity : KniActivity() {
             val prefs = getSharedPreferences(ProxyForegroundService.PREFS, MODE_PRIVATE)
             val isRunning = prefs.getBoolean(ProxyForegroundService.KEY_RUNNING, false)
             val error = prefs.getString(ProxyForegroundService.KEY_ERROR, null)
+            val socksPort = prefs.getInt(
+                ProxyForegroundService.KEY_SOCKS_PORT,
+                ProxyForegroundService.SOCKS_PORT,
+            )
             runOnUiThread {
                 statusText.text = when {
-                    isRunning -> "● RUNNING  ·  127.0.0.1:8080"
+                    isRunning -> "● " + getString(R.string.proxy_running_status, socksPort)
                     !error.isNullOrBlank() -> "STOPPED  ·  $error"
                     else -> "○ STOPPED"
                 }
