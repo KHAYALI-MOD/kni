@@ -87,7 +87,10 @@ class TrafficDetailActivity : KniActivity() {
         content.addView(requestActions)
 
         tabBar.removeAllViews()
-        listOf("SUMMARY", "REQUEST", "RESPONSE", "COOKIES", "TLS / CERT").forEach { name ->
+        val detailTabs = mutableListOf("SUMMARY", "REQUEST", "RESPONSE", "COOKIES")
+        if (!item.webSocketDataJson.isNullOrBlank()) detailTabs += "WEBSOCKET"
+        detailTabs += "TLS / CERT"
+        detailTabs.forEach { name ->
             val button = TextView(this).apply {
                 text = name
                 textSize = 10f
@@ -108,6 +111,7 @@ class TrafficDetailActivity : KniActivity() {
             "REQUEST" -> showHttpPart(item, true)
             "RESPONSE" -> showHttpPart(item, false)
             "COOKIES" -> showCookies(item)
+            "WEBSOCKET" -> showWebSocket(item)
             "TLS / CERT" -> showTls(item)
         }
     }
@@ -194,6 +198,93 @@ class TrafficDetailActivity : KniActivity() {
         content.addView(text(if (lines.isEmpty()) "No Cookie or Set-Cookie header was captured." else lines.joinToString("\n\n"), 12f, WHITE).apply {
             setTextIsSelectable(true)
         })
+    }
+
+    private fun showWebSocket(item: TrafficEntity) {
+        val raw = item.webSocketDataJson ?: return
+        val capture = runCatching { JSONObject(raw) }.getOrElse {
+            content.addView(text("Stored WebSocket capture could not be decoded: \${it.message}", 12f, WARNING))
+            content.addView(button("COPY RAW DATA") { copy(raw, "WebSocket capture JSON") })
+            return
+        }
+        val status = capture.optString("status", "UNKNOWN")
+        content.addView(text("Capture status: " + KniText.tr(this, status), 12f, GOLD, true))
+        content.addView(text(
+            "Frames are parsed from the bounded cleartext ws:// Upgrade stream. WSS inside TLS CONNECT remains encrypted and is not decoded here.",
+            11f, MUTED,
+        ))
+
+        val messages = capture.optJSONArray("messages") ?: JSONArray()
+        content.addView(text("MESSAGES (" + messages.length() + ")", 12f, GOLD, true))
+        for (index in 0 until messages.length()) {
+            val message = messages.optJSONObject(index) ?: continue
+            val direction = message.optString("direction")
+            val opcode = message.optString("opcodeName")
+            val textValue = message.optString("text").takeUnless { message.isNull("text") }
+            val base64 = message.optString("base64").takeUnless { message.isNull("base64") }
+            val preview = textValue ?: base64?.let { "Base64: " + it } ?: "(no payload preview)"
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutDirection = View.LAYOUT_DIRECTION_LOCALE
+                setPadding(dp(10), dp(8), dp(10), dp(8))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(CARD)
+                    cornerRadius = dp(8).toFloat()
+                    setStroke(dp(1), EDGE)
+                }
+            }
+            card.addView(text(
+                "#\${index + 1} · \${KniText.tr(this@TrafficDetailActivity, direction)} · \${KniText.tr(this@TrafficDetailActivity, opcode)}",
+                11f, GOLD, true,
+            ))
+            if (message.optBoolean("fragmented")) card.addView(text("Fragmented message reassembled", 10f, MUTED))
+            if (message.optBoolean("compressed")) card.addView(text("RSV1 set: payload is compressed; it is not inflated by this parser.", 10f, WARNING))
+            if (message.optBoolean("truncated")) card.addView(text("Payload preview is truncated.", 10f, WARNING))
+            card.addView(text(preview, 12f, WHITE).apply { setTextIsSelectable(true) })
+            message.optString("hex").takeIf { it.isNotBlank() }?.let {
+                card.addView(text("HEX: " + it, 10f, MUTED).apply { setTextIsSelectable(true) })
+            }
+            content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
+        }
+
+        val frames = capture.optJSONArray("frames") ?: JSONArray()
+        content.addView(text("FRAMES (" + frames.length() + ")", 12f, GOLD, true))
+        for (index in 0 until frames.length()) {
+            val frame = frames.optJSONObject(index) ?: continue
+            val heading = "#\${index + 1} · \${KniText.tr(this@TrafficDetailActivity, frame.optString("direction"))} · \${KniText.tr(this@TrafficDetailActivity, frame.optString("opcodeName"))}"
+            val details = buildString {
+                append("FIN=").append(frame.optBoolean("fin"))
+                append(" · MASK=").append(frame.optBoolean("masked"))
+                append(" · RSV1=").append(frame.optBoolean("rsv1"))
+                append(" · Length=").append(frame.optLong("payloadLength"))
+                append(" · Complete=").append(frame.optBoolean("complete"))
+                val warning = frame.optString("warning")
+                if (warning.isNotBlank() && warning != "null") append("\n").append(warning)
+            }
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(10), dp(7), dp(10), dp(7))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(CARD)
+                    cornerRadius = dp(7).toFloat()
+                    setStroke(dp(1), EDGE)
+                }
+            }
+            card.addView(text(heading, 11f, GOLD, true))
+            card.addView(text(details, 10f, MUTED))
+            val preview = frame.optString("payloadPreview")
+            if (preview.isNotBlank()) card.addView(text(preview, 10f, WHITE).apply { setTextIsSelectable(true) })
+            content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) })
+        }
+
+        val warnings = capture.optJSONArray("warnings") ?: JSONArray()
+        if (warnings.length() > 0) {
+            content.addView(text("PARSER NOTES", 11f, WARNING, true))
+            for (index in 0 until warnings.length()) {
+                content.addView(text("• " + warnings.optString(index), 10f, MUTED))
+            }
+        }
+        content.addView(button("COPY RAW WEBSOCKET JSON") { copy(raw, "WebSocket capture JSON") })
     }
 
     private fun showTls(item: TrafficEntity) {
