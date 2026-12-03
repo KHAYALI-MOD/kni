@@ -80,4 +80,7 @@
     <string name="cancel">CANCEL</string>
     <string name="continue_ack">I UNDERSTAND — CONTINUE</string>
     <string name="language_saved">Language preference saved.</string>
+    <string name="notification_channel_proxy">KNI Proxy</string>
+    <string name="notification_title">KNI Proxy is active</string>
+    <string name="notification_text">Listening on 127.0.0.1:8080</string>
 </resources>
