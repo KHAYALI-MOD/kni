@@ -2,7 +2,7 @@
 
 ## Scope
 
-KNI can optionally set Android's global HTTP proxy to `127.0.0.1:8080` through a Shizuku UserService. The UserService is allow-listed to five Settings.Global keys related to HTTP proxy state. KNI does not execute caller-provided shell commands.
+KNI can optionally set Android's global HTTP proxy to `127.0.0.1:8080` through a Shizuku UserService. The UserService is allow-listed to five Settings.Global keys related to HTTP proxy state. Its AIDL methods use explicit transaction IDs 1–3 and preserve Shizuku's reserved destroy transaction 16777114. KNI does not execute caller-provided shell commands.
 
 This is a **global HTTP proxy**, not a per-app VPN. Applications that honor Android's global HTTP proxy may send HTTP and HTTPS CONNECT requests to KNI. Apps that ignore the global proxy, use native sockets, or send raw UDP/QUIC are not transparently redirected. SOCKS5 TCP and UDP ASSOCIATE are explicit per-client features on `127.0.0.1:1080`.
 
