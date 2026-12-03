@@ -137,3 +137,32 @@ assert all(row[1] is None for row in preserved_ws), \
 
 print("Room 5 -> 6 WebSocket metadata migration: PASS")
 print("Existing traffic rows preserved through v6: PASS")
+
+# Execute the exact additive Room 5 -> 6 WebSocket migration.
+migration_ws_match = re.search(
+    r"val MIGRATION_5_6: Migration.*?override fun migrate\(database: SupportSQLiteDatabase\)\s*\{(.*?)\n\s*\}\n\s*\}",
+    database_source,
+    re.DOTALL,
+)
+if not migration_ws_match:
+    raise SystemExit("Could not extract Room MIGRATION_5_6")
+ws_migration_sql = re.findall(
+    r'database\.execSQL\("([^"]+)"\)',
+    migration_ws_match.group(1),
+)
+if len(ws_migration_sql) != 1 or "webSocketDataJson" not in ws_migration_sql[0]:
+    raise SystemExit("Expected one additive webSocketDataJson migration")
+for statement in ws_migration_sql:
+    db.execute(statement)
+
+columns = {row[1] for row in db.execute("PRAGMA table_info(traffic)")}
+assert "webSocketDataJson" in columns, "WebSocket metadata column missing after v5 -> v6"
+preserved_ws = db.execute(
+    "SELECT id, webSocketDataJson FROM traffic ORDER BY id"
+).fetchall()
+assert len(preserved_ws) == 4, f"WebSocket migration lost traffic rows: {len(preserved_ws)}"
+assert all(row[1] is None for row in preserved_ws), \
+    "Existing v5 records must receive NULL WebSocket JSON until a real WebSocket is parsed"
+
+print("Room 5 -> 6 WebSocket metadata migration: PASS")
+print("Existing traffic rows preserved through v6: PASS")
