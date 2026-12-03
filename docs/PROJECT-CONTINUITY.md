@@ -58,6 +58,7 @@ Target package: `com.khayali.kni`
 7. Phase 4D — cleartext RFC6455 WebSocket frames/messages are parsed only after a successful HTTP/1.1 Upgrade and stored with direction/control metadata.
 8. Room schema — v1→v2→v3→v4→v5→v6. Room v4 adds Favorite/Remark, v5 TLS metadata and v6 WebSocket JSON through additive migrations.
 9. Traffic UI — Favorite/Unfavorite, Remark, search, Copy/Delete, HTTP/1.1 Compose/Repeat and the WebSocket Detail tab.
+10. Phase 4E / 0.4.7 — Local X.509 root CA manager, encrypted private-key storage using AES-GCM with an Android Keystore AES key, public .cer export, fingerprint display and test DNS/IP SAN leaf certificate issuance. TLS interception is not enabled.
 
 ## CI evidence and current source state
 
@@ -75,7 +76,7 @@ Target package: `com.khayali.kni`
 ## Remaining requirements — do not mark complete without evidence
 
 - Remaining Phase 4B: packet-level DNS history, reliable per-flow UID/app attribution, packet/session lifecycle and deeper TUN diagnostics. Bounded raw IPv4/IPv6 PCAP export is implemented.
-- Remaining Phase 5: local CA lifecycle, supported HTTPS MITM/decryption, server-certificate extraction and HTTP/2 frame/HPACK parsing. TLS ClientHello metadata is implemented.
+- Remaining Phase 5: supported HTTPS MITM/decryption, server-certificate extraction and HTTP/2 frame/HPACK parsing. TLS ClientHello metadata and local CA generation/export are implemented; Android Keystore and CA installation need physical validation.
 - Remaining Phase 6: WSS frames after TLS interception and permessage-deflate decompression. Cleartext ws:// frame/message parsing, masking, directions, fragments and control frames are implemented in 0.4.6.
 - Phase 7: Compose and supported Repeat/Repeat+ are implemented. Replay Tasks exist; Request Rewrite, Block/Allow, white/black lists, Breakpoints and a complete rule engine remain incomplete.
 - Phase 8: QUIC/HTTP/3, DoQ and deeper protocol dissectors.
@@ -96,7 +97,9 @@ Remaining packet work: packet-level DNS history, reliable originating UID/app ma
 4. Verify HTTP and SOCKS5 Proxy Mode public egress while VPNIFY is active and routes KNI; record country/IP from controlled endpoints. Do not change system VPN/DNS/proxy settings.
 5. Test real cleartext ws:// sessions, large/fragmented messages, capture bounds and long-lived connection behaviour. WSS remains opaque until CA/MITM is implemented.
 6. Validate VPN Capture separately: selected app TCP/UDP, raw PCAP file open in a packet analyzer, stop/revoke/network-change lifecycle and resource usage. It replaces the active VPN and uses the physical underlay.
-7. Implement CA lifecycle + supported TLS MITM, HTTP/2/HPACK, WSS and certificate details. Then continue Replay/Rewrite/Block/Allow, QUIC/HTTP/3 and remaining Toolbox/Config rule engines.
+7. Validate 0.4.7 CA Manager on the S21 FE: generate/reload through Android Keystore, export the public .cer, install it manually, compare the SHA-256 fingerprint and verify a test client that explicitly trusts user CAs.
+8. Implement opt-in TLS interception only after CA device validation: default OFF, per-host bypass, normal upstream certificate/hostname verification, no h2 advertisement until HTTP/2/HPACK exists, and explicit handling for pinning/custom trust managers. Then parse WSS through the decrypted path.
+9. Continue HTTP/2/HPACK, Replay/Rewrite/Block/Allow, QUIC/HTTP/3 and remaining Toolbox/Config rule engines.
 
 Never label a feature complete because a screen or button exists. Require source path + tests + device evidence appropriate to the feature.
 
@@ -116,3 +119,14 @@ The Room DAO deletes only non-favorite traffic rows outside the newest configure
 - Repeat/Repeat+ only appear for supported HTTP/1.0/1.1 records. CONNECT, WebSocket Upgrade, chunked uploads and known binary content types are excluded. A truncated saved body disables direct Repeat; Repeat+ displays a truncation warning and allows editing the captured preview.
 - Response body storage remains bounded by the existing 10 KiB CaptureBuffer; response parsing handles HTTP/1.0 and HTTP/1.1 framing only.
 - CI loopback tests assert actual request wire bytes and saved traffic data. Device HTTPS certificate validation, controlled Host Override/SNI and VPNIFY egress are still required before marking those acceptance checks device-verified.
+
+## 0.4.7 Local CA Manager — CI verified
+
+- Current branch commit: ce2b2e0ff7ce9e9be481dfad88f7f988ad73e5b3.
+- Version: 0.4.7-local-ca-manager, versionCode 11.
+- GitHub Actions run #208: 83 tests, 0 failures/errors/skips; build, localization, PCAP, Room migration, certificate tests, APK signature and artifact gates passed.
+- APK SHA-256: e63fa33fa642e729d9e184eeb10d0e15a95f2a8c0bcb935d919f4dbd54b495af.
+- Root key protection: RSA-2048 PKCS#8 is encrypted with AES-256-GCM. The AES key is held by Android Keystore; only encrypted key bytes and the public certificate are stored in KNI app-private noBackupFilesDir. Public export is DER .cer only.
+- Certificate tests cover root constraints/self-signature, persistence/fingerprint reload, DNS/IP SAN leaf issuance, broken-material rejection and GCM tamper detection.
+- Boundary: TLS MITM/HTTPS decryption/WSS decoding are not included in this version. Android Keystore runtime and actual user-CA installation remain S21 FE device checks.
+

@@ -11,9 +11,9 @@ This document maps the original `MASTER_ENGINEERING_PROMPT.txt` to observable so
 
 | Gate | Status | Evidence / remaining proof |
 |---|---|---|
-| Existing source builds | 0.4.6 CI verified | VersionCode 10 / 0.4.6 exact source commit passed run #203; Android build, 77 tests, migrations, APK signature and artifact upload passed |
+| Existing source builds | 0.4.7 CI verified | VersionCode 11 / 0.4.7 exact source commit passed run #208; Android build, 83 tests, migrations, CA tests, APK signature and artifact upload passed |
 
-| Unit tests | 77 passed on run #203 | 0 failures, 0 errors, 0 skipped; six WebSocket parser tests and one end-to-end Proxy Upgrade test are included |
+| Unit tests | 83 passed on run #208 | 0 failures, 0 errors, 0 skipped; includes six CA manager/crypto tests plus WebSocket parser and Proxy integration coverage |
 
 | S21 FE Android 13 install | Pending | Install, launch, foreground services and lifecycle smoke test |
 | Phase 1A Room v1 import through current schema | Pending device test | Migration chain is now v1→v2→v3→v4→v5→v6; SQLite tests cover additive v4→v5 TLS and v5→v6 WebSocket columns; verify actual old backup on phone |
@@ -41,7 +41,7 @@ This document maps the original `MASTER_ENGINEERING_PROMPT.txt` to observable so
 | VPNIFY-preserving Proxy mode | Network Diagnostics probes both HTTP and SOCKS5 egress; architecture leaves Proxy sockets on Android normal route; actual U.S. IP still needs on-device test with VPNIFY routing KNI |
 | HTTP/2 | HTTPS CONNECT passes encrypted TLS bytes; KNI does not decode HTTP/2 frames |
 | WebSocket | Cleartext ws:// is parsed after confirmed 101 Upgrade; bounded frames/messages and directions are stored; WSS remains encrypted within TLS CONNECT |
-| TLS | ClientHello metadata is parsed from CONNECT bytes and shown in Traffic Details; no CA, MITM, content decryption or server-certificate extraction |
+| TLS | ClientHello metadata is parsed from CONNECT bytes; 0.4.7 adds X.509 local CA generation, AES-GCM private-key storage via Android Keystore, public .cer export and DNS/IP SAN leaf issuance. No TLS MITM, content decryption or server-certificate capture yet |
 | DNS over HTTPS Gateway | Prompt's endpoint is truncated; derived candidate is disabled and unverified |
 | Cloudflare Gateway DoT | Profile is seeded disabled; real endpoint test from current APK/device is pending |
 | Per-app capture | VPN builder supports selected package allow-list, but records do not yet carry reliable originating UID/app attribution |
@@ -54,7 +54,7 @@ This document maps the original `MASTER_ENGINEERING_PROMPT.txt` to observable so
 - Packet-level DNS history, PCAPNG export and reliable originating UID/app attribution. Bounded raw PCAP export is implemented and native PCAP writer tests pass.
 - Per-flow originating UID/application attribution and connection-to-app correlation.
 - TCP packet-level sequence tracking, retransmission/fragmentation analysis and user-visible stream reassembly.
-- Local CA management, supported HTTPS MITM, certificate extraction and decryption.
+- Supported HTTPS MITM/decryption, server-certificate extraction, HTTP/2 frame/HPACK parsing and WSS decoding. Local CA management and test leaf issuance are implemented in 0.4.7; Android Keystore and user-CA installation need physical-device validation.
 - HTTP/2 frame parsing; HTTP/3/QUIC parser and QUIC decryption.
 - WSS frame inspection after TLS decryption; compression/RSV1 decompression is not implemented.
 - DoQ and DNSCrypt transports.
@@ -132,4 +132,36 @@ This document maps the original `MASTER_ENGINEERING_PROMPT.txt` to observable so
 - Hosted Debug certificate SHA-256: `43a7a6ff2fec4b893a6371cbe44d147bc923d5580a1988455b055f180f7bc3c1` (ephemeral).
 - Artifacts: Debug APK `15783693726`; test report `15785761398`.
 - CI does not prove physical VPNIFY egress, Room import from the user's actual Phase 1A backup, foreground-service lifecycle, real-device ws:///wss:// behaviour or performance.
+
+
+## 0.4.7 Local CA Manager — CI verified, device validation pending
+
+| Requirement | Current source implementation | Evidence / remaining proof |
+|---|---|---|
+| Root CA generation | RSA-2048 self-signed X.509 root, CA constraints, keyCertSign/cRLSign, SKI/AKI, bounded validity | Root self-signature, constraints and SHA-256 fingerprint tests passed in run #208 |
+| Private key protection | PKCS#8 private key encrypted with AES-256-GCM; AES key stored in Android Keystore; encrypted material under noBackupFilesDir | JVM crypto roundtrip/tamper test passed; actual Android Keystore generation and restart persistence still need S21 FE test |
+| Public certificate export | Exports DER .cer only; displays fingerprint, serial and validity | Source compiles and CI passes; actual document-picker export/install on S21 FE pending |
+| Server leaf identities | Issues test server certificates for DNS or IP SAN with serverAuth EKU, signed by local root | DNS SAN and IP SAN chain-verification tests passed in run #208 |
+| Regeneration | Explicit confirmation; deletes old private material and creates new root | Source implemented; physical UI/CA reinstall test pending |
+| Android trust | UI guides manual installation via Settings; explains user-CA opt-out and pinning | Device test pending; installation does not imply every app trusts user CAs |
+| HTTPS interception | Not implemented in 0.4.7 | TLS MITM, CONNECT termination, HTTP/2 handling, server certificate presentation and WSS parsing remain separate work |
+
+### 0.4.7 scope exclusions
+
+- CA Manager alone does not decrypt HTTPS or WSS; CONNECT remains an opaque TLS tunnel.
+- The root private key is never exported. The .cer export contains the public certificate only.
+- Actual Android Keystore behavior, S21 FE user-CA installation, target-app trust and persistence across reboot are not yet physically verified.
+- The hosted CI artifact is a Debug APK signed with an ephemeral key, not a stable release-signed build.
+
+## 0.4.7 exact-commit CI evidence
+
+- Commit: ce2b2e0ff7ce9e9be481dfad88f7f988ad73e5b3.
+- Run: [#208 — Build Debug APK](https://github.com/KHAYALI-MOD/kni/actions/runs/47230861255), completed successfully.
+- Tests: 83 executed, 0 failures, 0 errors, 0 skipped.
+- Native PCAP writer, localization parity, Room v4→v5 and v5→v6 migration checks, certificate generation/leaf SAN, AES-GCM tamper rejection, signature verification and artifact uploads passed.
+- APK: versionCode 11 / 0.4.7-local-ca-manager, 8,242,175 bytes; APK v2 signature verified.
+- APK SHA-256: e63fa33fa642e729d9e184eeb10d0e15a95f2a8c0bcb935d919f4dbd54b495af.
+- Hosted Debug signer certificate SHA-256: c7ac4215953327d7cd962121caaca273582ff7ea9457324152b7cffcc0735500 (ephemeral).
+- Artifacts: APK 15785463701, JUnit report 15786491929.
+- This does not prove S21 FE Android Keystore operations, CA import into Android trust store, trust by selected apps, TLS interception, VPNIFY egress or performance.
 

@@ -2,7 +2,7 @@
 
 **Application ID:** `com.khayali.kni`  
 **Current implementation branch:** `feature/kni-phase4-vpn-capture`  
-**Current build target:** `0.4.6-websocket-frame-inspection` (versionCode 10; GitHub Actions run #203 passed 77 tests and verified the APK signature; physical-device validation and stable release signing remain pending)  
+**Current build target:** `0.4.7-local-ca-manager` (versionCode 11; GitHub Actions run #208 passed 83 tests and verified the APK signature; CA installation and TLS interception still require physical-device validation and separate implementation)  
 **Minimum Android:** API 26; validated build target: Android SDK 34  
 **Primary device target:** Samsung Galaxy S21 FE / Android 13 / API 33
 
@@ -17,8 +17,8 @@ KNI is a real Android networking application, not a mock UI. Features are consid
 - Phase 3 DNS Engine: implemented and built; 48 JUnit tests passed.
 - Room v1→v2→v3→v4→v5→v6 migrations and database restore path: implemented in source; v4→v5 adds nullable TLS ClientHello metadata and v5→v6 adds nullable WebSocket capture JSON without deleting older traffic rows; real import of the user's Phase 1A database still requires a physical-device migration test.
 - VPNIFY egress path: Network Diagnostics now tests the public exit IP through both KNI HTTP and SOCKS5 listeners using a manual ipwho.is request; actual VPNIFY U.S. egress still requires a physical-device run while VPNIFY routes KNI.
-- Phase 4A VPN Capture TUN-to-SOCKS5 bridge and Phase 4B native raw-IP PCAP writer/export are implemented. Version 0.4.6 passed exact-commit CI run #203 with 77/77 JUnit tests, Room v5→v6 migration verification, APK signature verification and artifact upload. Physical-device VPN Capture and VPNIFY egress verification remain pending.
-- Database traffic search, Favorite-preserving retention, Favorite/Remark, Copy/Delete, HTTP/1.1 Compose and supported Repeat/Repeat+ are implemented. Raw IPv4/IPv6 PCAP capture is wired at the native TUN boundary with bounded file export. TLS ClientHello metadata (offered versions, visible SNI, ALPN and cipher-suite IDs) and bounded cleartext ws:// frames/messages are stored in Room v6. TLS MITM/decryption, server-certificate extraction, HTTP/2 parsing, WSS frame inspection, DoQ/QUIC, per-flow UID attribution and advanced rule actions remain incomplete.
+- Phase 4A VPN Capture TUN-to-SOCKS5 bridge and Phase 4B native raw-IP PCAP writer/export are implemented. Version 0.4.7 passed exact-commit CI run #208 with 83/83 tests, Room migration checks, CA certificate tests, APK signature verification and artifact upload. Physical-device VPN Capture, CA installation and VPNIFY egress verification remain pending.
+- Database traffic search, Favorite-preserving retention, Favorite/Remark, Copy/Delete, HTTP/1.1 Compose and supported Repeat/Repeat+ are implemented. Raw IPv4/IPv6 PCAP capture is wired at the native TUN boundary with bounded file export. TLS ClientHello metadata and bounded cleartext ws:// frames/messages are stored in Room v6. Version 0.4.7 adds local CA creation, AES-GCM private-key storage via Android Keystore and public .cer export. TLS MITM/decryption, server-certificate capture, HTTP/2, WSS decoding, DoQ/QUIC, per-flow UID attribution and advanced rule actions remain incomplete.
 
 ## Phase 1A — Proxy Mode
 
@@ -42,6 +42,17 @@ The user's Android 13 phone test confirmed:
 
 Proxy Mode only receives traffic explicitly configured to use KNI or applications that honor a relevant proxy configuration. It is not device-wide capture. KNI does not change VPNIFY, Android Private DNS, Wi-Fi DNS, or Android's global proxy configuration.
 
+## Local CA Manager — 0.4.7
+
+Version 0.4.7 adds a local X.509 root CA manager.
+
+- Generates an RSA-2048 self-signed root certificate with CA constraints and certificate-signing usage.
+- Stores the root PKCS#8 private key only as AES-256-GCM ciphertext in app-private noBackupFilesDir; the AES key is held by Android Keystore.
+- Exports only the public certificate as a .cer file and displays its SHA-256 fingerprint and validity.
+- Issues test server certificates with DNS or IP Subject Alternative Names; the root private key is never exported.
+- Regeneration is explicit and changes the root fingerprint, so devices trusting the previous root must install the replacement.
+
+**Important boundary:** CA management is not TLS interception. Version 0.4.7 does not terminate HTTPS CONNECT, decrypt HTTPS, collect server certificates or decode WSS. CA installation is manual through Android security settings; installing a user CA does not make every Android app trust it. Apps can opt out of user-added CAs or use certificate pinning/custom trust managers/native TLS.
 ## Phase 2 — Host Override Engine
 
 Resolution order in the implemented Proxy outbound path:
@@ -110,7 +121,7 @@ The Phase 1A APK previously delivered and the current Phase 4A Debug APK have di
 
 The delivered Phase 1A APK and hosted CI Debug APKs may have different signing certificates. Hosted Debug certificates are ephemeral and can change between runs. Android rejects an in-place update when signatures differ. Do not uninstall Phase 1A until the database backup ZIP has been created and checked.
 
-The CI runner's default debug signing key is not a stable release key. For the phone-only transition, create a persistent private keystore locally, re-sign the current `0.4.6` Debug APK with it, perform the one-time backup/uninstall/install/import sequence, and keep the keystore private. Re-sign future CI APKs with the same keystore before installing them as updates. Do not commit or upload the private keystore or its password to this public repository.
+The CI runner's default debug signing key is not a stable release key. For the phone-only transition, create a persistent private keystore locally, re-sign the current 0.4.7 Debug APK with it, perform the one-time backup/uninstall/install/import sequence, and keep the keystore private. Re-sign future CI APKs with the same keystore before installing them as updates. Do not commit or upload the private keystore or its password to this public repository.
 
 The signing helper is `tools/sign-apk-with-keystore.sh`.
 

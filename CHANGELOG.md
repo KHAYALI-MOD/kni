@@ -1,3 +1,27 @@
+## 0.4.7-local-ca-manager — CI verified (run #208)
+
+- Added a local X.509 root CA manager in Config → TLS & CERTIFICATES → Local CA Manager.
+- Generates an RSA-2048 self-signed root CA with CA basic constraints, pathLen=0, keyCertSign/cRLSign usage, SKI/AKI and a 10-year validity window.
+- Protects the root PKCS#8 private key with AES-256-GCM. The AES key is held by Android Keystore; only the encrypted key envelope is stored in app-private noBackupFilesDir.
+- Exports the public root certificate as a DER .cer file, displays SHA-256 fingerprint/serial/validity and requires explicit confirmation before regenerating the root.
+- Issues test server identities with DNS dNSName or IP iPAddress SANs and serverAuth EKU.
+- Added six tests for root certificate constraints/self-signature, reload stability, DNS SAN, IP SAN, damaged stored material and AES-GCM tamper rejection.
+- Added Arabic/English resource coverage and documented Android manual CA installation and trust limitations.
+- Bouncy Castle Java multi-release/license metadata is excluded from APK resources; cryptographic classes remain packaged.
+- Bumps versionCode to 11 / versionName 0.4.7-local-ca-manager.
+- GitHub Actions run #208 passed exact commit ce2b2e0ff7ce9e9be481dfad88f7f988ad73e5b3: Android Debug APK assembly, 83 JUnit tests (0 failures/errors/skips), localization parity, native PCAP writer, Room migration SQLite checks, APK v2 signature verification and artifact uploads all succeeded.
+- APK SHA-256: e63fa33fa642e729d9e184eeb10d0e15a95f2a8c0bcb935d919f4dbd54b495af (8,242,175 bytes).
+- APK artifact ZIP SHA-256: b23fc9981c3c60eb7a1ee2b9ef963d30a6ddb3944d0a38a7423b53add4baa879.
+- Hosted Debug signer certificate SHA-256: c7ac4215953327d7cd962121caaca273582ff7ea9457324152b7cffcc0735500; ephemeral, not the user's persistent release key.
+- Artifacts: Debug APK 15785463701; JUnit report 15786491929.
+- Run: https://github.com/KHAYALI-MOD/kni/actions/runs/47230861255
+
+### CA / TLS boundaries
+
+- This version manages and exports a root CA; it does not enable TLS MITM, HTTPS decryption, server-certificate capture or HTTP/2 parsing.
+- Android user-CA installation is manual through system security settings. Installing a user CA does not guarantee every app trusts it; apps can opt out of user-added CAs or apply pinning/custom trust.
+- Physical-device Android Keystore, certificate export/install, and trust validation remain pending on the S21 FE.
+- Stable release signing remains pending; the hosted Debug certificate is ephemeral.
 ## 0.4.3-http-compose-repeat — CI verified (run #48)
 
 - Added a real HTTP/1.1 request engine for manual Compose and Repeat/Repeat+.

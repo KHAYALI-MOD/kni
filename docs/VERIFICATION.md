@@ -266,3 +266,24 @@ The APK linked with this record is a CI-verified **Debug** build, not a feature-
 - Source boundaries: cleartext ws:// only after confirmed HTTP 101; WSS in opaque CONNECT remains encrypted. The parser is bounded (128 frames, 64 messages, 4 KiB/message preview) and saves the record at connection close; live incremental message updates are not implemented.
 - Physical-device tests still required: Android 13 install/upgrade and DB restore, VPNIFY U.S. egress, long-lived ws:// / WSS, VPN Capture PCAP, app lifecycle and CPU/RAM/battery/throughput.
 
+
+## 0.4.7 Local CA Manager — exact-commit CI verification (2026-12-04)
+
+- GitHub Actions: [Run #208 — Build Debug APK](https://github.com/KHAYALI-MOD/kni/actions/runs/47230861255).
+- Branch/commit: feature/kni-phase4-vpn-capture / ce2b2e0ff7ce9e9be481dfad88f7f988ad73e5b3.
+- Result: success. assembleDebug, testDebugUnitTest, JUnit count/failure gate, Traffic DAO/Room migration SQLite checks, localization parity, native PCAP writer, APK v2 signature verification and both artifact uploads passed.
+- JUnit: 83 tests, 0 failures, 0 errors, 0 skipped.
+- Added CA tests verify root X.509 constraints/self-signature/fingerprint, load/reload stability, DNS SAN leaf issuance, IP SAN leaf issuance, malformed stored CA rejection, AES-GCM private-key envelope roundtrip and tamper rejection.
+- Room v4→v5 and v5→v6 SQLite migration checks passed and preserved old traffic rows.
+- Application ID: com.khayali.kni; versionCode 11; versionName 0.4.7-local-ca-manager.
+- APK size: 8,242,175 bytes.
+- APK binary SHA-256 independently calculated from the extracted artifact: e63fa33fa642e729d9e184eeb10d0e15a95f2a8c0bcb935d919f4dbd54b495af.
+- APK v2 signature: verified by apksigner in CI; one Debug signer.
+- Hosted Debug signer certificate SHA-256: c7ac4215953327d7cd962121caaca273582ff7ea9457324152b7cffcc0735500; ephemeral, not a persistent user release key.
+- Artifact IDs: Debug APK 15785463701; JUnit report 15786491929.
+- Debug APK artifact ZIP SHA-256: b23fc9981c3c60eb7a1ee2b9ef963d30a6ddb3944d0a38a7423b53add4baa879; unzip -t passed and archive contains app-debug.apk.
+- CA Manager storage: root PKCS#8 private key encrypted with AES-256-GCM. AES key provider uses Android Keystore. JVM tests use a deterministic fake AES key provider; actual Android Keystore key generation, file persistence across process/device restart and certificate install must be validated on the S21 FE.
+- Exported certificate contains public root certificate only. Screen provides the manual Android security settings path. CA management does not imply every Android app trusts a user CA.
+- TLS MITM, HTTPS content decryption, server-certificate capture and WSS decoding are not implemented in 0.4.7.
+- Remaining phone tests: back up current DB; re-sign with persistent private keystore; install and launch on Android 13; create/reload CA; export .cer; manually install; compare system/user trust fingerprint; test with a client configured to trust user CAs; confirm pinning/custom trust limitations; verify VPNIFY U.S. egress separately.
+
