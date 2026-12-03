@@ -244,8 +244,8 @@ internal object WebSocketFrameParser {
             if (isControl && (!fin || length > 125)) frameWarning = "Invalid control frame: FIN must be set and payload <= 125 bytes."
             if (opcode !in setOf(0, 1, 2, 8, 9, 10)) frameWarning = "Reserved or unsupported opcode."
 
-            val (preview, encoding) = when (opcode) {
-                1 -> utf8Preview(payload)
+            val (preview, encoding) = when {
+                opcode == 1 && !rsv1 -> utf8Preview(payload)
                 else -> "HEX " + hexPreview(payload, 0, payload.size) to "HEX"
             }
             frames += WebSocketFrame(
@@ -328,7 +328,7 @@ internal object WebSocketFrameParser {
         truncated: Boolean,
     ): WebSocketMessage {
         val safePayload = payload.copyOf(minOf(payload.size, MAX_MESSAGE_BYTES))
-        return if (opcode == 1) {
+        return if (opcode == 1 && !compressed) {
             val decoded = decodeUtf8(safePayload)
             WebSocketMessage(
                 direction = direction,
@@ -337,13 +337,13 @@ internal object WebSocketFrameParser {
                 base64 = null,
                 hex = hexPreview(safePayload, 0, minOf(safePayload.size, MAX_HEX_CHARS / 3)),
                 fragmented = fragmented,
-                compressed = compressed,
+                compressed = false,
                 truncated = truncated || payload.size > MAX_MESSAGE_BYTES || decoded.length > MAX_TEXT_CHARS,
             )
         } else {
             WebSocketMessage(
                 direction = direction,
-                opcodeName = "BINARY",
+                opcodeName = if (opcode == 1) "TEXT" else "BINARY",
                 text = null,
                 base64 = Base64.getEncoder().encodeToString(safePayload),
                 hex = hexPreview(safePayload, 0, minOf(safePayload.size, MAX_HEX_CHARS / 3)),
