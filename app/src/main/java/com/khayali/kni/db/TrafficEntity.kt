@@ -37,4 +37,5 @@ data class TrafficEntity(
     val tlsAlpn: String? = null,
     val tlsCipherSuites: String? = null,
     val tlsHandshakeStatus: String? = null,
+    val webSocketDataJson: String? = null,
 )
