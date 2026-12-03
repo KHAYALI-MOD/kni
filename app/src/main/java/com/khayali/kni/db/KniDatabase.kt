@@ -13,7 +13,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         DnsHistoryEntity::class,
         DnsCacheEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = false,
 )
 abstract class KniDatabase : RoomDatabase() {
@@ -123,6 +123,17 @@ abstract class KniDatabase : RoomDatabase() {
                 database.execSQL(
                     "CREATE INDEX IF NOT EXISTS index_traffic_favorite_createdAt ON traffic(favorite, createdAt)",
                 )
+            }
+        }
+
+        /** Adds nullable TLS ClientHello metadata without changing existing captured traffic. */
+        val MIGRATION_4_5: Migration = object : Migration(4, 5) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE traffic ADD COLUMN tlsVersion TEXT")
+                database.execSQL("ALTER TABLE traffic ADD COLUMN tlsSni TEXT")
+                database.execSQL("ALTER TABLE traffic ADD COLUMN tlsAlpn TEXT")
+                database.execSQL("ALTER TABLE traffic ADD COLUMN tlsCipherSuites TEXT")
+                database.execSQL("ALTER TABLE traffic ADD COLUMN tlsHandshakeStatus TEXT")
             }
         }
     }
