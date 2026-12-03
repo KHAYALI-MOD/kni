@@ -9,6 +9,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.khayali.kni.net.NetworkExitClassifier
 import com.khayali.kni.service.ProxyForegroundService
 import okhttp3.OkHttpClient
 import okhttp3.Request
