@@ -162,6 +162,12 @@ class ProxyServer(
                 uploadCapture = tunnelUploadCapture,
                 downloadCapture = tunnelDownloadCapture,
             )
+            val tlsMetadata = TlsClientHelloParser.parse(tunnelUploadCapture.bytes())
+            val tlsHandshakeStatus = when {
+                tlsMetadata != null -> "CLIENT_HELLO_PARSED"
+                tunnelUploadCapture.bytes().isNotEmpty() -> "CLIENT_HELLO_NOT_RECOGNIZED_OR_INCOMPLETE"
+                else -> "NO_CLIENT_HELLO_CAPTURED"
+            }
             saveTraffic(
                 method = "CONNECT",
                 url = "https://${formatHostForUrl(authority.host)}:${authority.port}",
@@ -179,6 +185,11 @@ class ProxyServer(
                 bytesUploaded = counts.first,
                 bytesDownloaded = counts.second,
                 durationMs = elapsedMs(startedAt),
+                tlsVersion = tlsMetadata?.versions,
+                tlsSni = tlsMetadata?.serverName,
+                tlsAlpn = tlsMetadata?.alpnProtocols,
+                tlsCipherSuites = tlsMetadata?.cipherSuites,
+                tlsHandshakeStatus = tlsHandshakeStatus,
             )
         } finally {
             activeSockets.remove(opened.socket)
@@ -494,6 +505,11 @@ class ProxyServer(
         bytesUploaded: Long,
         bytesDownloaded: Long,
         durationMs: Long,
+        tlsVersion: String? = null,
+        tlsSni: String? = null,
+        tlsAlpn: String? = null,
+        tlsCipherSuites: String? = null,
+        tlsHandshakeStatus: String? = null,
     ) {
         runCatching {
             trafficDao.insert(
@@ -514,6 +530,11 @@ class ProxyServer(
                     bytesUploaded = bytesUploaded,
                     bytesDownloaded = bytesDownloaded,
                     durationMs = durationMs,
+                    tlsVersion = tlsVersion,
+                    tlsSni = tlsSni,
+                    tlsAlpn = tlsAlpn,
+                    tlsCipherSuites = tlsCipherSuites,
+                    tlsHandshakeStatus = tlsHandshakeStatus,
                 ),
             )
             trafficDao.trimTo(MAX_TRAFFIC_ROWS)
