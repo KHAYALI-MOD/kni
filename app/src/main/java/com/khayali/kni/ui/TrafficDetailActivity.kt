@@ -92,7 +92,7 @@ class TrafficDetailActivity : KniActivity() {
         detailTabs += "TLS / CERT"
         detailTabs.forEach { name ->
             val button = TextView(this).apply {
-                text = name
+                text = KniText.tr(this@TrafficDetailActivity, name)
                 textSize = 10f
                 gravity = android.view.Gravity.CENTER
                 setTextColor(if (activeTab == name) GOLD else MUTED)
@@ -281,7 +281,7 @@ class TrafficDetailActivity : KniActivity() {
         if (warnings.length() > 0) {
             content.addView(text(KniText.tr(this, "PARSER NOTES"), 11f, WARNING, true))
             for (index in 0 until warnings.length()) {
-                content.addView(text("• " + warnings.optString(index), 10f, MUTED))
+                content.addView(text("• " + KniText.tr(this, warnings.optString(index)), 10f, MUTED))
             }
         }
         content.addView(button(KniText.tr(this, "COPY RAW WEBSOCKET JSON")) { copy(raw, "WebSocket capture JSON") })
