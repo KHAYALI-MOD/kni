@@ -177,7 +177,7 @@ class TrafficDetailActivity : Activity() {
         }
         val bodyView = text(rendered, 12f, WHITE).apply {
             setPadding(dp(6), dp(10), dp(6), dp(10))
-            textIsSelectable = true
+            setTextIsSelectable(true)
         }
         content.addView(bodyView)
         content.addView(button("COPY " + detailMode) { copy(rendered, "KNI " + detailMode) })
