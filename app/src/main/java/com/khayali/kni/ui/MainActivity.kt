@@ -32,7 +32,7 @@ import java.text.DateFormat
 import java.util.Date
 import java.util.concurrent.Executors
 
-class MainActivity : Activity() {
+class MainActivity : KniActivity() {
     private val worker = Executors.newSingleThreadExecutor()
     private var favoritesOnly = false
     private lateinit var trafficFilterButton: Button
@@ -745,7 +745,7 @@ class MainActivity : Activity() {
 
     private fun edit(hintText: String, description: String): EditText {
         return EditText(this).apply {
-            hint = "$description · $hintText"
+            hint = KniText.tr(this, "$description · $hintText")
             setHintTextColor(MUTED)
             setTextColor(WHITE)
             textSize = 14f
@@ -768,7 +768,7 @@ class MainActivity : Activity() {
     }
 
     private fun button(value: String, action: () -> Unit): Button = Button(this).apply {
-        text = value
+        text = KniText.tr(this, value)
         setTextColor(Color.BLACK)
         setBackgroundColor(GOLD)
         textSize = 12f
@@ -777,7 +777,7 @@ class MainActivity : Activity() {
     }
 
     private fun text(value: String, size: Float, color: Int, bold: Boolean = false): TextView = TextView(this).apply {
-        text = value
+        text = KniText.tr(this, value)
         textSize = size
         setTextColor(color)
         if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
