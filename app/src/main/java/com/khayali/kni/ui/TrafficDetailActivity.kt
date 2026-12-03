@@ -228,7 +228,7 @@ class TrafficDetailActivity : KniActivity() {
                 layoutDirection = View.LAYOUT_DIRECTION_LOCALE
                 setPadding(dp(10), dp(8), dp(10), dp(8))
                 background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(CARD)
+                    setColor(DARK)
                     cornerRadius = dp(8).toFloat()
                     setStroke(dp(1), EDGE)
                 }
@@ -265,7 +265,7 @@ class TrafficDetailActivity : KniActivity() {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(10), dp(7), dp(10), dp(7))
                 background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(CARD)
+                    setColor(DARK)
                     cornerRadius = dp(7).toFloat()
                     setStroke(dp(1), EDGE)
                 }
