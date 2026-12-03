@@ -10,7 +10,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 
-class ToolboxActivity : Activity() {
+class ToolboxActivity : KniActivity() {
     private lateinit var root: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -103,7 +103,7 @@ class ToolboxActivity : Activity() {
 
     private fun text(value: String, size: Float, color: Int, bold: Boolean = false) =
         TextView(this).apply {
-            text = value
+            text = KniText.tr(this, value)
             textSize = size
             setTextColor(color)
             if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
