@@ -2,7 +2,7 @@
 
 **Application ID:** `com.khayali.kni`  
 **Current implementation branch:** `feature/kni-phase4-vpn-capture`  
-**Current build target:** `0.4.2-traffic-search-retention` (database search, favorites-preserving retention; current CI run must pass before distribution)  
+**Current build target:** `0.4.3-http-compose-repeat` (versionCode 7; GitHub Actions run #48 passed for the exact source commit; physical-device validation and stable release signing remain pending)  
 **Minimum Android:** API 26; validated build target: Android SDK 34  
 **Primary device target:** Samsung Galaxy S21 FE / Android 13 / API 33
 
@@ -17,8 +17,8 @@ KNI is a real Android networking application, not a mock UI. Features are consid
 - Phase 3 DNS Engine: implemented and built; 48 JUnit tests passed.
 - Room v1→v2→v3→v4 migrations and database restore path: implemented in source; traffic Favorite records are excluded from normal history trimming; real import of the user's Phase 1A database still requires a physical-device migration test.
 - VPNIFY egress path: not yet verified with a controlled external endpoint.
-- Phase 4A VPN Capture TUN-to-SOCKS5 bridge is implemented; baseline native build and CI passed in run #43, and Room v4/Favorite/Remark passed run #45 (59/59 JUnit). Physical-device and VPNIFY egress verification remain pending.
-- Search across stored traffic, Favorite-preserving retention, Favorite/Remark, Copy and local Delete are implemented in source. Raw packet PCAP, per-flow originating-app attribution, TLS MITM, HTTP/2 parsing, WebSocket frame parsing, DoQ/QUIC and advanced rule actions remain incomplete.
+- Phase 4A VPN Capture TUN-to-SOCKS5 bridge is implemented; the complete 0.4.3 source passed native Android build, APK signature check and CI run #48 with 62/62 JUnit tests. Physical-device VPN Capture and VPNIFY egress verification remain pending.
+- Database traffic search, Favorite-preserving retention, Favorite/Remark, Copy/Delete, HTTP/1.1 Compose and supported Repeat/Repeat+ are implemented in source and covered by the 0.4.3 CI run. Raw packet PCAP, reliable per-flow app attribution, TLS metadata/MITM, HTTP/2 parsing, WebSocket frame parsing, DoQ/QUIC and advanced rule actions remain incomplete.
 
 ## Phase 1A — Proxy Mode
 
@@ -110,7 +110,7 @@ The Phase 1A APK previously delivered and the current Phase 4A Debug APK have di
 
 The delivered Phase 1A APK and hosted CI Debug APKs may have different signing certificates. Hosted Debug certificates are ephemeral and can change between runs. Android rejects an in-place update when signatures differ. Do not uninstall Phase 1A until the database backup ZIP has been created and checked.
 
-The CI runner's default debug signing key is not a stable release key. For the phone-only transition, create a persistent private keystore locally, re-sign the `0.4.1` Phase 4A APK with it, perform the one-time backup/uninstall/install/import sequence, and keep the keystore private. Re-sign future CI APKs with the same keystore before installing them as updates. Do not commit or upload the private keystore or its password to this public repository.
+The CI runner's default debug signing key is not a stable release key. For the phone-only transition, create a persistent private keystore locally, re-sign the `0.4.3` Debug APK with it, perform the one-time backup/uninstall/install/import sequence, and keep the keystore private. Re-sign future CI APKs with the same keystore before installing them as updates. Do not commit or upload the private keystore or its password to this public repository.
 
 The signing helper is `tools/sign-apk-with-keystore.sh`.
 
@@ -134,7 +134,7 @@ See `docs/VERIFICATION.md` and `docs/DEVICE-SMOKE-TEST.md` for the exact evidenc
 
 ## Phase 4A — Optional VPN Capture / L4 flow bridge
 
-**Status: Phase 4A baseline and Room v4/Favorite/Remark changes are CI-verified through run #45 (59 tests, 0 failures). The current `0.4.1` Copy/Delete and versionCode 5 changes must pass run #46 before distribution. Physical-device validation remains pending.**
+**Status: The current 0.4.3 source (versionCode 7) passed GitHub Actions run #48: 62 tests, 0 failures, 0 errors, 0 skipped; APK v2 signature verification and artifact upload also passed. Physical-device validation and stable release signing remain pending.**
 
 Planned execution path:
 
@@ -162,7 +162,7 @@ Proxy Mode remains a separate explicit-proxy path and is the mode intended for c
 1. Phase 4B — raw packet PCAP export, packet-level DNS capture, app/flow attribution, session management and additional TUN diagnostics beyond Phase 4A.
 3. Phase 5 — TLS metadata, supported MITM cases and HTTP/2 parsing. TLS interception is not implied by CONNECT tunneling.
 4. Phase 6 — WebSocket frame/message parser.
-5. Phase 7 — Compose, Repeat/Repeat+, Rewrite, Block/Allow and rules engine.
+5. Phase 7 — Rewrite, Block/Allow, white/black lists, Replay and the full rules engine. Compose and supported Repeat/Repeat+ are implemented in 0.4.3.
 6. Phase 8 — QUIC/HTTP/3, DoQ and protocol dissector plugins.
 7. Phase 9 — Network Diagnostics, performance/resource measurements and release signing.
 
@@ -192,4 +192,16 @@ Proxy Mode remains a separate explicit-proxy path and is the mode intended for c
 - Repeat and Repeat+ are exposed only for stored HTTP/1.0 or HTTP/1.1 requests with supported text-like bodies. CONNECT, WebSocket upgrades, chunked request bodies and known binary content types are excluded.
 - Repeat+ seeds the composer from the stored request preview. If the preview was truncated, the screen warns that only the visible preview will be sent.
 - The request engine currently supports HTTP/1.1 only, UTF-8 body text up to 1 MiB, and response preview capture up to the existing 10 KiB bound. Redirect following, multipart/binary compose, HTTP/2 and WebSocket frames are not implemented by this step.
-- CI will run local HTTP loopback integration tests; actual S21 FE routing, DNS and HTTPS certificate tests remain device checks.
+- CI run #48 passed the local HTTP loopback integration tests (including request bytes, Host, response parsing, traffic storage and failure recording). Actual S21 FE routing, DNS and HTTPS certificate tests remain device checks.
+
+
+## Latest verified artifact — 0.4.3
+
+- Source commit: `b0318b386c12323f1bea0572067bec63ce5d6a09` on `feature/kni-phase4-vpn-capture`.
+- GitHub Actions: [Run #48](https://github.com/KHAYALI-MOD/kni/actions/runs/47000558956), all build, unit-test, JUnit gate, SQLite SQL contract, APK signature and upload steps succeeded.
+- JUnit: **62 tests, 0 failures, 0 errors, 0 skipped**.
+- APK: `com.khayali.kni`, versionCode `7`, versionName `0.4.3-http-compose-repeat`, 4,351,818 bytes.
+- APK SHA-256: `aadbafa95f1daad41cc87a3007578989f112dbecb22f5a0fedee4e4aa6ada9b6`.
+- CI APK signer certificate SHA-256: `fd14c19d14c90cf4faa96ea2377ee7626c45243fc7eb66ee8a1c4e049671ad1d` (ephemeral hosted Debug key; not a stable release identity).
+- Downloaded artifact ZIP SHA-256: `ce12786bc1a872422269888921fc9a6cd970a9fa1f9687677837b4cf172e91fe`.
+- The APK is a CI-verified **Debug** package, not a final release-signed build. Re-sign it locally with the user's persistent private keystore before treating it as a stable update. Do not uninstall an existing KNI build before verifying a database backup and signature compatibility.
