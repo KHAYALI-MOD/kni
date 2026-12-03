@@ -1,6 +1,8 @@
-# KNI Phase 3 — Verification Record
+# KNI — Build & Verification Record
 
-Verification date: 2026-12-02
+Historical Phase 3 evidence follows. Latest source/build evidence is recorded at the end.
+
+Verification date: 2026-12-03
 
 ## Android build and CI result
 
@@ -212,8 +214,36 @@ The source tip adds local traffic Copy and Delete actions and bumps versionCode 
 The source adds database-backed traffic search, Favorite-preserving history retention, and a Python SQLite contract test that executes the exact SQL in `TrafficDao.kt`. These changes post-date run #46 and require their own CI run before distribution.
 
 
-## 0.4.3 HTTP Compose / Repeat — awaiting CI
+## 0.4.3 HTTP Compose / Repeat — verified in CI run #48
 
-The current source adds HttpRequestEngine, RequestComposerActivity, and Repeat/Repeat+ traffic actions. It uses the same DefaultOutboundConnectionManager wiring as Proxy Mode, including Host Override/DNS resolution. HTTPS uses the original URL hostname for SNI and certificate hostname verification. It does not perform MITM.
+The source adds `HttpRequestEngine`, `RequestComposerActivity`, and Repeat/Repeat+ actions. It uses `DefaultOutboundConnectionManager`, so Host Override and active KNI DNS resolution apply. HTTPS layers standard TLS over the resolved numeric-IP socket while preserving the original hostname for SNI and HTTPS endpoint identification. This is ordinary client TLS, not MITM.
 
-New unit/integration tests use a loopback HTTP server to assert method/path, Host, user headers, content length, body bytes, response status/body and stored TrafficEntity; another test confirms connection errors are stored as failures. This source is not verified until GitHub Actions completes for its commit. A physical S21 FE HTTPS/DNS/VPNIFY test remains required.
+Loopback tests verify method/path, Host, user headers, content length, body bytes, response status/body, saved `TrafficEntity`, and outbound-failure recording. The exact source commit passed GitHub Actions run #48. Device HTTPS/DNS/VPNIFY tests remain required.
+
+
+## 0.4.3 exact-commit build verification — 2026-12-03
+
+- GitHub Actions: [Run #48 — Build Debug APK](https://github.com/KHAYALI-MOD/kni/actions/runs/47000558956).
+- Source branch/commit: `feature/kni-phase4-vpn-capture` / `b0318b386c12323f1bea0572067bec63ce5d6a09`.
+- Result: **success**. `:app:assembleDebug`, `:app:testDebugUnitTest`, JUnit minimum-count/failure gate, SQLite Traffic DAO contract test, APK verification and both artifact uploads completed successfully.
+- JUnit: **62 tests, 0 failures, 0 errors, 0 skipped**; duration 0.429 seconds in the downloaded HTML report.
+- Application ID: `com.khayali.kni`; versionCode `7`; versionName `0.4.3-http-compose-repeat`.
+- APK size: **4,351,818 bytes**.
+- Independently calculated APK SHA-256: `aadbafa95f1daad41cc87a3007578989f112dbecb22f5a0fedee4e4aa6ada9b6`.
+- CI APK certificate SHA-256: `fd14c19d14c90cf4faa96ea2377ee7626c45243fc7eb66ee8a1c4e049671ad1d` (hosted Debug signer; ephemeral and not a stable release identity).
+- APK signature: `apksigner verify` passed; APK Signature Scheme v2 verified.
+- GitHub APK artifact ID `15669821452`; test report artifact ID `15669372281`.
+- Downloaded APK artifact ZIP SHA-256: `ce12786bc1a872422269888921fc9a6cd970a9fa1f9687677837b4cf172e91fe`.
+- Independently checked the downloaded archive with `unzip -t`; no archive errors. The artifact contains `app-debug.apk` and native HEV `.so` libraries for the configured ABIs.
+
+### Remaining device/release gates
+
+- Install/launch and Android 13 foreground-service lifecycle on Samsung S21 FE.
+- Create and verify Phase 1A DB backup before any uninstall or signature-changing upgrade; exercise Room v1→v4 import/rollback on the actual device.
+- Re-sign with the user's persistent private keystore before a stable update; never put this key/password in Git or chat.
+- Verify Proxy Mode external egress still follows VPNIFY for the app-routing configuration, with controlled endpoints.
+- Test live Host Override IP/SNI/certificate identity and DNS UDP/TCP/DoT/DoH profiles.
+- Validate VPN Capture separately and explicitly; it takes Android's VPN slot and routes captured traffic through the non-VPN physical underlay.
+- Measure CPU, RAM, battery, throughput, latency and long-session stability on the target phone.
+
+The APK linked with this record is a CI-verified **Debug** build, not a feature-complete or stable release-signed package. Raw PCAP/PCAPNG, reliable originating-app attribution, TLS metadata/MITM, HTTP/2, WebSocket parsing, QUIC/HTTP/3, DoQ, Replay/Rewrite/Block/Allow, Deep Link Inspector, diagnostics and release hardening remain open against the master acceptance matrix.
