@@ -32,4 +32,9 @@ data class TrafficEntity(
     val error: String? = null,
     @ColumnInfo(defaultValue = "0") val favorite: Boolean = false,
     val remark: String? = null,
+    val tlsVersion: String? = null,
+    val tlsSni: String? = null,
+    val tlsAlpn: String? = null,
+    val tlsCipherSuites: String? = null,
+    val tlsHandshakeStatus: String? = null,
 )
