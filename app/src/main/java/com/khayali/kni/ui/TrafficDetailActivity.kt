@@ -168,12 +168,13 @@ class TrafficDetailActivity : KniActivity() {
             )
         }
         content.addView(row)
+        val opaqueTunnel = item.method.equals("CONNECT", ignoreCase = true)
         val rendered = when (detailMode) {
             "HEADERS" -> headers.ifBlank { "(no captured headers)" }
-            "BODY" -> bodyText(body, truncated)
+            "BODY" -> if (opaqueTunnel) opaqueTunnelDescription(body, truncated) else bodyText(body, truncated)
             "HEX" -> hex(body)
-            "JSON" -> formatJsonBody(body)
-            else -> headers + "\n\n" + bodyText(body, truncated)
+            "JSON" -> if (opaqueTunnel) "CONNECT is an opaque tunnel, not a captured HTTP JSON body. Inspect the bytes in HEX." else formatJsonBody(body)
+            else -> headers + "\n\n" + if (opaqueTunnel) opaqueTunnelDescription(body, truncated) else bodyText(body, truncated)
         }
         val bodyView = text(rendered, 12f, WHITE).apply {
             setPadding(dp(6), dp(10), dp(6), dp(10))
@@ -197,10 +198,43 @@ class TrafficDetailActivity : KniActivity() {
 
     private fun showTls(item: TrafficEntity) {
         content.addView(text("TLS / SERVER CERTIFICATE", 13f, GOLD, true))
+        content.addView(text("TLS ClientHello metadata", 12f, GOLD, true))
+        val status = item.tlsHandshakeStatus
+            ?.takeIf { it.isNotBlank() }
+            ?: "NO_CLIENT_HELLO_CAPTURED"
+        val rows = listOf(
+            "ClientHello parse status" to status,
+            "Offered TLS versions" to (item.tlsVersion ?: "Not available in captured data"),
+            "Server Name (SNI)" to (item.tlsSni ?: "Not visible (absent, ECH, non-TLS, or incomplete capture)"),
+            "ALPN protocols" to (item.tlsAlpn ?: "Not offered or not visible"),
+            "Cipher suites offered" to (item.tlsCipherSuites ?: "Not available"),
+            "Peer Certificate" to "Not captured by the current opaque CONNECT parser",
+        )
+        rows.forEach { (label, value) ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutDirection = View.LAYOUT_DIRECTION_LOCALE
+                setPadding(dp(4), dp(8), dp(4), dp(8))
+            }
+            row.addView(text(label, 11f, MUTED), LinearLayout.LayoutParams(0, -2, 0.42f))
+            row.addView(text(value, 11f, WHITE), LinearLayout.LayoutParams(0, -2, 0.58f))
+            content.addView(row)
+            content.addView(divider())
+        }
         content.addView(text(
-            "No peer certificate is stored with this traffic record yet. HTTPS CONNECT in Proxy Mode is an opaque tunnel; the proxy cannot extract the certificate from encrypted tunnel bytes. A future TLS-aware client capture can store the peer certificate only where KNI itself terminates the TLS client connection.",
-            12f, MUTED,
+            "These values are observed from the ClientHello bytes sent by the client. This is TLS metadata inspection only: it does not decrypt HTTPS, obtain a server certificate, or bypass certificate pinning. TLS 1.3 encrypts most handshake messages after ServerHello.",
+            11f, MUTED,
         ))
+    }
+
+    private fun opaqueTunnelDescription(bytes: ByteArray?, truncated: Boolean): String {
+        val captured = bytes?.size ?: 0
+        return buildString {
+            append("Opaque CONNECT tunnel preview: ").append(captured).append(" captured bytes.\n")
+            append("These are encrypted or otherwise opaque tunnel bytes, not an HTTP request/response body. ")
+            append("Use HEX to inspect the captured byte preview; TLS ClientHello metadata is available in the TLS tab.")
+            if (truncated) append("\n\n[Preview truncated; total tunnel traffic is larger.]")
+        }
     }
 
     private fun queryParameters(url: String): String {
