@@ -229,8 +229,8 @@ class UtilityToolsActivity : Activity() {
         val document = factory.newDocumentBuilder().parse(InputSource(StringReader(value)))
         val transformerFactory = TransformerFactory.newInstance().apply {
             setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true)
-            setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "")
-            setAttribute(XMLConstants.ACCESS_EXTERNAL_STYLESHEET, "")
+            setAttribute("http://javax.xml.XMLConstants/property/accessExternalDTD", "")
+            setAttribute("http://javax.xml.XMLConstants/property/accessExternalStylesheet", "")
         }
         val transformer = transformerFactory.newTransformer().apply {
             setOutputProperty(OutputKeys.INDENT, "yes")
