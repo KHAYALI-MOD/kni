@@ -34,7 +34,7 @@ class KniApplication : Application() {
                 KniDatabase::class.java,
                 "kni.db",
             )
-                .addMigrations(KniDatabase.MIGRATION_1_2, KniDatabase.MIGRATION_2_3, KniDatabase.MIGRATION_3_4, KniDatabase.MIGRATION_4_5)
+                .addMigrations(KniDatabase.MIGRATION_1_2, KniDatabase.MIGRATION_2_3, KniDatabase.MIGRATION_3_4, KniDatabase.MIGRATION_4_5, KniDatabase.MIGRATION_5_6)
                 .build()
                 .also { databaseInstance = it }
         }
@@ -102,8 +102,8 @@ class KniApplication : Application() {
 
     /**
      * Replaces the current local database from a KNI backup ZIP.
-     * Supports Phase 1A (Room v1), Phase 2 (Room v2), Phase 3 (Room v3) and current Room v5 backups.
-     * Older databases run the explicit 1 -> 2 -> 3 -> 4 -> 5 migration chain when opened.
+     * Supports Phase 1A (Room v1), Phase 2 (Room v2), Phase 3 (Room v3) and current Room v6 backups.
+     * Older databases run the explicit 1 -> 2 -> 3 -> 4 -> 5 -> 6 migration chain when opened.
      */
     fun importDatabaseBackup(input: InputStream) = synchronized(databaseLock) {
         val staging = File(cacheDir, "kni-db-import").apply {
