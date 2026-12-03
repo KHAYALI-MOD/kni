@@ -96,3 +96,14 @@ Never label a feature complete because a screen or button exists. Require source
 ## Favorite-preserving retention and database search
 
 The Room DAO deletes only non-favorite traffic rows outside the newest configured window. Favorite rows are retained regardless of age. The UI search query is executed in SQLite and searches hostname, URL, connected IP, method and protocol; it can be combined with favorites-only filtering. CI extracts and runs the exact query strings from `TrafficDao.kt` against an in-memory SQLite database to test these semantics.
+
+
+## 0.4.3 HTTP Compose / Repeat architecture
+
+- app/src/main/java/com/khayali/kni/http/HttpRequestEngine.kt validates and executes explicitly composed HTTP/1.1 requests.
+- The application property KniApplication.httpRequestEngine wires it to DefaultOutboundConnectionManager; request resolution therefore uses the same Host Override and DNS pipeline as Proxy Mode.
+- HTTP connects to the resolved numeric IP. HTTPS layers a standard SSLSocket over that socket, sets endpoint identification to HTTPS and sends SNI for the original hostname. It does not install a CA or perform MITM.
+- RequestComposerActivity supplies method, URL, headers and a UTF-8 body (up to 1 MiB).
+- Repeat/Repeat+ only appear for supported HTTP/1.0/1.1 records. CONNECT, WebSocket Upgrade, chunked uploads and known binary content types are excluded. A truncated saved body disables direct Repeat; Repeat+ displays a truncation warning and allows editing the captured preview.
+- Response body storage remains bounded by the existing 10 KiB CaptureBuffer; response parsing handles HTTP/1.0 and HTTP/1.1 framing only.
+- CI loopback tests assert actual request wire bytes and saved traffic data. Device HTTPS certificate validation, controlled Host Override/SNI and VPNIFY egress are still required before marking those acceptance checks device-verified.

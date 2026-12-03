@@ -183,3 +183,13 @@ Proxy Mode remains a separate explicit-proxy path and is the mode intended for c
 - Requirement-by-requirement status: [docs/MASTER-ACCEPTANCE-MATRIX.md](docs/MASTER-ACCEPTANCE-MATRIX.md).
 
 - Traffic DAO search and retention SQL are exercised against SQLite in CI by `tools/test-traffic-dao-sql.py`.
+
+
+## HTTP Compose / Repeat — 0.4.3 source change
+
+- Compose sends a new HTTP/1.1 request through KNI's DefaultOutboundConnectionManager; exact/wildcard Host Overrides and active KNI DNS profiles are applied before the socket is opened.
+- HTTPS connects to the resolved numeric IP, then uses the original hostname for SNI and HTTPS certificate hostname verification. This is ordinary client TLS, not MITM.
+- Repeat and Repeat+ are exposed only for stored HTTP/1.0 or HTTP/1.1 requests with supported text-like bodies. CONNECT, WebSocket upgrades, chunked request bodies and known binary content types are excluded.
+- Repeat+ seeds the composer from the stored request preview. If the preview was truncated, the screen warns that only the visible preview will be sent.
+- The request engine currently supports HTTP/1.1 only, UTF-8 body text up to 1 MiB, and response preview capture up to the existing 10 KiB bound. Redirect following, multipart/binary compose, HTTP/2 and WebSocket frames are not implemented by this step.
+- CI will run local HTTP loopback integration tests; actual S21 FE routing, DNS and HTTPS certificate tests remain device checks.

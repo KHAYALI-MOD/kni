@@ -30,7 +30,7 @@ This document maps the original `MASTER_ENGINEERING_PROMPT.txt` to observable so
 | DNS | System DNS, UDP, TCP, DoT and RFC 8484 DoH code paths; profiles, timeout/retry/failover, cache and history |
 | Database | Room traffic/Host/DNS storage, ZIP backup/restore, explicit v1→v4 migrations; Favorite records are retained when normal history is trimmed |
 | Phase 4A VPN Capture | Optional Android VpnService + TUN-to-SOCKS5 native bridge; TCP/UDP L4 flow records, byte counters and bounded previews |
-| Local traffic actions | Favorite/Unfavorite, Remark save/clear, database-backed search, favorites-only filter, Copy menu and local Delete are implemented in source; 0.4.2 search/retention awaits CI and device smoke test |
+| Local traffic actions | Favorite/Unfavorite, Remark, DB search, favorites-only, Copy/Delete and 0.4.3 HTTP Compose/Repeat/Repeat+ source implemented; 0.4.3 awaits CI and device smoke test |
 
 ## Partially implemented or awaiting device proof
 
@@ -70,3 +70,15 @@ This document maps the original `MASTER_ENGINEERING_PROMPT.txt` to observable so
 4. Keep Proxy Mode and VPN Capture separate. VPN Capture normally replaces the active VPN and its upstream sockets use the non-VPN physical underlay; it must not be represented as VPNIFY-preserving.
 5. Do not present the current Phase 4A Debug APK as a final release build.
 6. Update this matrix when a feature's code, test evidence or device verification actually changes.
+
+
+## 0.4.3 HTTP Compose / Repeat status
+
+| Requirement | Current source status | Evidence still required |
+|---|---|---|
+| Compose HTTP request | Real HTTP/1.1 request engine and UI; UTF-8 body capped at 1 MiB | CI loopback tests and device endpoint test |
+| Host Override / DNS | Uses KNI DefaultOutboundConnectionManager.resolve() then opens the resolved target | Device test showing connected IP and original Host |
+| HTTPS identity | TLS layered over numeric-IP socket; original hostname used for SNI and HTTPS endpoint verification | Device test against a valid TLS endpoint and controlled Host Override |
+| Repeat | New outbound request from an untruncated supported HTTP/1.x row | Device test verifying server receives a second request |
+| Repeat+ | Opens editor seeded with saved headers/body preview; warns on truncated preview | Device test editing a header/body |
+| Unsupported request forms | CONNECT, WebSocket Upgrade, chunked request bodies and recognized binary content types excluded | Keep UI explicit; do not claim those are replayable |

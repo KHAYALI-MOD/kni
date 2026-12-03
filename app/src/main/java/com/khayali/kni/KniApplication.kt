@@ -10,6 +10,7 @@ import com.khayali.kni.dns.DnsResolverEngine
 import com.khayali.kni.net.DefaultOutboundConnectionManager
 import com.khayali.kni.net.HostOverrideEngine
 import com.khayali.kni.net.ResolutionPipeline
+import com.khayali.kni.http.HttpRequestEngine
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -65,6 +66,11 @@ class KniApplication : Application() {
 
     val outboundConnectionManager: DefaultOutboundConnectionManager
         get() = DefaultOutboundConnectionManager(resolutionPipeline)
+
+    /** Manual Compose/Repeat requests use the shared Host Override and DNS resolution path. */
+    val httpRequestEngine: HttpRequestEngine by lazy {
+        HttpRequestEngine(outboundConnectionManager, database.trafficDao())
+    }
 
     /**
      * Exports a consistent SQLite snapshot. Room is checkpointed and closed before

@@ -1,3 +1,15 @@
+## 0.4.3-http-compose-repeat — CI pending
+
+- Added a real HTTP/1.1 request engine for manual Compose and Repeat/Repeat+.
+- New requests resolve through KNI's outbound resolution path so Host Override and DNS profile selection apply.
+- HTTPS connects to the resolved IP while preserving the original hostname for SNI and standard HTTPS certificate hostname verification.
+- Added Request Composer UI with method, URL, headers and UTF-8 body.
+- Added Repeat/Repeat+ actions for supported stored HTTP/1.x requests; truncated body previews are clearly flagged.
+- Excludes CONNECT tunnels, WebSocket upgrades, chunked request bodies and known binary content types from automatic Repeat.
+- Added loopback integration tests for request bytes, preserved Host header, response parsing, traffic storage and outbound failure recording.
+- Bumps versionCode to 7 / versionName 0.4.3-http-compose-repeat.
+- CI must pass for this exact commit before its APK is distributed.
+
 ## 0.4.2-traffic-search-retention — CI pending
 
 - Added database-backed traffic search over hostname, URL, IP, method and protocol.

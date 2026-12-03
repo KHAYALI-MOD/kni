@@ -13,8 +13,8 @@ android {
         applicationId = "com.khayali.kni"
         minSdk = 26
         targetSdk = 33
-        versionCode = 6
-        versionName = "0.4.2-traffic-search-retention"
+        versionCode = 7
+        versionName = "0.4.3-http-compose-repeat"
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64") }
     }
 

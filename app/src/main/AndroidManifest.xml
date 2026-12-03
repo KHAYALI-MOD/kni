@@ -26,6 +26,9 @@
             android:name=".ui.VpnCaptureActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.RequestComposerActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.MainActivity"
             android:exported="true">
             <intent-filter>

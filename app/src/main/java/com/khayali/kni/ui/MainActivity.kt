@@ -25,6 +25,7 @@ import androidx.core.content.ContextCompat
 import com.khayali.kni.KniApplication
 import com.khayali.kni.db.HostOverrideEntity
 import com.khayali.kni.db.TrafficEntity
+import com.khayali.kni.http.HttpRequestDraft
 import com.khayali.kni.service.ProxyForegroundService
 import java.nio.charset.StandardCharsets
 import java.text.DateFormat
@@ -99,6 +100,10 @@ class MainActivity : Activity() {
         root.addView(spacer(8))
         root.addView(button("OPEN VPN CAPTURE MODE (SEPARATE VPN)") {
             startActivity(Intent(this, VpnCaptureActivity::class.java))
+        })
+        root.addView(spacer(8))
+        root.addView(button("COMPOSE HTTP REQUEST") {
+            startActivity(Intent(this, RequestComposerActivity::class.java))
         })
 
         root.addView(spacer(18))
@@ -455,6 +460,17 @@ class MainActivity : Activity() {
                 confirmDeleteTraffic(item)
             }, weighted())
             trafficList.addView(recordActions)
+
+            if (canRepeatRequest(item)) {
+                val requestActions = row()
+                requestActions.addView(button("REPEAT") {
+                    repeatTraffic(item)
+                }.apply { isEnabled = !item.requestBodyTruncated }, weighted())
+                requestActions.addView(button("REPEAT+") {
+                    openRepeatEditor(item)
+                }, weighted())
+                trafficList.addView(requestActions)
+            }
             trafficList.addView(divider())
         }
     }
@@ -553,6 +569,101 @@ class MainActivity : Activity() {
                 }
             }
         }
+    }
+
+    private fun canRepeatRequest(item: TrafficEntity): Boolean {
+        if (item.method.equals("CONNECT", ignoreCase = true)) return false
+        if (item.protocol != "HTTP/1.0" && item.protocol != "HTTP/1.1") return false
+        if (!item.url.startsWith("http://", true) && !item.url.startsWith("https://", true)) return false
+        val headers = item.requestHeaders.lowercase()
+        if (headers.contains("transfer-encoding: chunked")) return false
+        if (headers.contains("upgrade:") || headers.contains("connection: upgrade")) return false
+        val contentType = item.requestHeaders.lineSequence()
+            .drop(1)
+            .firstOrNull { it.substringBefore(':').trim().equals("content-type", true) }
+            ?.substringAfter(':')
+            ?.substringBefore(';')
+            ?.trim()
+            ?.lowercase()
+            .orEmpty()
+        val textTypes = setOf(
+            "application/json", "application/xml", "application/x-www-form-urlencoded",
+            "application/graphql", "application/javascript",
+        )
+        if (contentType.isNotEmpty() && !contentType.startsWith("text/") && contentType !in textTypes) {
+            return false
+        }
+        return item.requestHeaders.isNotBlank()
+    }
+
+    private fun composerHeaders(item: TrafficEntity): String {
+        val managed = setOf(
+            "host", "content-length", "transfer-encoding", "connection",
+            "proxy-connection", "proxy-authorization", "keep-alive", "expect",
+            "upgrade", "te", "trailer",
+        )
+        return item.requestHeaders.lineSequence()
+            .drop(1)
+            .map { it.trimEnd('\r') }
+            .filter { line ->
+                val colon = line.indexOf(':')
+                colon > 0 && line.substring(0, colon).trim().lowercase() !in managed
+            }
+            .joinToString("\n")
+    }
+
+    private fun repeatTraffic(item: TrafficEntity) {
+        if (item.requestBodyTruncated) {
+            toast("Saved request body is truncated. Use REPEAT+ to review the available preview.")
+            return
+        }
+        val draft = HttpRequestDraft(
+            method = item.method,
+            url = item.url,
+            headers = composerHeaders(item),
+            body = item.requestBodyPreview?.let { String(it, StandardCharsets.UTF_8) }.orEmpty(),
+        )
+        worker.execute {
+            val result = runCatching { (application as KniApplication).httpRequestEngine.execute(draft) }
+            runOnUiThread {
+                result.onSuccess { showRepeatResult(it) }
+                    .onFailure { toast(it.message ?: "Repeat request failed") }
+                refreshData()
+            }
+        }
+    }
+
+    private fun openRepeatEditor(item: TrafficEntity) {
+        val intent = Intent(this, RequestComposerActivity::class.java).apply {
+            putExtra(RequestComposerActivity.EXTRA_METHOD, item.method)
+            putExtra(RequestComposerActivity.EXTRA_URL, item.url)
+            putExtra(RequestComposerActivity.EXTRA_HEADERS, composerHeaders(item))
+            putExtra(
+                RequestComposerActivity.EXTRA_BODY,
+                item.requestBodyPreview?.let { String(it, StandardCharsets.UTF_8) }.orEmpty(),
+            )
+            putExtra(RequestComposerActivity.EXTRA_BODY_TRUNCATED, item.requestBodyTruncated)
+        }
+        startActivity(intent)
+    }
+
+    private fun showRepeatResult(result: com.khayali.kni.http.HttpRequestResult) {
+        val summary = buildString {
+            append(if (result.success) "Repeat completed" else "Repeat failed")
+            result.statusCode?.let { append(" · HTTP ").append(it) }
+            append("\nIP: ").append(result.connectedIp ?: "not connected")
+            append("\nResolution: ").append(result.resolutionSource ?: "not resolved")
+            append("\nUploaded: ").append(result.bytesUploaded).append(" bytes")
+            append("\nDownloaded: ").append(result.bytesDownloaded).append(" bytes")
+            append("\nDuration: ").append(result.durationMs).append(" ms")
+            result.trafficId?.let { append("\nSaved as Traffic #").append(it) }
+            result.error?.let { append("\nError: ").append(it) }
+        }
+        AlertDialog.Builder(this)
+            .setTitle("KNI Repeat")
+            .setMessage(summary)
+            .setPositiveButton("CLOSE", null)
+            .show()
     }
 
     private fun editTrafficRemark(item: TrafficEntity) {

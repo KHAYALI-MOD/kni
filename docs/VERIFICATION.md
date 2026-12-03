@@ -210,3 +210,10 @@ The source tip adds local traffic Copy and Delete actions and bumps versionCode 
 ## Current 0.4.2 follow-up
 
 The source adds database-backed traffic search, Favorite-preserving history retention, and a Python SQLite contract test that executes the exact SQL in `TrafficDao.kt`. These changes post-date run #46 and require their own CI run before distribution.
+
+
+## 0.4.3 HTTP Compose / Repeat — awaiting CI
+
+The current source adds HttpRequestEngine, RequestComposerActivity, and Repeat/Repeat+ traffic actions. It uses the same DefaultOutboundConnectionManager wiring as Proxy Mode, including Host Override/DNS resolution. HTTPS uses the original URL hostname for SNI and certificate hostname verification. It does not perform MITM.
+
+New unit/integration tests use a loopback HTTP server to assert method/path, Host, user headers, content length, body bytes, response status/body and stored TrafficEntity; another test confirms connection errors are stored as failures. This source is not verified until GitHub Actions completes for its commit. A physical S21 FE HTTPS/DNS/VPNIFY test remains required.

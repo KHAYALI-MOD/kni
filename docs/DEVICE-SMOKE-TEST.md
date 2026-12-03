@@ -164,3 +164,16 @@ Phase 4A stores L4 flow records and bounded byte previews. It does not export ra
 3. Favorite several older records, then generate more than the normal retention window of new traffic records.
 4. Confirm the Favorite records remain available while older non-favorite history is trimmed.
 5. Clear the search field and turn off favorites-only; confirm the normal recent history appears.
+
+
+## HTTP Compose and Repeat — 0.4.3
+
+1. Keep VPNIFY connected and verify it remains active before starting KNI Proxy Mode.
+2. Open COMPOSE HTTP REQUEST and send a GET to a controlled HTTP test endpoint. Confirm the new Traffic row has the expected status, connected IP and resolution source.
+3. Send a POST with a text body and a custom header. Confirm the receiving endpoint observes the exact method, path, Host, header, Content-Length and UTF-8 body.
+4. Add an active Host Override for the test hostname, targeting a controlled reachable test IP. Repeat the request and confirm the saved Traffic row reports the selected IP and manual mapping source while the HTTP Host remains the original hostname.
+5. Send a request to a controlled HTTPS endpoint with a valid certificate. Confirm TLS validation succeeds for the hostname despite the numeric override IP; do not enable or expect MITM.
+6. Use REPEAT on an untruncated text request. Confirm it creates a new traffic record and reaches the endpoint again.
+7. Use REPEAT+ and edit a header/body before sending. Confirm the edited values reach the endpoint.
+8. Confirm CONNECT, WebSocket Upgrade, chunked-body and binary request rows do not offer automatic Repeat actions.
+9. Compare the egress address for KNI Compose requests with VPNIFY's expected egress. Do not modify VPNIFY, Private DNS, Wi-Fi DNS or global proxy settings.
