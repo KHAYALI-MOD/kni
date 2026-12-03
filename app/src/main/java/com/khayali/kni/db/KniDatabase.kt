@@ -13,7 +13,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         DnsHistoryEntity::class,
         DnsCacheEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = false,
 )
 abstract class KniDatabase : RoomDatabase() {
@@ -134,6 +134,13 @@ abstract class KniDatabase : RoomDatabase() {
                 database.execSQL("ALTER TABLE traffic ADD COLUMN tlsAlpn TEXT")
                 database.execSQL("ALTER TABLE traffic ADD COLUMN tlsCipherSuites TEXT")
                 database.execSQL("ALTER TABLE traffic ADD COLUMN tlsHandshakeStatus TEXT")
+            }
+        }
+
+        /** Adds bounded WebSocket frame/message JSON without altering existing traffic. */
+        val MIGRATION_5_6: Migration = object : Migration(5, 6) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE traffic ADD COLUMN webSocketDataJson TEXT")
             }
         }
     }
