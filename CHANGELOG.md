@@ -1,4 +1,4 @@
-## 0.4.3-http-compose-repeat — CI pending
+## 0.4.3-http-compose-repeat — CI verified (run #48)
 
 - Added a real HTTP/1.1 request engine for manual Compose and Repeat/Repeat+.
 - New requests resolve through KNI's outbound resolution path so Host Override and DNS profile selection apply.
@@ -8,9 +8,12 @@
 - Excludes CONNECT tunnels, WebSocket upgrades, chunked request bodies and known binary content types from automatic Repeat.
 - Added loopback integration tests for request bytes, preserved Host header, response parsing, traffic storage and outbound failure recording.
 - Bumps versionCode to 7 / versionName 0.4.3-http-compose-repeat.
-- CI must pass for this exact commit before its APK is distributed.
+- GitHub Actions run #48 passed for this exact commit: 62 JUnit tests, 0 failures/errors/skips; Android Debug APK assembly, SQLite DAO contract test, APK v2 signature verification and artifact uploads all succeeded.
+- APK SHA-256: `aadbafa95f1daad41cc87a3007578989f112dbecb22f5a0fedee4e4aa6ada9b6` (4,351,818 bytes).
+- Hosted Debug signer certificate SHA-256: `fd14c19d14c90cf4faa96ea2377ee7626c45243fc7eb66ee8a1c4e049671ad1d`; this is ephemeral, not the user's stable release key.
+- Physical-device HTTPS/DNS/VPNIFY, database migration, lifecycle and performance validation remain pending.
 
-## 0.4.2-traffic-search-retention — CI pending
+## 0.4.2-traffic-search-retention — CI verified (run #47)
 
 - Added database-backed traffic search over hostname, URL, IP, method and protocol.
 - Search can be combined with favorites-only filtering.
@@ -18,9 +21,9 @@
 - Corrected copied metadata line breaks.
 - Added a CI SQLite contract test that extracts and executes the exact search/retention SQL from `TrafficDao.kt`.
 - Bumps app version to versionCode 6 / versionName `0.4.2-traffic-search-retention`.
-- Run #46 verified the 0.4.1 Copy/Delete source (59 tests, 0 failures) and signature verification; this 0.4.2 update must pass its own CI run.
+- GitHub Actions run #47 completed successfully for the 0.4.2 source; build, unit tests, JUnit gate, SQLite DAO contract, APK verification and artifact uploads passed.
 
-## 0.4.1-phase4a-traffic-actions — CI pending
+## 0.4.1-phase4a-traffic-actions — CI verified (run #46)
 
 Phase 4A source and native build were verified in GitHub Actions run #43 (59 tests passed). Physical-device validation remains pending.
 
@@ -35,7 +38,7 @@ Phase 4A source and native build were verified in GitHub Actions run #43 (59 tes
 - Traffic list now supports Favorite/Unfavorite, Remark save/clear, favorites-only filtering, Copy URL/Host/IP/headers/body preview/metadata, and local Delete.
 - Local Delete only removes the stored KNI history row; it does not affect an active or remote connection.
 - Bumps app version to versionCode 5 / versionName 0.4.1-phase4a-traffic-actions.
-- Run #45 verified the previous Room v4/Favorite/Remark source (59 tests, 0 failures); this new Copy/Delete build still requires its own CI verification.
+- GitHub Actions run #46 verified this Copy/Delete source and its APK; details are retained in `docs/VERIFICATION.md`.
 
 ### Phase 4A boundaries
 
