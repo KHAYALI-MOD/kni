@@ -235,3 +235,7 @@ Traffic Details is being extended with one-record HAR 1.2 export. The export red
 ## 0.4.9 Redacted HAR export — CI verified
 
 Version 0.4.9 adds single-record HAR 1.2 export from Traffic Details with credential/query redaction, body-preview omission by default, and explicit opaque CONNECT metadata. Exact-commit GitHub Actions run #232 passed **89/89 tests** and all build, SQLite, native PCAP, APK signature and artifact-upload gates. Android 13 document-picker validation remains outstanding. The APK is a hosted Debug build with an ephemeral signer; use the persistent local keystore before upgrading an installed build.
+
+## Latest 0.4.9 binary — HAR redaction hardening
+
+The latest binary is from Actions run [#235](https://github.com/KHAYALI-MOD/kni/actions/runs/47407561504), source commit `657d1416b408aef42a9d2c110d4d44984934065f`. It passed 89/89 tests and all build, SQLite, native PCAP, APK v2 signature and artifact gates. HAR redaction includes compound API-key headers, signatures/access keys, query tokens and URL userinfo; request/response previews remain omitted by default. The APK is a hosted Debug build, not a stable release-signed update. Android 13 document-picker and Shizuku/device routing checks remain outstanding.

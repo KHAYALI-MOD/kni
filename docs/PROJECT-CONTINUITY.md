@@ -162,3 +162,14 @@ The Room DAO deletes only non-favorite traffic rows outside the newest configure
 - Shizuku global HTTP proxy remains opt-in and only covers apps honoring Android's global HTTP proxy. It is not transparent all-protocol capture.
 - Device follow-up remains: HAR document-picker export/opening, Shizuku apply/restore/recovery, VPNIFY egress via Network Diagnostics, Host Override failover/SNI, DNS UDP/TCP/DoT/DoH, CA Keystore/trust, and separate VPN Capture/PCAP.
 - Do not uninstall 0.4.7 until its data backup ZIP is exported and verified. Re-sign 0.4.9 with the same persistent local key before installing/upgrading.
+
+## Latest 0.4.9 binary — run #235 (2026-12-04)
+
+- Exact branch head tested: `657d1416b408aef42a9d2c110d4d44984934065f` on `feature/kni-0.4.8-proxy-shizuku`.
+- Actions run #235 completed successfully: **89/89 tests**, including five HAR exporter tests; localization, PCAP, Android build, SQLite checks, APK v2 signature verification, and artifact uploads passed.
+- Package `com.khayali.kni`, versionCode 13, `0.4.9-redacted-har-export`, minSdk 26 / targetSdk 33.
+- Latest APK size **8,326,481 bytes**; SHA-256 `6c4b30cbaedb991feb0c827180a8a4ef10d005f5f22a244877de1094531e8812`.
+- Debug signer SHA-256 `80e903670eabbed9bb980cf40cd8900a26f45a2acd313c4a47a5630ea6d60481`; hosted and ephemeral, not a persistent release key.
+- HAR redaction additionally covers compound `X-Goog-Api-Key` style headers, api-key/access-key/private-key/signature names; tests include actual values for these cases and URL userinfo removal.
+- Device validation remains open for HAR document picker, Shizuku apply/restore/recovery, VPNIFY egress, live Host Override failover/SNI, DNS transports, CA trust/Keystore, and separate VPN Capture/PCAP.
+- Keep the DB backup and stable local keystore safe. Re-sign with the same local key before upgrading the installed 0.4.7 application.

@@ -194,3 +194,15 @@ This document maps the original `MASTER_ENGINEERING_PROMPT.txt` to observable so
 | Body handling | Request and response previews are omitted by default | Unit test verifies preview text is absent |
 | CONNECT semantics | Emits opaque CONNECT metadata and `tlsDecrypted=false`; does not represent encrypted tunnel bytes as an HTTP response body | Unit test verifies CONNECT representation |
 | Export scope | Single-record HAR only; no bulk/session archive or body opt-in | Explicit limitation |
+
+### 0.4.9 HAR redaction hardening — exact CI run #235
+
+| Requirement | Implementation / test | Status |
+|---|---|---|
+| Compound API-key header names | Redacts `X-Goog-Api-Key` and names containing `api-key`; unit test supplies a real sample header/value | CI passed |
+| Signed URL/query values | Redacts query names including `signature`, `access_key`, `private_key`, token and session markers | CI passed |
+| URL embedded credentials | Removes URL userinfo; test verifies `user:pass@` is not emitted | CI passed |
+| Existing HAR structure/privacy | 1.2 format, default body omission, opaque CONNECT representation and escaping | Five HAR tests passed |
+| Exact APK build | Run #235, commit `657d1416b408aef42a9d2c110d4d44984934065f`, 89 tests passed | CI verified |
+| Android document-picker export/open | Select destination and open resulting `.har` on Android 13 | Device proof pending |
+

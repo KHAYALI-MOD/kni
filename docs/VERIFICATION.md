@@ -328,3 +328,17 @@ The APK linked with this record is a CI-verified **Debug** build, not a feature-
 - Scope: one selected traffic record per export. Bulk/session HAR, body inclusion and Android 13 document-picker validation remain outstanding.
 - Shizuku global HTTP proxy code from 0.4.8 remains in this build. Shizuku apply/restore and force-stop/reboot recovery still need target-device validation; PR #3 remains Draft.
 - This is a hosted **Debug** APK, not a stable release-signed build. Re-sign with the same persistent private local keystore before upgrade. Export and verify the installed app's database backup before any uninstall.
+
+## 0.4.9 HAR redaction hardening — latest exact-commit verification (run #235, 2026-12-04)
+
+- GitHub Actions: [#235 — Build Debug APK](https://github.com/KHAYALI-MOD/kni/actions/runs/47407561504).
+- Exact source commit: `657d1416b408aef42a9d2c110d4d44984934065f`.
+- Result: **success** — localization parity, native PCAP, assembleDebug, unit tests, 89-test gate, SQLite DAO check, APK verification and both artifact uploads passed.
+- JUnit: **89 tests, 0 failures, 0 errors, 0 skipped**. `HarExporterTest`: **5 tests, 0 failures, 0 ignored**.
+- This commit expands HAR redaction to include compound API-key headers such as `X-Goog-Api-Key`, plus `api-key`, `access_key`, `private_key` and `signature` query/header-name patterns; the test now includes an actual `X-Goog-Api-Key: google-key` input header, URL userinfo, signature and access-key query values.
+- APK: package `com.khayali.kni`; versionCode `13`; versionName `0.4.9-redacted-har-export`; size **8,326,481 bytes**.
+- Independently calculated APK binary SHA-256: `6c4b30cbaedb991feb0c827180a8a4ef10d005f5f22a244877de1094531e8812`.
+- CI `apksigner`: APK Signature Scheme v2 verified. Hosted Debug signer certificate SHA-256: `80e903670eabbed9bb980cf40cd8900a26f45a2acd313c4a47a5630ea6d60481` (ephemeral).
+- Artifact IDs: APK `15879014580`; JUnit report `15880314423`. APK ZIP digest `d908808f718d9bfa17a4a5379eac9c6a490db49e0c34522c49c8ccc6b676e087`; report ZIP digest `0bba8ac6c538ca5e72841fc96e87b966092386394bc52eb145b0faaf38ac6bc4`. Both archives passed `unzip -t`.
+- This is the latest 0.4.9 artifact and supersedes the earlier run #232 binary. Android 13 document-picker export and actual HAR viewer compatibility still need target-device validation.
+- Hosted Debug signing is not stable release signing. Do not install as an in-place update over 0.4.7 without using the persistent local signing keystore; export and verify the current database backup before any uninstall.
