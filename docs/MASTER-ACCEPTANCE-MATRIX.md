@@ -184,3 +184,13 @@ This document maps the original `MASTER_ENGINEERING_PROMPT.txt` to observable so
 | Body privacy | Request/response body previews are not included by default | Unit test added; run pending |
 | CONNECT correctness | CONNECT is marked as an opaque CONNECT tunnel; no encrypted tunnel bytes are represented as decrypted HTTP body | Unit test added; run pending |
 | Scope | One selected transaction per export. No bulk/session HAR export or body opt-in in this milestone | Explicit limitation |
+
+## 0.4.9 Redacted HAR export — CI verified, device validation pending
+
+| Requirement | Implementation | Evidence / remaining proof |
+|---|---|---|
+| HAR 1.2 export | One selected stored traffic record exported through Android document picker | Run #232 passed; five exporter tests passed; Android 13 document-picker test pending |
+| Privacy redaction | Removes URL userinfo and redacts sensitive auth/cookie/API-key headers and selected sensitive query values; unparseable URLs are not emitted raw | Unit tests verify credentials and query tokens do not appear |
+| Body handling | Request and response previews are omitted by default | Unit test verifies preview text is absent |
+| CONNECT semantics | Emits opaque CONNECT metadata and `tlsDecrypted=false`; does not represent encrypted tunnel bytes as an HTTP response body | Unit test verifies CONNECT representation |
+| Export scope | Single-record HAR only; no bulk/session archive or body opt-in | Explicit limitation |
