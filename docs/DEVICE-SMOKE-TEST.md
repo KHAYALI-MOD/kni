@@ -187,3 +187,18 @@ The user installed and launched the 0.4.7 Debug APK on the target Android 13 pho
 - Interpretation: on-device explicit HTTP proxy forwarding, chunked HTTP response streaming, HTTPS CONNECT and opaque TLS tunneling are confirmed for these curl requests.
 - Boundary: HTTP/2 was negotiated by curl inside the encrypted tunnel; this does not demonstrate KNI HTTP/2 parsing or TLS decryption.
 - Still pending from this test sequence: visual confirmation that both requests appear as persisted rows in KNI Requests, and a controlled egress comparison proving that KNI's outbound sockets follow the intended VPNIFY route.
+
+
+## 0.4.7 on-device Requests persistence — user-confirmed (2026-12-04)
+
+After the HTTP and HTTPS curl tests, the user copied the KNI Requests screen text. It contained saved entries for:
+
+- `CONNECT example.com:443` with connected IPv4 `104.20.23.154`, status `200`, duration `1857 ms`.
+- `CONNECT example.com:443` with connected IPv6 `2606:4700:10::ac42:93f3`, status `200`, duration `7543 ms`.
+- A further `CONNECT example.com:443` entry for the IPv6 address with status `200`, duration `7543 ms`.
+- `GET example.com:80` with connected IPv4 `104.20.23.154`, status `200`, duration `1629 ms`.
+- A `GET example.com:80` entry with an IPv6 connected-address value as copied by the user, status `200`, duration `2707 ms`.
+
+Interpretation: the current 0.4.7 build has stored visible HTTP GET and HTTPS CONNECT traffic rows on the target phone, with status, connected-address and duration fields. The copied screen also exposes per-row Favorite, Remark, Delete and Copy actions; GET rows expose Repeat and Repeat+. The presence of these controls does not alone verify each action's behavior.
+
+This device test does not verify VPNIFY egress, traffic from apps that bypass the explicit proxy, TLS decryption, HTTP/2 parsing, or global HTTP proxy integration.

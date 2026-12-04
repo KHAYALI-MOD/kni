@@ -165,3 +165,10 @@ This document maps the original `MASTER_ENGINEERING_PROMPT.txt` to observable so
 - Artifacts: APK 15785463701, JUnit report 15786491929.
 - This does not prove S21 FE Android Keystore operations, CA import into Android trust store, trust by selected apps, TLS interception, VPNIFY egress or performance.
 
+
+
+## 0.4.7 physical-device Requests evidence — 2026-12-04
+
+- **Passed on target device:** The user copied the Requests screen after the HTTP/HTTPS curl baseline. It displayed HTTP `GET example.com:80` and HTTPS `CONNECT example.com:443` rows with status 200, connected IPv4/IPv6 values and recorded durations.
+- **What this closes:** visible on-device capture and persistence of the tested explicit-proxy HTTP/1.x request and opaque HTTPS CONNECT rows.
+- **What remains open:** per-row actions need individual validation; real outbound VPNIFY egress remains unproven; app-wide or transparent capture is not claimed; HTTP/2 remains opaque inside CONNECT; TLS MITM is not implemented.

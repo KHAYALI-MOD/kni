@@ -216,3 +216,8 @@ Proxy Mode remains a separate explicit-proxy path and is the mode intended for c
 - CI APK signer certificate SHA-256: `fd14c19d14c90cf4faa96ea2377ee7626c45243fc7eb66ee8a1c4e049671ad1d` (ephemeral hosted Debug key; not a stable release identity).
 - Downloaded artifact ZIP SHA-256: `ce12786bc1a872422269888921fc9a6cd970a9fa1f9687677837b4cf172e91fe`.
 - The APK is a CI-verified **Debug** package, not a final release-signed build. Re-sign it locally with the user's persistent private keystore before treating it as a stable update. Do not uninstall an existing KNI build before verifying a database backup and signature compatibility.
+
+
+## On-device capture confirmation — 2026-12-04
+
+On the target Android 13 phone, the user confirmed that the Requests screen contains stored `GET example.com:80` and `CONNECT example.com:443` entries with HTTP status 200, connected IPv4/IPv6 addresses and elapsed times after the Termux explicit-proxy tests. This confirms the tested records are visible in KNI. VPNIFY egress, TLS decryption and automatic capture of apps that bypass the proxy remain separate, unverified or unimplemented requirements.
