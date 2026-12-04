@@ -266,4 +266,6 @@ Configure each client to use one of these listeners. Direct sockets that bypass 
     <string name="restore_anyway">Restore anyway</string>
 
     <string name="export_redacted_har">EXPORT REDACTED HAR</string>
+    <string name="configure_host_override">CONFIGURE HOST OVERRIDE</string>
+    <string name="host_override_enter_numeric_ip">Enter a reachable numeric IP; KNI will not guess addresses.</string>
 </resources>

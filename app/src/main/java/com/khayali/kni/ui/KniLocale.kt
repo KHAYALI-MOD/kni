@@ -470,6 +470,8 @@ object KniText {
         "Cancel" to R.string.cancel,
         "Restore anyway" to R.string.restore_anyway,
         "EXPORT REDACTED HAR" to R.string.export_redacted_har,
+        "CONFIGURE HOST OVERRIDE" to R.string.configure_host_override,
+        "Enter a reachable numeric IP; KNI will not guess addresses." to R.string.host_override_enter_numeric_ip,
         "Language preference saved." to R.string.language_saved
     )
 

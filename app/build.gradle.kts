@@ -13,8 +13,8 @@ android {
         applicationId = "com.khayali.kni"
         minSdk = 26
         targetSdk = 33
-        versionCode = 13
-        versionName = "0.4.9-redacted-har-export"
+        versionCode = 14
+        versionName = "0.4.10-host-override-suggestions"
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64") }
     }
 

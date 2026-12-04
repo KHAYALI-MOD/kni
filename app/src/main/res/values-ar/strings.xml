@@ -263,4 +263,6 @@
     <string name="restore_anyway">استعادة رغم ذلك</string>
 
     <string name="export_redacted_har">تصدير HAR مع إخفاء البيانات الحساسة</string>
+    <string name="configure_host_override">إعداد تجاوز اسم المضيف</string>
+    <string name="host_override_enter_numeric_ip">أدخل عنوان IP رقميًا يمكن الوصول إليه؛ لن يخمّن KNI العنوان.</string>
 </resources>

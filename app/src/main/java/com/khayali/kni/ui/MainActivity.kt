@@ -27,6 +27,8 @@ import com.khayali.kni.R
 import com.khayali.kni.db.HostOverrideEntity
 import com.khayali.kni.db.TrafficEntity
 import com.khayali.kni.http.HttpRequestDraft
+import com.khayali.kni.net.HostOverrideFailureSuggestions
+import com.khayali.kni.net.HostOverrideSuggestion
 import com.khayali.kni.service.ProxyForegroundService
 import java.nio.charset.StandardCharsets
 import java.text.DateFormat
@@ -509,6 +511,15 @@ class MainActivity : KniActivity() {
             }, weighted())
             trafficList.addView(recordActions)
 
+            val hostOverrideSuggestion = HostOverrideFailureSuggestions.fromTraffic(item)
+            if (hostOverrideSuggestion != null) {
+                val suggestionActions = row()
+                suggestionActions.addView(button("CONFIGURE HOST OVERRIDE") {
+                    prepareHostOverrideFromFailure(item, hostOverrideSuggestion)
+                }, weighted())
+                trafficList.addView(suggestionActions)
+            }
+
             if (canRepeatRequest(item)) {
                 val requestActions = row()
                 requestActions.addView(button("REPEAT") {
@@ -521,6 +532,20 @@ class MainActivity : KniActivity() {
             }
             trafficList.addView(divider())
         }
+    }
+
+    private fun prepareHostOverrideFromFailure(
+        item: TrafficEntity,
+        suggestion: HostOverrideSuggestion,
+    ) {
+        hostnameInput.setText(suggestion.hostname)
+        ipInput.setText("")
+        backupIpsInput.setText("")
+        portInput.setText(suggestion.port.toString())
+        remarkInput.setText("Suggested from DNS failure #${item.id}")
+        failoverCheckbox.isChecked = true
+        contentScroll.post { contentScroll.smoothScrollTo(0, hostnameInput.top) }
+        toast(KniText.tr(this, "Enter a reachable numeric IP; KNI will not guess addresses."))
     }
 
     private fun setTrafficFavorite(item: TrafficEntity) {
