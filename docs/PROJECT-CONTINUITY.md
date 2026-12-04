@@ -149,3 +149,16 @@ The Room DAO deletes only non-favorite traffic rows outside the newest configure
 - CI signer certificate SHA-256: `f2a07f003b97dd3a018de821ecc8758655730041bdc10121ea2d8fd90ba7fd36` (ephemeral hosted Debug key).
 - The Shizuku system HTTP proxy is opt-in and still awaits Android 13 device testing. Keep PR #3 Draft until apply/restore and failure recovery are tested on the S21 FE.
 - This feature does not provide all-app capture or UDP/QUIC redirection. VPNIFY routing still depends on the user's VPNIFY app-routing selection.
+
+## 0.4.9 current release candidate — CI verified (2026-12-04)
+
+- Branch: `feature/kni-0.4.8-proxy-shizuku`; exact CI-tested source commit: `7dd204baca4a1ad09b8ed2e69364b6dd4f77af91`.
+- GitHub Actions run #232 passed localization, native PCAP, assembleDebug, tests, JUnit gate, SQLite DAO contract, APK v2 signature and artifact uploads.
+- JUnit: **89/89**, no failures/errors/skips; all five HAR exporter tests passed.
+- Package: `com.khayali.kni`, versionCode 13, versionName `0.4.9-redacted-har-export`, minSdk 26/targetSdk 33.
+- APK size 8,326,481 bytes; SHA-256 `5581760d01c344e22ca0f5c5348bcec2af926587361dd54a42553afc20fa1e0d`.
+- Hosted Debug signer certificate SHA-256 `d750d31fcbbfc35b264fc1d6b4a55dff567799e7bdc1e4a3af8d005328b2207f` is ephemeral; use the same persistent local keystore for installation continuity.
+- 0.4.9 adds privacy-redacted single-record HAR 1.2 export. Credentials, cookies, API-key and token/password/secret/session-like values are redacted; bodies are omitted by default; CONNECT is marked opaque.
+- Shizuku global HTTP proxy remains opt-in and only covers apps honoring Android's global HTTP proxy. It is not transparent all-protocol capture.
+- Device follow-up remains: HAR document-picker export/opening, Shizuku apply/restore/recovery, VPNIFY egress via Network Diagnostics, Host Override failover/SNI, DNS UDP/TCP/DoT/DoH, CA Keystore/trust, and separate VPN Capture/PCAP.
+- Do not uninstall 0.4.7 until its data backup ZIP is exported and verified. Re-sign 0.4.9 with the same persistent local key before installing/upgrading.
