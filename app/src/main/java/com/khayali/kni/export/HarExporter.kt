@@ -12,10 +12,11 @@ import org.json.JSONObject
  * Exports one captured HTTP transaction as a privacy-first HAR 1.2 entry.
  *
  * Request/response bodies are intentionally omitted. CONNECT entries are
- * explicitly marked as opaque tunnels because their payload is encrypted TLS.
+ * explicitly marked as opaque tunnels; their bytes are never presented as HTTP bodies.
  */
 object HarExporter {
     private const val REDACTED = "<redacted>"
+    private const val INVALID_URL_REDACTED = "<unparseable-url-redacted>"
 
     private val sensitiveHeaderNames = setOf(
         "authorization",
@@ -45,7 +46,7 @@ object HarExporter {
         val requestHeaders = parseHeaders(item.requestHeaders)
         val responseHeaders = parseHeaders(item.responseHeaders)
         val parsedUrl = runCatching { URI(item.url) }.getOrNull()
-        val safeUrl = redactUrl(item.url, parsedUrl)
+        val safeUrl = redactUrl(parsedUrl)
         val queryString = buildQueryString(parsedUrl?.rawQuery)
 
         val request = JSONObject()
@@ -87,7 +88,7 @@ object HarExporter {
             .put("connectedIp", item.connectedIp ?: JSONObject.NULL)
             .put("remotePort", item.port)
             .put("resolutionSource", item.resolutionSource ?: JSONObject.NULL)
-            .put("opaqueTlsTunnel", opaqueTunnel)
+            .put("opaqueConnectTunnel", opaqueTunnel)
             .put("tlsDecrypted", false)
             .put("tlsVersion", item.tlsVersion ?: JSONObject.NULL)
             .put("tlsSni", item.tlsSni ?: JSONObject.NULL)
@@ -129,7 +130,7 @@ object HarExporter {
     private fun parseHeaders(raw: String): JSONArray {
         val result = JSONArray()
         raw.lineSequence().drop(1).forEach { rawLine ->
-            val line = rawLine.trimEnd('\\r')
+            val line = rawLine.trimEnd('\r')
             val separator = line.indexOf(':')
             if (separator <= 0) return@forEach
             val name = line.substring(0, separator).trim()
@@ -151,19 +152,15 @@ object HarExporter {
             val valuePart = if (hasValue) pair.substringAfter('=') else ""
             val name = decode(namePart)
             val value = if (isSensitiveName(name)) REDACTED else decode(valuePart)
-            result.put(
-                JSONObject()
-                    .put("name", name)
-                    .put("value", value),
-            )
+            result.put(JSONObject().put("name", name).put("value", value))
         }
         return result
     }
 
-    private fun redactUrl(original: String, uri: URI?): String {
-        if (uri == null) return original.substringBefore('#')
-        val scheme = uri.scheme ?: return original.substringBefore('#')
-        val authority = uri.rawAuthority?.substringAfterLast('@') ?: return original.substringBefore('#')
+    private fun redactUrl(uri: URI?): String {
+        if (uri == null) return INVALID_URL_REDACTED
+        val scheme = uri.scheme ?: return INVALID_URL_REDACTED
+        val authority = uri.rawAuthority?.substringAfterLast('@') ?: return INVALID_URL_REDACTED
         val prefix = "$scheme://$authority" + (uri.rawPath ?: "")
         val query = uri.rawQuery ?: return prefix
         val safeQuery = query.split('&').joinToString("&") { pair ->

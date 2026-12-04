@@ -85,7 +85,7 @@ class HarExporterTest {
         val entry = root.getJSONObject("log").getJSONArray("entries").getJSONObject(0)
         val extension = entry.getJSONObject("_kni")
 
-        assertTrue(extension.getBoolean("opaqueTlsTunnel"))
+        assertTrue(extension.getBoolean("opaqueConnectTunnel"))
         assertFalse(extension.getBoolean("tlsDecrypted"))
         assertEquals(-1, entry.getJSONObject("response").getJSONObject("content").getInt("size"))
         assertFalse(entry.getJSONObject("response").getJSONObject("content").has("text"))
