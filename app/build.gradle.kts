@@ -13,8 +13,8 @@ android {
         applicationId = "com.khayali.kni"
         minSdk = 26
         targetSdk = 33
-        versionCode = 12
-        versionName = "0.4.8-shizuku-system-proxy"
+        versionCode = 13
+        versionName = "0.4.9-redacted-har-export"
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64") }
     }
 
@@ -64,4 +64,5 @@ dependencies {
     implementation("org.bouncycastle:bcpkix-jdk18on:1.87")
     ksp("androidx.room:room-compiler:2.6.1")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }

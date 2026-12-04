@@ -83,8 +83,8 @@ jobs:
               for key in totals:
                   totals[key] += int(root.attrib.get(key, "0"))
           print("JUnit results:", totals)
-          if totals["tests"] < 83:
-              raise SystemExit(f"Expected at least 83 executed tests, found {totals['tests']}")
+          if totals["tests"] < 89:
+              raise SystemExit(f"Expected at least 89 executed tests, found {totals['tests']}")
           if totals["failures"] or totals["errors"]:
               raise SystemExit("JUnit reports contain failures or errors")
           PY
