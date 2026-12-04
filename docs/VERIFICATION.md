@@ -313,3 +313,18 @@ The APK linked with this record is a CI-verified **Debug** build, not a feature-
 - Version target: versionCode 13 / `0.4.9-redacted-har-export`.
 - Current source checkpoint commit: `239355e53a2aecbebc96892933ad4118a2fd2475`; the CI run for the final combined commit must pass before labeling the feature verified.
 - Device verification remains necessary for Android's document picker and opening the exported .har file in a HAR-compatible viewer.
+
+## 0.4.9 Redacted HAR export — exact-commit CI verification (2026-12-04)
+
+- GitHub Actions run: [#232 — Build Debug APK](https://github.com/KHAYALI-MOD/kni/actions/runs/47406342073).
+- Exact tested source commit: `7dd204baca4a1ad09b8ed2e69364b6dd4f77af91`.
+- Result: **success**. Localization parity, native PCAP writer, Android assembleDebug, unit tests, JUnit floor, Traffic DAO SQLite contract, APK signature verification, test-report upload and APK upload all passed.
+- JUnit: **89 tests, 0 failures, 0 errors, 0 skipped**. The five `HarExporterTest` cases all passed.
+- Package: `com.khayali.kni`; versionCode `13`; versionName `0.4.9-redacted-har-export`; minSdk 26; targetSdk 33.
+- APK size: **8,326,481 bytes**. Independently calculated APK binary SHA-256: `5581760d01c344e22ca0f5c5348bcec2af926587361dd54a42553afc20fa1e0d`.
+- CI `apksigner`: APK Signature Scheme v2 verified; one signer. Hosted Debug certificate SHA-256: `d750d31fcbbfc35b264fc1d6b4a55dff567799e7bdc1e4a3af8d005328b2207f` (ephemeral, not a persistent user release key).
+- Artifact IDs: Debug APK `15879682917`; JUnit report `15879938680`. APK ZIP digest: `f908b524d5db751cec02986d78ed5af32ed667bc1e50c6e992b4b8fef65b7da5`; report ZIP digest: `9a236cf46d94ca3bf4ccae4cfd828b9ad0fbae334b6deb55638af3286217df17`. Both ZIPs passed `unzip -t`.
+- HAR tests cover HAR 1.2 metadata, authorization/cookie/API-key and sensitive query redaction, omission of body previews, opaque CONNECT semantics, and Unicode/JSON escaping.
+- Scope: one selected traffic record per export. Bulk/session HAR, body inclusion and Android 13 document-picker validation remain outstanding.
+- Shizuku global HTTP proxy code from 0.4.8 remains in this build. Shizuku apply/restore and force-stop/reboot recovery still need target-device validation; PR #3 remains Draft.
+- This is a hosted **Debug** APK, not a stable release-signed build. Re-sign with the same persistent private local keystore before upgrade. Export and verify the installed app's database backup before any uninstall.
