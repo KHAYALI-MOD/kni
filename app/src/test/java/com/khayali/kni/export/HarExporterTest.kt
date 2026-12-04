@@ -31,7 +31,7 @@ class HarExporterTest {
         val root = JSONObject(
             HarExporter.exportSingleEntry(
                 sample(
-                    url = "https://api.example.test/v1/items?token=abc123&name=visible&session_id=xyz",
+                    url = "https://user:pass@api.example.test/v1/items?token=abc123&name=visible&session_id=xyz&signature=signed-secret&access_key=aws-secret",
                     requestHeaders = "POST /v1/items HTTP/1.1\r\nHost: api.example.test\r\nAuthorization: Bearer top-secret\r\nCookie: sid=private\r\nX-Api-Key: key-value\r\n",
                 ),
                 "0.4.9",
@@ -45,13 +45,19 @@ class HarExporterTest {
 
         assertFalse(url.contains("abc123"))
         assertFalse(url.contains("xyz"))
+        assertFalse(url.contains("signed-secret"))
+        assertFalse(url.contains("aws-secret"))
+        assertFalse(url.contains("user:pass@"))
         assertTrue(url.contains("%3Credacted%3E"))
         assertFalse(headers.contains("top-secret"))
         assertFalse(headers.contains("private"))
         assertFalse(headers.contains("key-value"))
+        assertFalse(headers.contains("google-key"))
         assertEquals("<redacted>", query.getJSONObject(0).getString("value"))
         assertEquals("visible", query.getJSONObject(1).getString("value"))
         assertEquals("<redacted>", query.getJSONObject(2).getString("value"))
+        assertEquals("<redacted>", query.getJSONObject(3).getString("value"))
+        assertEquals("<redacted>", query.getJSONObject(4).getString("value"))
     }
 
     @Test

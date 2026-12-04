@@ -39,6 +39,12 @@ object HarExporter {
         "credential",
         "api_key",
         "apikey",
+        "api-key",
+        "access_key",
+        "accesskey",
+        "private_key",
+        "privatekey",
+        "signature",
     )
 
     fun exportSingleEntry(item: TrafficEntity, appVersion: String): String {
