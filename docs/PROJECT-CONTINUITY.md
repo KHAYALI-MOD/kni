@@ -130,3 +130,11 @@ The Room DAO deletes only non-favorite traffic rows outside the newest configure
 - Certificate tests cover root constraints/self-signature, persistence/fingerprint reload, DNS/IP SAN leaf issuance, broken-material rejection and GCM tamper detection.
 - Boundary: TLS MITM/HTTPS decryption/WSS decoding are not included in this version. Android Keystore runtime and actual user-CA installation remain S21 FE device checks.
 
+## Physical-device checkpoint — Proxy baseline on 0.4.7 (2026-12-04)
+
+- User installed and launched the 0.4.7 Debug APK on the Samsung Android 13 device; the main screen showed Proxy status RUNNING with HTTP `127.0.0.1:8080` and SOCKS5 `127.0.0.1:1080`.
+- On-device Termux curl through HTTP proxy: `http://example.com/` returned HTTP/1.1 200 OK and the chunked HTML body.
+- On-device Termux curl through HTTP proxy: `https://example.com/` received KNI's HTTP/1.1 200 CONNECT response, completed TLS 1.3 certificate verification (OpenSSL result 0), negotiated h2 inside the tunnel and received HTTP/2 200.
+- These results confirm the explicit proxy and opaque CONNECT tunnel for the tested curl flows. They do not prove HTTP/2 parsing, TLS interception, traffic-row persistence, all-app capture or VPNIFY egress.
+- Matching device evidence was recorded in `docs/DEVICE-SMOKE-TEST.md` by commit `cd8bc3fb6909d5648f557f9369817eb0328892c6`.
+- Next device gate: inspect the Requests tab and verify both entries persisted. Then test egress comparison without changing VPNIFY or Android network settings. Continue Host Override and DNS checks only after the capture rows are confirmed.
