@@ -195,3 +195,21 @@ Phase 4A source and native build were verified in GitHub Actions run #43 (59 tes
 - Bounded active proxy clients (32) and bounded chunk-trailer parsing.
 - Fixed HTTP Expect: 100-continue flow and tightened CRLF/Transfer-Encoding checks.
 - Basic Android foreground service and native UI.
+
+
+## 0.4.8-shizuku-system-proxy — 2026-12-04
+
+- Added optional Shizuku UserService integration for Android global HTTP proxy apply/restore.
+- Added strict Settings.Global key allow-list, bounded settings command execution, snapshot-before-change, readback verification, rollback on apply failure, restore conflict confirmation and restore-before-stop.
+- Kept the integration opt-in; Proxy Mode still follows Android normal routing and requires VPNIFY to include KNI if that route is desired.
+- CI: run #227 passed 84/84 tests and verified the Debug APK signature and artifact.
+- Device validation remains pending. Hosted Debug signer is ephemeral; re-sign with the same persistent local keystore before upgrading an existing installation.
+
+## 0.4.9 HAR redaction hardening — CI run #235 (2026-12-04)
+
+- Extended sensitive-name detection to compound API-key headers, access/private key names and signatures.
+- Added an actual `X-Goog-Api-Key` sample header and asserts that its value is absent from exported HAR.
+- Added URL userinfo, signature and access-key query values to the redaction test.
+- Exact-commit Actions run #235 passed **89/89** tests, APK v2 signature verification and artifact uploads.
+- Latest APK SHA-256: `6c4b30cbaedb991feb0c827180a8a4ef10d005f5f22a244877de1094531e8812`.
+- Android 13 document-picker validation remains pending; the hosted Debug signer is ephemeral.

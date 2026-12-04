@@ -172,3 +172,37 @@ This document maps the original `MASTER_ENGINEERING_PROMPT.txt` to observable so
 - **Passed on target device:** The user copied the Requests screen after the HTTP/HTTPS curl baseline. It displayed HTTP `GET example.com:80` and HTTPS `CONNECT example.com:443` rows with status 200, connected IPv4/IPv6 values and recorded durations.
 - **What this closes:** visible on-device capture and persistence of the tested explicit-proxy HTTP/1.x request and opaque HTTPS CONNECT rows.
 - **What remains open:** per-row actions need individual validation; real outbound VPNIFY egress remains unproven; app-wide or transparent capture is not claimed; HTTP/2 remains opaque inside CONNECT; TLS MITM is not implemented.
+
+
+## 0.4.9 Redacted HAR export — implementation added, CI/device checks pending
+
+| Requirement | Source implementation | Verification status |
+|---|---|---|
+| HAR 1.2 selected-record export | Traffic Details exports one selected record through Android document picker as a HAR 1.2 JSON document | Exact-source CI run pending; Android 13 document-picker test pending |
+| Credential redaction | Authorization, proxy authorization, cookies, API keys and common token/password/secret/session-like header names are redacted | Five focused unit tests added; run pending |
+| Query redaction | Sensitive query values are redacted in both HAR URL and queryString | Unit test added; run pending |
+| Body privacy | Request/response body previews are not included by default | Unit test added; run pending |
+| CONNECT correctness | CONNECT is marked as an opaque CONNECT tunnel; no encrypted tunnel bytes are represented as decrypted HTTP body | Unit test added; run pending |
+| Scope | One selected transaction per export. No bulk/session HAR export or body opt-in in this milestone | Explicit limitation |
+
+## 0.4.9 Redacted HAR export — CI verified, device validation pending
+
+| Requirement | Implementation | Evidence / remaining proof |
+|---|---|---|
+| HAR 1.2 export | One selected stored traffic record exported through Android document picker | Run #232 passed; five exporter tests passed; Android 13 document-picker test pending |
+| Privacy redaction | Removes URL userinfo and redacts sensitive auth/cookie/API-key headers and selected sensitive query values; unparseable URLs are not emitted raw | Unit tests verify credentials and query tokens do not appear |
+| Body handling | Request and response previews are omitted by default | Unit test verifies preview text is absent |
+| CONNECT semantics | Emits opaque CONNECT metadata and `tlsDecrypted=false`; does not represent encrypted tunnel bytes as an HTTP response body | Unit test verifies CONNECT representation |
+| Export scope | Single-record HAR only; no bulk/session archive or body opt-in | Explicit limitation |
+
+### 0.4.9 HAR redaction hardening — exact CI run #235
+
+| Requirement | Implementation / test | Status |
+|---|---|---|
+| Compound API-key header names | Redacts `X-Goog-Api-Key` and names containing `api-key`; unit test supplies a real sample header/value | CI passed |
+| Signed URL/query values | Redacts query names including `signature`, `access_key`, `private_key`, token and session markers | CI passed |
+| URL embedded credentials | Removes URL userinfo; test verifies `user:pass@` is not emitted | CI passed |
+| Existing HAR structure/privacy | 1.2 format, default body omission, opaque CONNECT representation and escaping | Five HAR tests passed |
+| Exact APK build | Run #235, commit `657d1416b408aef42a9d2c110d4d44984934065f`, 89 tests passed | CI verified |
+| Android document-picker export/open | Select destination and open resulting `.har` on Android 13 | Device proof pending |
+

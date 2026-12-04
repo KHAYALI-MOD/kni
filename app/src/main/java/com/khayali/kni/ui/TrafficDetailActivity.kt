@@ -13,6 +13,8 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import com.khayali.kni.KniApplication
+import com.khayali.kni.BuildConfig
+import com.khayali.kni.export.HarExporter
 import com.khayali.kni.db.TrafficEntity
 import com.khayali.kni.http.HttpRequestDraft
 import java.net.URI
@@ -79,6 +81,7 @@ class TrafficDetailActivity : KniActivity() {
         actions.addView(button("COPY") { showCopyMenu() }, weighted())
         actions.addView(button("SAVE") { exportDetails() }, weighted())
         content.addView(actions)
+        content.addView(button("EXPORT REDACTED HAR") { exportHar() })
         val requestActions = row()
         if (canRepeat(item)) {
             requestActions.addView(button("REPEAT") { repeatRequest() }, weighted())
@@ -453,6 +456,18 @@ class TrafficDetailActivity : KniActivity() {
         val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText(label, value))
         Toast.makeText(this, label + " copied", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun exportHar() {
+        val item = record ?: return
+        val har = HarExporter.exportSingleEntry(item, BuildConfig.VERSION_NAME)
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/json"
+            putExtra(Intent.EXTRA_TITLE, "KNI-traffic-" + item.id + ".har")
+        }
+        pendingExport = har
+        startActivityForResult(intent, REQUEST_EXPORT)
     }
 
     private fun exportDetails() {

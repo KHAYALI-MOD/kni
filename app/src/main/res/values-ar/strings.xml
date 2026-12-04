@@ -230,4 +230,39 @@
     <string name="tls_certificates_group">TLS والشهادات</string>
     <string name="local_ca_manager_item">مدير CA المحلي</string>
     <string name="local_ca_manager_item_description">إنشاء وتصدير وفحص شهادة الجذر الخاصة بـ KNI؛ اعتراض TLS ميزة منفصلة</string>
+
+    <string name="system_proxy_routing">توجيه وكيل النظام</string>
+    <string name="system_proxy_routing_description">إدارة وكيل HTTP العام في Android عبر تكامل Shizuku الاختياري</string>
+    <string name="global_http_proxy_title">وكيل HTTP العام</string>
+    <string name="global_http_proxy_subtitle">تكامل Shizuku اختياري · يحافظ على مسار KNI الطبيعي في Android</string>
+    <string name="global_proxy_exclusions">المضيفون المستثنون (مفصولون بفواصل)</string>
+    <string name="apply_global_proxy">تفعيل وكيل HTTP العام</string>
+    <string name="restore_global_proxy">استعادة إعدادات الوكيل السابقة</string>
+    <string name="global_proxy_stop_button">استعادة إعداد الوكيل وإيقاف KNI</string>
+    <string name="proxy_service_label">خدمة Proxy</string>
+    <string name="proxy_exclusions_group">الاستثناءات</string>
+    <string name="global_proxy_limitations">وكيل HTTP العام يلتقط التطبيقات التي تحترم وكيل Android للنظام فقط. يعالج HTTP وHTTPS CONNECT، ولا يعيد توجيه UDP أو QUIC أو المقابس الأصلية أو التطبيقات التي تتجاهل الوكيل العام. يجب ضبط SOCKS5 TCP/UDP داخل كل تطبيق متوافق.</string>
+    <string name="global_proxy_vpnify_note">يجب أن يضم VPNIFY تطبيق KNI ضمن التطبيقات الموجهة عبر نفقه كي تمر اتصالات KNI الصادرة عبر المسار الأمريكي. هذه الشاشة لا تغيّر إعدادات VPNIFY.</string>
+    <string name="global_proxy_exclusions_note">هذه استثناءات لأسماء المضيفين في وكيل Android العام وليست مرشحات للتطبيقات أو الحزم. اتركها فارغة لتمرير كل المضيفين المؤهلين.</string>
+    <string name="global_proxy_start_first">ابدأ Proxy Mode أولًا من شاشة Requests.</string>
+    <string name="global_proxy_start_shizuku">شغّل Shizuku وامنح KNI صلاحية Shizuku ثم أعد المحاولة.</string>
+    <string name="global_proxy_apply_title">تفعيل وكيل HTTP العام في Android؟</string>
+    <string name="global_proxy_apply_message">سيغيّر هذا وكيل HTTP العام في Android إلى 127.0.0.1:8080. سيُوجّه فقط التطبيقات التي تحترم الوكيل العام. ستُحفظ إعدادات الوكيل السابقة لاستعادتها لاحقًا.</string>
+    <string name="global_proxy_restore_title">استعادة إعدادات وكيل Android السابقة؟</string>
+    <string name="global_proxy_force_restore">لم يعد وكيل النظام يشير إلى KNI. قد تؤدي استعادة القيم المحفوظة إلى استبدال تغيير أُجري خارج KNI. هل تريد استعادتها رغم ذلك؟</string>
+    <string name="global_proxy_applied">تم تفعيل الوكيل العام. تحقّق من خروج HTTP وSOCKS5 في تشخيص الشبكة أثناء اتصال VPNIFY.</string>
+    <string name="global_proxy_already_active">وكيل KNI العام مفعّل بالفعل.</string>
+    <string name="global_proxy_restored">تمت استعادة إعدادات الوكيل السابقة.</string>
+    <string name="global_proxy_no_backup">لا توجد إعدادات وكيل محفوظة للاستعادة.</string>
+    <string name="global_proxy_backup_exists">توجد نسخة محفوظة من إعدادات سابقة. استعدها قبل التفعيل مجددًا.</string>
+    <string name="global_proxy_backup_status">توجد نسخة احتياطية لإعدادات الوكيل</string>
+    <string name="global_proxy_no_backup_status">لا توجد نسخة احتياطية للوكيل</string>
+    <string name="global_proxy_changed_outside">تم تغيير وكيل النظام خارج KNI</string>
+    <string name="global_proxy_stop_message">يجب على KNI استعادة إعداد الوكيل المحفوظ قبل إيقاف مستمع البروكسي المحلي.</string>
+    <string name="apply">تفعيل</string>
+    <string name="restore_anyway">استعادة رغم ذلك</string>
+
+    <string name="export_redacted_har">تصدير HAR مع إخفاء البيانات الحساسة</string>
+    <string name="configure_host_override">إعداد تجاوز اسم المضيف</string>
+    <string name="host_override_enter_numeric_ip">أدخل عنوان IP رقميًا يمكن الوصول إليه؛ لن يخمّن KNI العنوان.</string>
 </resources>

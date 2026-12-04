@@ -221,3 +221,21 @@ Proxy Mode remains a separate explicit-proxy path and is the mode intended for c
 ## On-device capture confirmation — 2026-12-04
 
 On the target Android 13 phone, the user confirmed that the Requests screen contains stored `GET example.com:80` and `CONNECT example.com:443` entries with HTTP status 200, connected IPv4/IPv6 addresses and elapsed times after the Termux explicit-proxy tests. This confirms the tested records are visible in KNI. VPNIFY egress, TLS decryption and automatic capture of apps that bypass the proxy remain separate, unverified or unimplemented requirements.
+
+
+## 0.4.8 Shizuku Global HTTP Proxy
+
+The optional Shizuku System Proxy Routing page is included in the CI-verified 0.4.8 build. Exact merge-commit CI run #227 passed 84/84 JUnit tests, native PCAP, localization, Room/DAO checks, APK signature verification and artifact upload. This remains an Android global **HTTP proxy** integration for applications that honor the system proxy; it is not a transparent VPN and does not capture arbitrary direct sockets or UDP/QUIC. Actual Shizuku apply/restore and VPNIFY routing are pending target-device validation.
+
+
+## 0.4.9 Redacted HAR export
+
+Traffic Details is being extended with one-record HAR 1.2 export. The export redacts common credential headers and sensitive query values and omits request/response body previews by default. CONNECT is clearly marked as an opaque tunnel. The exact-source CI build and Android 13 document-picker test are still pending; bulk session export is not included.
+
+## 0.4.9 Redacted HAR export — CI verified
+
+Version 0.4.9 adds single-record HAR 1.2 export from Traffic Details with credential/query redaction, body-preview omission by default, and explicit opaque CONNECT metadata. Exact-commit GitHub Actions run #232 passed **89/89 tests** and all build, SQLite, native PCAP, APK signature and artifact-upload gates. Android 13 document-picker validation remains outstanding. The APK is a hosted Debug build with an ephemeral signer; use the persistent local keystore before upgrading an installed build.
+
+## Latest 0.4.9 binary — HAR redaction hardening
+
+The latest binary is from Actions run [#235](https://github.com/KHAYALI-MOD/kni/actions/runs/47407561504), source commit `657d1416b408aef42a9d2c110d4d44984934065f`. It passed 89/89 tests and all build, SQLite, native PCAP, APK v2 signature and artifact gates. HAR redaction includes compound API-key headers, signatures/access keys, query tokens and URL userinfo; request/response previews remain omitted by default. The APK is a hosted Debug build, not a stable release-signed update. Android 13 document-picker and Shizuku/device routing checks remain outstanding.
