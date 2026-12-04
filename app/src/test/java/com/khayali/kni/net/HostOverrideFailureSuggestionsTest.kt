@@ -19,9 +19,9 @@ class HostOverrideFailureSuggestionsTest {
     @Test
     fun suggestsForAndroidSystemResolverFailure() {
         val result = HostOverrideFailureSuggestions.fromTraffic(
-            record("Android system resolver could not resolve cdn.example.net", port = 8443),
+            record("Android system resolver could not resolve cdn.example.net", hostname = "cdn.example.net", port = 8443),
         )
-        assertEquals(HostOverrideSuggestion("cdn.example.net", 8443), result)
+        assertEquals("Suggestion must preserve the traffic hostname and port: $result", HostOverrideSuggestion("cdn.example.net", 8443), result)
     }
 
     @Test
