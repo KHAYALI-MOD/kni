@@ -32,7 +32,7 @@ class HarExporterTest {
             HarExporter.exportSingleEntry(
                 sample(
                     url = "https://user:pass@api.example.test/v1/items?token=abc123&name=visible&session_id=xyz&signature=signed-secret&access_key=aws-secret",
-                    requestHeaders = "POST /v1/items HTTP/1.1\r\nHost: api.example.test\r\nAuthorization: Bearer top-secret\r\nCookie: sid=private\r\nX-Api-Key: key-value\r\n",
+                    requestHeaders = "POST /v1/items HTTP/1.1\r\nHost: api.example.test\r\nAuthorization: Bearer top-secret\r\nCookie: sid=private\r\nX-Api-Key: key-value\r\nX-Goog-Api-Key: google-key\r\n",
                 ),
                 "0.4.9",
             ),
