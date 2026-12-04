@@ -226,3 +226,8 @@ On the target Android 13 phone, the user confirmed that the Requests screen cont
 ## 0.4.8 Shizuku Global HTTP Proxy
 
 The optional Shizuku System Proxy Routing page is included in the CI-verified 0.4.8 build. Exact merge-commit CI run #227 passed 84/84 JUnit tests, native PCAP, localization, Room/DAO checks, APK signature verification and artifact upload. This remains an Android global **HTTP proxy** integration for applications that honor the system proxy; it is not a transparent VPN and does not capture arbitrary direct sockets or UDP/QUIC. Actual Shizuku apply/restore and VPNIFY routing are pending target-device validation.
+
+
+## 0.4.9 Redacted HAR export
+
+Traffic Details is being extended with one-record HAR 1.2 export. The export redacts common credential headers and sensitive query values and omits request/response body previews by default. CONNECT is clearly marked as an opaque tunnel. The exact-source CI build and Android 13 document-picker test are still pending; bulk session export is not included.

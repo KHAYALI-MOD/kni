@@ -302,3 +302,14 @@ The APK linked with this record is a CI-verified **Debug** build, not a feature-
 - Shizuku scope: optional Android global HTTP proxy only. It requires explicit Shizuku permission and user confirmation, saves the five proxy-related Settings.Global values before modification, verifies apply/restore and provides restore-before-stop. It does not redirect arbitrary native sockets, UDP/QUIC or apps that ignore the Android global proxy.
 - **Not yet device-verified:** Shizuku binder/service on Android 13, real global-proxy apply/readback/restore, behavior after force-stop/reboot, and VPNIFY egress when KNI is in VPNIFY's routed-app list. PR #3 remains Draft pending the physical-device check.
 - Install compatibility: this hosted Debug APK uses the CI ephemeral signer. Do not install over the 0.4.7 app until its in-app database ZIP is exported and verified, and the APK is re-signed with the user's persistent local keystore. Do not uninstall before the backup is safe.
+
+
+## 0.4.9 Redacted HAR export — implementation checkpoint
+
+- Added `HarExporter` to produce a single-entry HAR 1.2 document from a selected stored traffic record.
+- Sensitive authentication/cookie/API-key and token/password/secret/session-like headers and query values are redacted. Unparseable URLs are replaced rather than emitted raw.
+- Request/response body previews are omitted by default. CONNECT is identified as an opaque tunnel and its bytes are not represented as an HTTP response body.
+- Added five focused exporter tests and raised the CI JUnit floor from 84 to 89.
+- Version target: versionCode 13 / `0.4.9-redacted-har-export`.
+- Current source checkpoint commit: `239355e53a2aecbebc96892933ad4118a2fd2475`; the CI run for the final combined commit must pass before labeling the feature verified.
+- Device verification remains necessary for Android's document picker and opening the exported .har file in a HAR-compatible viewer.
