@@ -215,6 +215,22 @@ class MainActivity : KniActivity() {
     }
 
     private fun stopProxy() {
+        val hasSystemProxyBackup = getSharedPreferences(
+            ProxyRoutingState.PREFERENCES,
+            MODE_PRIVATE,
+        ).getBoolean(ProxyRoutingState.KEY_HAS_SNAPSHOT, false)
+        if (hasSystemProxyBackup) {
+            startActivity(
+                Intent(this, ProxyRoutingActivity::class.java)
+                    .putExtra(ProxyRoutingActivity.EXTRA_STOP_AFTER_RESTORE, true),
+            )
+            statusText.text = "Restore the saved Android proxy before stopping KNI."
+            return
+        }
+        stopProxyService()
+    }
+
+    private fun stopProxyService() {
         startService(
             Intent(this, ProxyForegroundService::class.java)
                 .setAction(ProxyForegroundService.ACTION_STOP),
