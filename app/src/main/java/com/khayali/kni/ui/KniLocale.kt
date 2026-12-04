@@ -469,6 +469,7 @@ object KniText {
         "Apply" to R.string.apply,
         "Cancel" to R.string.cancel,
         "Restore anyway" to R.string.restore_anyway,
+        "EXPORT REDACTED HAR" to R.string.export_redacted_har,
         "Language preference saved." to R.string.language_saved
     )
 

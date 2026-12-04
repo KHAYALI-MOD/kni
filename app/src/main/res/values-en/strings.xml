@@ -265,4 +265,5 @@ Configure each client to use one of these listeners. Direct sockets that bypass 
     <string name="apply">Apply</string>
     <string name="restore_anyway">Restore anyway</string>
 
+    <string name="export_redacted_har">EXPORT REDACTED HAR</string>
 </resources>

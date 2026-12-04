@@ -262,4 +262,5 @@
     <string name="apply">تفعيل</string>
     <string name="restore_anyway">استعادة رغم ذلك</string>
 
+    <string name="export_redacted_har">تصدير HAR مع إخفاء البيانات الحساسة</string>
 </resources>
