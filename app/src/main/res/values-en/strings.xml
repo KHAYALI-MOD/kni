@@ -246,7 +246,7 @@ Configure each client to use one of these listeners. Direct sockets that bypass 
     <string name="proxy_exclusions_group">EXCLUSIONS</string>
     <string name="global_proxy_limitations">GLOBAL HTTP PROXY ONLY CAPTURES APPLICATIONS THAT HONOR ANDROID’S SYSTEM PROXY. It handles HTTP and HTTPS CONNECT. It does not redirect arbitrary UDP, QUIC, native sockets or apps that ignore the global proxy. SOCKS5 TCP/UDP must be configured in each compatible app.</string>
     <string name="global_proxy_vpnify_note">VPNIFY must include the KNI app in its routed-app list for KNI upstream connections to use its U.S. tunnel. This screen does not change VPNIFY.</string>
-    <string name="global_proxy_exclusions_note">These are hostname exclusions for Android's global HTTP proxy, not application/package filters. Leave blank to proxy all eligible hosts.</string>
+    <string name="global_proxy_exclusions_note">These are hostname exclusions for Android’s global HTTP proxy, not application/package filters. Leave blank to proxy all eligible hosts.</string>
     <string name="global_proxy_start_first">Start Proxy Mode first from the Requests screen.</string>
     <string name="global_proxy_start_shizuku">Start Shizuku and grant KNI Shizuku permission, then try again.</string>
     <string name="global_proxy_apply_title">Apply the Android global HTTP proxy?</string>
