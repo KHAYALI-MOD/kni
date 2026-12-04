@@ -35,7 +35,10 @@ android {
         ndkBuild { path = file("src/main/jni/Android.mk") }
     }
 
-    buildFeatures { aidl = true }
+    buildFeatures {
+        aidl = true
+        buildConfig = true
+    }
 
     packaging {
         resources {
