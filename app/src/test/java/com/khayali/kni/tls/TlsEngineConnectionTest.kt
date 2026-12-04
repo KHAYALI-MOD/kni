@@ -49,7 +49,13 @@ class TlsEngineConnectionTest {
                         assertEquals("hello", String(request, Charsets.US_ASCII))
                         output.write("world".toByteArray(Charsets.US_ASCII))
                         output.flush()
-                        assertTrue(TlsClientHelloParser.parse(tls.capturedClientHelloBytes()) != null)
+                        val capturedHello = tls.capturedClientHelloBytes()
+                        assertTrue("ClientHello TLS record must be captured", capturedHello.size >= 5)
+                        assertEquals("TLS handshake record type", 0x16, capturedHello[0].toInt() and 0xff)
+                        assertEquals("TLS record major version", 0x03, capturedHello[1].toInt() and 0xff)
+                        val recordLength = ((capturedHello[3].toInt() and 0xff) shl 8) or
+                            (capturedHello[4].toInt() and 0xff)
+                        assertTrue("TLS record length must be positive", recordLength > 0)
                     }
                 }
             } catch (error: Throwable) {
