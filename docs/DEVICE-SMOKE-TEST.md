@@ -177,3 +177,13 @@ Phase 4A stores L4 flow records and bounded byte previews. It does not export ra
 7. Use REPEAT+ and edit a header/body before sending. Confirm the edited values reach the endpoint.
 8. Confirm CONNECT, WebSocket Upgrade, chunked-body and binary request rows do not offer automatic Repeat actions.
 9. Compare the egress address for KNI Compose requests with VPNIFY's expected egress. Do not modify VPNIFY, Private DNS, Wi-Fi DNS or global proxy settings.
+
+## Confirmed on-device Proxy baseline — 0.4.7 (2026-12-04)
+
+The user installed and launched the 0.4.7 Debug APK on the target Android 13 phone. On 2026-12-04, Termux `curl` tests through the running KNI HTTP proxy at `127.0.0.1:8080` produced:
+
+- `http://example.com/`: HTTP/1.1 `200 OK`; chunked transfer encoding was received and the HTML response body arrived.
+- `https://example.com/`: KNI returned `200 Connection Established`; curl completed TLS 1.3; OpenSSL certificate verification result was `0`; ALPN selected `h2`; the HTTP/2 request returned `200` with the response body.
+- Interpretation: on-device explicit HTTP proxy forwarding, chunked HTTP response streaming, HTTPS CONNECT and opaque TLS tunneling are confirmed for these curl requests.
+- Boundary: HTTP/2 was negotiated by curl inside the encrypted tunnel; this does not demonstrate KNI HTTP/2 parsing or TLS decryption.
+- Still pending from this test sequence: visual confirmation that both requests appear as persisted rows in KNI Requests, and a controlled egress comparison proving that KNI's outbound sockets follow the intended VPNIFY route.
