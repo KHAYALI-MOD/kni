@@ -231,3 +231,7 @@ The optional Shizuku System Proxy Routing page is included in the CI-verified 0.
 ## 0.4.9 Redacted HAR export
 
 Traffic Details is being extended with one-record HAR 1.2 export. The export redacts common credential headers and sensitive query values and omits request/response body previews by default. CONNECT is clearly marked as an opaque tunnel. The exact-source CI build and Android 13 document-picker test are still pending; bulk session export is not included.
+
+## 0.4.9 Redacted HAR export — CI verified
+
+Version 0.4.9 adds single-record HAR 1.2 export from Traffic Details with credential/query redaction, body-preview omission by default, and explicit opaque CONNECT metadata. Exact-commit GitHub Actions run #232 passed **89/89 tests** and all build, SQLite, native PCAP, APK signature and artifact-upload gates. Android 13 document-picker validation remains outstanding. The APK is a hosted Debug build with an ephemeral signer; use the persistent local keystore before upgrading an installed build.
