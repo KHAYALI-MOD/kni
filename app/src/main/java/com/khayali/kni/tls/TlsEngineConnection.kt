@@ -157,13 +157,15 @@ class TlsEngineConnection(
         synchronized(readLock) {
             while (true) {
                 processDelegatedTasks()
-                when (currentHandshakeStatus()) {
-                    SSLEngineResult.HandshakeStatus.NEED_WRAP -> sendHandshakeRecords()
-                    SSLEngineResult.HandshakeStatus.NEED_UNWRAP,
-                    SSLEngineResult.HandshakeStatus.NEED_UNWRAP_AGAIN -> {
-                        if (currentHandshakeStatus() == SSLEngineResult.HandshakeStatus.NEED_UNWRAP &&
-                            !encryptedInput.hasRemaining()
-                        ) {
+                val handshakeStatus = currentHandshakeStatus()
+                // Android's public SSLEngine enum does not expose NEED_UNWRAP_AGAIN
+                // on every supported API level. Compare the enum name so newer TLS
+                // providers retain the state without making the Android build depend
+                // on a newer compile-time enum constant.
+                when (handshakeStatus.name) {
+                    "NEED_WRAP" -> sendHandshakeRecords()
+                    "NEED_UNWRAP", "NEED_UNWRAP_AGAIN" -> {
+                        if (handshakeStatus.name == "NEED_UNWRAP" && !encryptedInput.hasRemaining()) {
                             if (!readEncryptedBytes()) {
                                 throw EOFException("TCP peer closed during TLS handshake")
                             }
@@ -189,9 +191,9 @@ class TlsEngineConnection(
                                 throw SSLExceptionCompat("TLS peer closed during handshake")
                         }
                     }
-                    SSLEngineResult.HandshakeStatus.NEED_TASK -> processDelegatedTasks()
-                    SSLEngineResult.HandshakeStatus.FINISHED,
-                    SSLEngineResult.HandshakeStatus.NOT_HANDSHAKING -> return
+                    "NEED_TASK" -> processDelegatedTasks()
+                    "FINISHED", "NOT_HANDSHAKING" -> return
+                    else -> throw SSLExceptionCompat("Unsupported TLS handshake state: ${handshakeStatus.name}")
                 }
             }
         }
