@@ -221,3 +221,8 @@ Proxy Mode remains a separate explicit-proxy path and is the mode intended for c
 ## On-device capture confirmation — 2026-12-04
 
 On the target Android 13 phone, the user confirmed that the Requests screen contains stored `GET example.com:80` and `CONNECT example.com:443` entries with HTTP status 200, connected IPv4/IPv6 addresses and elapsed times after the Termux explicit-proxy tests. This confirms the tested records are visible in KNI. VPNIFY egress, TLS decryption and automatic capture of apps that bypass the proxy remain separate, unverified or unimplemented requirements.
+
+
+## 0.4.8 Shizuku Global HTTP Proxy
+
+The optional Shizuku System Proxy Routing page is included in the CI-verified 0.4.8 build. Exact merge-commit CI run #227 passed 84/84 JUnit tests, native PCAP, localization, Room/DAO checks, APK signature verification and artifact upload. This remains an Android global **HTTP proxy** integration for applications that honor the system proxy; it is not a transparent VPN and does not capture arbitrary direct sockets or UDP/QUIC. Actual Shizuku apply/restore and VPNIFY routing are pending target-device validation.

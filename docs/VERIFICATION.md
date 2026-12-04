@@ -287,3 +287,18 @@ The APK linked with this record is a CI-verified **Debug** build, not a feature-
 - TLS MITM, HTTPS content decryption, server-certificate capture and WSS decoding are not implemented in 0.4.7.
 - Remaining phone tests: back up current DB; re-sign with persistent private keystore; install and launch on Android 13; create/reload CA; export .cer; manually install; compare system/user trust fingerprint; test with a client configured to trust user CAs; confirm pinning/custom trust limitations; verify VPNIFY U.S. egress separately.
 
+
+
+## 0.4.8 Shizuku Global HTTP Proxy — exact merge-commit CI verification (2026-12-04)
+
+- GitHub Actions run: [#227 — Build Debug APK](https://github.com/KHAYALI-MOD/kni/actions/runs/47404290299).
+- Merge commit: `984e7b186b2b7749e5b2f3bd6292a82b9afed9c7`; this joins the current Phase 4B/TLS-fix base and the Shizuku integration branch.
+- Result: **success**. Localization parity, native PCAP writer test, Android assembleDebug, testDebugUnitTest, JUnit minimum-count gate, Traffic DAO SQLite semantics, apksigner verification and APK/report uploads all passed.
+- JUnit: **84 tests, 0 failures, 0 errors, 0 skipped**.
+- Package: `com.khayali.kni`; versionCode `12`; versionName `0.4.8-shizuku-system-proxy`.
+- APK binary: **8,317,714 bytes**; SHA-256 independently calculated from downloaded artifact: `21824628ac025d0d9e1f997e0f910f0bf12c3bbaa2523c623a0852b1184f5337`.
+- APK Signature Scheme v2: verified by CI `apksigner`; one signer. Debug certificate SHA-256: `f2a07f003b97dd3a018de821ecc8758655730041bdc10121ea2d8fd90ba7fd36` (hosted Debug signer; not the user's persistent signing key).
+- Artifact IDs: APK `15879511728`; test report `15878916936`. Both ZIP archives passed `unzip -t`.
+- Shizuku scope: optional Android global HTTP proxy only. It requires explicit Shizuku permission and user confirmation, saves the five proxy-related Settings.Global values before modification, verifies apply/restore and provides restore-before-stop. It does not redirect arbitrary native sockets, UDP/QUIC or apps that ignore the Android global proxy.
+- **Not yet device-verified:** Shizuku binder/service on Android 13, real global-proxy apply/readback/restore, behavior after force-stop/reboot, and VPNIFY egress when KNI is in VPNIFY's routed-app list. PR #3 remains Draft pending the physical-device check.
+- Install compatibility: this hosted Debug APK uses the CI ephemeral signer. Do not install over the 0.4.7 app until its in-app database ZIP is exported and verified, and the APK is re-signed with the user's persistent local keystore. Do not uninstall before the backup is safe.

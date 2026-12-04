@@ -138,3 +138,14 @@ The Room DAO deletes only non-favorite traffic rows outside the newest configure
 - These results confirm the explicit proxy and opaque CONNECT tunnel for the tested curl flows. They do not prove HTTP/2 parsing, TLS interception, traffic-row persistence, all-app capture or VPNIFY egress.
 - Matching device evidence was recorded in `docs/DEVICE-SMOKE-TEST.md` by commit `cd8bc3fb6909d5648f557f9369817eb0328892c6`.
 - Next device gate: inspect the Requests tab and verify both entries persisted. Then test egress comparison without changing VPNIFY or Android network settings. Continue Host Override and DNS checks only after the capture rows are confirmed.
+
+
+## 0.4.8 Shizuku integration — CI verified (2026-12-04)
+
+- PR #3 branch `feature/kni-0.4.8-proxy-shizuku` was synchronized with the latest base through merge commit `984e7b186b2b7749e5b2f3bd6292a82b9afed9c7`; no changed-file overlaps existed between Shizuku integration and the later TLS/doc updates.
+- Exact merge commit passed Actions run #227: 84/84 tests, localization check, native PCAP test, Android assembleDebug, Room/DAO SQLite check, APK signature and artifact upload.
+- 0.4.8 package: `com.khayali.kni`, versionCode 12, versionName `0.4.8-shizuku-system-proxy`.
+- APK SHA-256: `21824628ac025d0d9e1f997e0f910f0bf12c3bbaa2523c623a0852b1184f5337`; APK size 8,317,714 bytes.
+- CI signer certificate SHA-256: `f2a07f003b97dd3a018de821ecc8758655730041bdc10121ea2d8fd90ba7fd36` (ephemeral hosted Debug key).
+- The Shizuku system HTTP proxy is opt-in and still awaits Android 13 device testing. Keep PR #3 Draft until apply/restore and failure recovery are tested on the S21 FE.
+- This feature does not provide all-app capture or UDP/QUIC redirection. VPNIFY routing still depends on the user's VPNIFY app-routing selection.

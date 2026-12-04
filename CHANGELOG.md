@@ -195,3 +195,12 @@ Phase 4A source and native build were verified in GitHub Actions run #43 (59 tes
 - Bounded active proxy clients (32) and bounded chunk-trailer parsing.
 - Fixed HTTP Expect: 100-continue flow and tightened CRLF/Transfer-Encoding checks.
 - Basic Android foreground service and native UI.
+
+
+## 0.4.8-shizuku-system-proxy — 2026-12-04
+
+- Added optional Shizuku UserService integration for Android global HTTP proxy apply/restore.
+- Added strict Settings.Global key allow-list, bounded settings command execution, snapshot-before-change, readback verification, rollback on apply failure, restore conflict confirmation and restore-before-stop.
+- Kept the integration opt-in; Proxy Mode still follows Android normal routing and requires VPNIFY to include KNI if that route is desired.
+- CI: run #227 passed 84/84 tests and verified the Debug APK signature and artifact.
+- Device validation remains pending. Hosted Debug signer is ephemeral; re-sign with the same persistent local keystore before upgrading an existing installation.
